@@ -8,3 +8,6 @@ __pycache__/
 *.pyc
 .vscode/
 .pio/
+
+# Local Claude session notes (not for the repo)
+CLAUDE.md
