@@ -1,0 +1,89 @@
+<?xml version="1.0"?>
+<robot name="rmitbot" xmlns:xacro="http://www.ros.org/wiki/xacro" xmlns:gz="http://gazebosim.org/schema">
+
+  <link name="base_footprint" />
+  
+  <!-- Inertial, visual, collision of the link -->
+  <link name="base_link">
+    <collision>
+      <!-- <origin xyz="0 0 0.05" rpy="0 0 0" /> -->
+      <!-- <origin xyz="0 0 0.0485" rpy="0 0 0" /> -->
+      <!-- ED3 (Duy): chassis centre 0.077 above floor = 0.0285 above base_link -->
+      <origin xyz="0 0 0.0285" rpy="0 0 0" />
+      <geometry>
+         <!-- <box size=".28 .3 0.1" /> -->
+         <box size="0.29 0.306 0.10" />
+      </geometry>
+    </collision>
+    <visual>
+      <!-- <origin xyz="0 0 0.05" rpy="0 0 0" /> -->
+      <!-- <origin xyz="0 0 0.0485" rpy="0 0 0" /> -->
+      <!-- ED3 (Duy): chassis centre 0.077 above floor = 0.0285 above base_link -->
+      <origin xyz="0 0 0.0285" rpy="0 0 0" />
+      <geometry>
+         <!-- <box size=".28 .3 0.1" /> -->
+         <box size="0.29 0.306 0.10" />
+      </geometry>
+      <material name="orange" />
+    </visual>
+    <!-- ED3 (Duy): lift base and mast, simple boxes (z = height above floor - 0.0485) -->
+    <collision>
+      <origin xyz="-0.160 0 0.0735" rpy="0 0 0" />
+      <geometry>
+         <box size="0.07 0.15 0.10" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="-0.160 0 0.0735" rpy="0 0 0" />
+      <geometry>
+         <box size="0.07 0.15 0.10" />
+      </geometry>
+      <material name="white" />
+    </visual>
+    <collision>
+      <origin xyz="-0.120 0 0.5785" rpy="0 0 0" />
+      <geometry>
+         <box size="0.04 0.02 1.0" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="-0.120 0 0.5785" rpy="0 0 0" />
+      <geometry>
+         <box size="0.04 0.02 1.0" />
+      </geometry>
+      <material name="white" />
+    </visual>
+    <!-- <inertial>
+      <origin xyz="0 0 0.5" rpy="0 0 0" />
+      <mass value="1.5" />
+      <inertia
+        ixx="0.13"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="0.42"
+        iyz="0.0"
+        izz="0.48" />
+    </inertial> -->
+    <!-- ED3 (Duy), from CAD: frame + mast, CoM 0.261 above floor = 0.2125 above base_link -->
+    <inertial>
+      <origin xyz="-0.0617 0 0.2125" rpy="0 0 0" />
+      <mass value="3.928" />
+      <inertia
+        ixx="0.418058"
+        ixy="0.0"
+        ixz="0.05413"
+        iyy="0.435285"
+        iyz="0.0"
+        izz="0.073823" />
+    </inertial>
+  </link>
+
+  <!-- Parent, child, and origin -->
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint" />
+    <child link="base_link" />
+    <!-- <origin xyz="0 0 0.05" rpy="0 0 0" /> -->
+    <origin xyz="0 0 0.0485" rpy="0 0 0" />
+  </joint>
+
+</robot>

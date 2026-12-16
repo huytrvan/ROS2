@@ -1,0 +1,44 @@
+# ED3 (Duy): copied from ed3_mecanum_description/config/xbox_teleop.yaml
+# Used by teleopjoy.launch.py (or twistmux.launch.py when twist_mux is used)
+#
+# Xbox Series X controller (Bluetooth) -> /cmd_vel, for `joy:=true`.
+# Mapping read with ~/ed3_ws/joy_probe.py on 10 Dec 2026.
+#   Left stick : forward/back (axis 1, up = +) and strafe (axis 0, left = +)
+#   Right stick: turn (axis 2, left = + = counter-clockwise)
+#   Sticks drive straight away (no button to hold); hold RB (button 7) for
+#   max speed. Let go of the sticks and the robot stops.
+#   For the real robot, consider require_enable_button: true again (hold LB),
+#   so a bumped stick can't move it.
+
+joy_node:
+  ros__parameters:
+    # Controller number from `ros2 run joy joy_enumerate_devices`.
+    # (Its name changes with how it connects over Bluetooth, e.g.
+    # "Xbox One Wireless Controller" or "Xbox Series X Controller", so it's
+    # opened by number, not by name.)
+    device_id: 0
+    deadzone: 0.05
+    autorepeat_rate: 20.0   # keep publishing while a stick is held
+
+teleop_twist_joy_node:
+  ros__parameters:
+    require_enable_button: false   # true = must hold LB (button 6) to drive
+    enable_button: 6         # LB, only used if require_enable_button is true
+    enable_turbo_button: 7   # RB
+
+    axis_linear:
+      x: 1
+      y: 0
+    scale_linear:            # m/s at full stick
+      x: 0.3
+      y: 0.3
+    scale_linear_turbo:
+      x: 0.6
+      y: 0.6
+
+    axis_angular:
+      yaw: 2
+    scale_angular:           # rad/s at full stick
+      yaw: 1.0
+    scale_angular_turbo:
+      yaw: 2.0

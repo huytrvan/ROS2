@@ -1,0 +1,10 @@
+# colcon build output (regenerate with run_colcon.bash)
+build/
+install/
+log/
+
+# Python / editor caches
+__pycache__/
+*.pyc
+.vscode/
+.pio/

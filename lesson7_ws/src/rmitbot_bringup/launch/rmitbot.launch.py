@@ -1,0 +1,48 @@
+import os
+from launch import LaunchDescription
+from launch.actions import IncludeLaunchDescription, TimerAction, RegisterEventHandler
+from ament_index_python.packages import get_package_share_directory
+from launch.event_handlers import OnProcessExit
+
+# Launch the file
+# ros2 launch rmitbot_bringup rmitbot.launch.py
+
+def generate_launch_description():
+    
+    # Path to the package 
+    pkg_path_description =  get_package_share_directory("rmitbot_description")
+    pkg_path_controller =   get_package_share_directory("rmitbot_controller")
+    
+    # Launch rviz
+    display = IncludeLaunchDescription(
+        os.path.join(pkg_path_description,"launch","display.launch.py"),
+    )  
+
+    # Launch the controller manager
+    controller = IncludeLaunchDescription(
+        os.path.join(pkg_path_controller,"launch","controller.launch.py"),
+    )
+    
+    # Launch the teleop keyboard node
+    teleopkeyboard = IncludeLaunchDescription(
+        os.path.join(pkg_path_controller,"launch", "teleopkeyboard.launch.py"),
+        launch_arguments={
+            "use_sim_time": "False"
+        }.items()
+    )
+
+    # ED3 (Duy): launch the Xbox controller teleop
+    # Use it instead of teleopkeyboard (both publish on cmd_vel): swap the comments in the list below
+    teleopjoy = IncludeLaunchDescription(
+        os.path.join(pkg_path_controller,"launch", "teleopjoy.launch.py"),
+        launch_arguments={
+            "use_sim_time": "False"
+        }.items()
+    )
+    
+    return LaunchDescription([
+        display,
+        controller, 
+        teleopkeyboard,
+        # teleopjoy,
+    ])
