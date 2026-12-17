@@ -8,9 +8,9 @@ install(
   DESTINATION share/${PROJECT_NAME}
 )
 
-# Keyboard teleop with lift keys (r / f)
+# Keyboard teleop with lift keys (r / f), and the robot-side lift motion profile
 install(
-  PROGRAMS scripts/rmitbot_teleop_keyboard.py
+  PROGRAMS scripts/rmitbot_teleop_keyboard.py scripts/lift_ramp.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

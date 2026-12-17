@@ -64,11 +64,19 @@ def generate_launch_description():
     )
     # ---------------------------------------------------------------------------------
 
+    # Motion profile for the lift: goal height on /lift_goal -> ramped setpoint to lift_controller
+    lift_ramp = Node(
+        package="rmitbot_controller",
+        executable="lift_ramp.py",
+        name="lift_ramp",
+        parameters=[config_controller],
+    )
+
     # controller must be spawned after the jsb
     controller_spawner_delayed = RegisterEventHandler(
         event_handler=OnProcessExit(
             target_action=joint_state_broadcaster_spawner,
-            on_exit=[controller_spawner, lift_controller_spawner],
+            on_exit=[controller_spawner, lift_controller_spawner, lift_ramp],
             )
         )
 

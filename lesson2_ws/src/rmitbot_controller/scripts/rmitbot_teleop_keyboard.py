@@ -42,7 +42,7 @@ import geometry_msgs.msg
 import rcl_interfaces.msg
 import rclpy
 from sensor_msgs.msg import JointState
-from std_msgs.msg import Float64MultiArray
+from std_msgs.msg import Float64
 
 if sys.platform == 'win32':
     import msvcrt
@@ -163,7 +163,7 @@ def main():
     lift_joint = node.declare_parameter(
         'lift_joint', 'lift_carriage_joint', read_only_descriptor).value
     lift_topic = node.declare_parameter(
-        'lift_topic', '/lift_controller/commands', read_only_descriptor).value
+        'lift_topic', '/lift_goal', read_only_descriptor).value     # goal height, ramped by lift_ramp
     lift_step = node.declare_parameter('lift_step', 0.02, read_only_descriptor).value   # m per key press
     lift_min = node.declare_parameter('lift_min', 0.0, read_only_descriptor).value      # m, = joint lower limit
     lift_max = node.declare_parameter('lift_max', 0.5, read_only_descriptor).value      # m, = joint upper limit
@@ -177,7 +177,7 @@ def main():
         TwistMsg = geometry_msgs.msg.Twist
 
     pub = node.create_publisher(TwistMsg, 'cmd_vel', 10)
-    lift_pub = node.create_publisher(Float64MultiArray, lift_topic, 10)
+    lift_pub = node.create_publisher(Float64, lift_topic, 10)
 
     # Latest lift position from /joint_states, so the first key press starts from where
     # the carriage really is instead of jumping to a made-up value.
@@ -206,7 +206,6 @@ def main():
     lift_target = None
 
     twist_msg = TwistMsg()
-    lift_msg = Float64MultiArray()
 
     if stamped:
         twist = twist_msg.twist
@@ -243,9 +242,8 @@ def main():
                     lift_target = lift_state['pos'] if lift_state['pos'] is not None else lift_min
                 lift_target += liftBindings[key] * lift_step
                 lift_target = min(max(lift_target, lift_min), lift_max)
-                lift_msg.data = [float(lift_target)]
-                lift_pub.publish(lift_msg)
                 lift_state['target'] = lift_target
+                lift_pub.publish(Float64(data=float(lift_target)))   # the lift_ramp node ramps toward it
             else:
                 x = 0.0
                 y = 0.0

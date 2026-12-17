@@ -48,4 +48,15 @@ mecanum_drive_controller:
 lift_controller:
   ros__parameters:
     joints: ["lift_carriage_joint"]
+
+# Trapezoidal motion profile for the lift (scripts/lift_ramp.py). Command the lift by publishing
+# std_msgs/Float64 (m above the lowest position) on /lift_goal.
+lift_ramp:
+  ros__parameters:
+    use_sim_time: true
+    lift_min: 0.0       # m, keep equal to the command interface min in rmitbot_ros2_control.xacro
+    lift_max: 0.5       # m, keep equal to the command interface max
+    lift_speed: 0.05    # m/s cruise (joint velocity limit in the xacro is 0.1)
+    lift_accel: 0.1     # m/s^2
+    lift_rate: 50.0     # Hz
     
