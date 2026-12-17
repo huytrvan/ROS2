@@ -1,0 +1,35 @@
+# twist_mux:
+#   ros__parameters:
+#     topics:
+#       navigation:
+#         topic   : /cmd_vel
+#         timeout : 0.5
+#         priority: 10
+#       keyboard:
+#         topic   : /cmd_vel_keyboard
+#         timeout : 0.5
+#         priority: 100
+
+twist_mux_node: 
+  ros__parameters: 
+    use_stamped: true 
+    # cmd_vel: /rmitbot_controller/cmd_vel # Output topic for velocity commands 
+    cmd_vel: cmd_vel # Output topic for velocity commands 
+    topics: 
+      # ED3: Xbox controller (joy:=true). Priority 4, below navigation (lab
+      # suggested 10): with no button to hold, the controller sends "stop" all the
+      # time while the sticks are centred, which would block Nav2 at 10. If you
+      # switch on the LB hold (require_enable_button in joystick.yaml), use 10 so
+      # the controller can take over from Nav2.
+      joy: 
+        topic: cmd_vel_joystick # Input topic for joystick commands 
+        priority: 4 
+        timeout: 0.5 
+      keyboard: 
+        topic: cmd_vel_keyboard # Input topic for keyboard commands 
+        priority: 20 
+        timeout: 0.5 
+      navigation: 
+        topic: cmd_vel_navigation # Input topic for navigation commands 
+        priority: 5 
+        timeout: 0.5 

@@ -1,5 +1,15 @@
 <?xml version="1.0"?>
 <robot name="rmitbot" xmlns:xacro="http://www.ros.org/wiki/xacro" xmlns:gz="http://gazebosim.org/schema">
+  <!-- ED3 robot (Fusion "Robot v4 - Gazebo Sim"), replacing the lab's box robot.
+       Kept from the lab: base_footprint -> base_link, and the wheel link/joint
+       names (front_left_wheel, front_left_wheel_joint, ...), so the controller,
+       EKF, SLAM and Nav2 configs work unchanged.
+       ED3 differences: base_link is on the floor (base_joint z = 0); the wheel
+       joints spin about +Y with rpy 0 (the lab rotates the joint instead - same
+       direction, + = rolling forward); meshes are the Fusion STLs (ed3_*.stl,
+       mm, scale 0.001); collisions are simple boxes/spheres. Lift fixed at its
+       lowest position (only moved while parked). -->
+  <!-- Duy's materials, now in common_properties.xacro (duplicate names break check_urdf):
   <material name="orange">
     <color rgba="0.8 0.4 0.0 1.0" />
   </material>
@@ -9,289 +19,222 @@
   <material name="white">
     <color rgba="1 1 1 1.0" />
   </material>
+  -->
 
   <link name="base_footprint" />
-  
+
   <joint name="base_joint" type="fixed">
     <parent link="base_footprint" />
     <child link="base_link" />
-    <!-- <origin xyz="0 0 0.05" rpy="0 0 0" /> -->
-    <origin xyz="0 0 0.0485" rpy="0 0 0" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
   </joint>
 
-  <!-- Base Link -->
-  <link name="base_link">
-    <collision>
-      <!-- <origin xyz="0 0 0.05" rpy="0 0 0" /> -->
-      <!-- <origin xyz="0 0 0.0485" rpy="0 0 0" /> -->
-      <!-- ED3 (Duy): chassis centre 0.077 above floor = 0.0285 above base_link -->
-      <origin xyz="0 0 0.0285" rpy="0 0 0" />
-      <geometry>
-         <!-- <box size=".28 .3 0.1" /> -->
-         <box size="0.29 0.306 0.10" />
-      </geometry>
-    </collision>
-    <visual>
-      <!-- <origin xyz="0 0 0.05" rpy="0 0 0" /> -->
-      <!-- <origin xyz="0 0 0.0485" rpy="0 0 0" /> -->
-      <!-- ED3 (Duy): chassis centre 0.077 above floor = 0.0285 above base_link -->
-      <origin xyz="0 0 0.0285" rpy="0 0 0" />
-      <geometry>
-         <!-- <box size=".28 .3 0.1" /> -->
-         <box size="0.29 0.306 0.10" />
-      </geometry>
-      <material name="orange" />
-    </visual>
-    <!-- ED3 (Duy): lift base and mast, simple boxes (z = height above floor - 0.0485) -->
-    <collision>
-      <origin xyz="-0.160 0 0.0735" rpy="0 0 0" />
-      <geometry>
-         <box size="0.07 0.15 0.10" />
-      </geometry>
-    </collision>
-    <visual>
-      <origin xyz="-0.160 0 0.0735" rpy="0 0 0" />
-      <geometry>
-         <box size="0.07 0.15 0.10" />
-      </geometry>
-      <material name="white" />
-    </visual>
-    <collision>
-      <origin xyz="-0.120 0 0.5785" rpy="0 0 0" />
-      <geometry>
-         <box size="0.04 0.02 1.0" />
-      </geometry>
-    </collision>
-    <visual>
-      <origin xyz="-0.120 0 0.5785" rpy="0 0 0" />
-      <geometry>
-         <box size="0.04 0.02 1.0" />
-      </geometry>
-      <material name="white" />
-    </visual>
-    <!-- <inertial>
-      <origin xyz="0 0 0.5" rpy="0 0 0" />
-      <mass value="1.5" />
-      <inertia
-        ixx="0.13"
-        ixy="0.0"
-        ixz="0.0"
-        iyy="0.42"
-        iyz="0.0"
-        izz="0.48" />
-    </inertial> -->
-    <!-- ED3 (Duy), from CAD: frame + mast, CoM 0.261 above floor = 0.2125 above base_link -->
-    <inertial>
-      <origin xyz="-0.0617 0 0.2125" rpy="0 0 0" />
-      <mass value="3.928" />
-      <inertia
-        ixx="0.418058"
-        ixy="0.0"
-        ixz="0.05413"
-        iyy="0.435285"
-        iyz="0.0"
-        izz="0.073823" />
-    </inertial>
-  </link>
+<link name="base_link">
+  <inertial>
+    <origin xyz="-0.061669523343400534 -1.325052448552453e-09 0.260950805903693" rpy="0 0 0"/>
+    <mass value="3.927784452256511"/>
+    <inertia ixx="0.418058" iyy="0.435285" izz="0.073823" ixy="0.0" iyz="-0.0" ixz="0.05413"/>
+  </inertial>
+  <visual>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://rmitbot_description/meshes/ed3_base_link.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="white" />
+  </visual>
+  <!-- Simple collision shapes (the detailed STL is visual only) -->
+  <collision name="chassis">
+    <origin xyz="0 0 0.077" rpy="0 0 0"/>
+    <geometry><box size="0.29 0.306 0.10"/></geometry>
+  </collision>
+  <collision name="lift_base">
+    <origin xyz="-0.160 0 0.122" rpy="0 0 0"/>
+    <geometry><box size="0.07 0.15 0.10"/></geometry>
+  </collision>
+  <collision name="mast">
+    <origin xyz="-0.120 0 0.627" rpy="0 0 0"/>
+    <geometry><box size="0.04 0.02 1.0"/></geometry>
+  </collision>
+</link>
 
-  <!-- front left wheel -->
-  <joint name="front_left_wheel_joint" type="continuous">
-    <!-- <origin xyz="0.14 0.15 0" rpy="-${pi/2} 0 0" /> -->
-    <!-- <origin xyz="0.12 0.15 0" rpy="-${pi/2} 0 0" /> -->
-    <!-- ED3 (Duy): half track 0.321 / 2 = 0.1605 -->
-    <origin xyz="0.12 0.1605 0" rpy="-${pi/2} 0 0" />
-    <parent link="base_link" />
-    <child link="front_left_wheel" />
-    <axis xyz="0 0 1" />
-    <dynamics damping="0.2" />
-  </joint>
+<link name="front_left_wheel">
+  <inertial>
+    <origin xyz="1.9888797128747582e-05 0.020222407203841913 2.9542825431758124e-06" rpy="0 0 0"/>
+    <mass value="0.15065629734737215"/>
+    <inertia ixx="9.8e-05" iyy="0.000149" izz="9.8e-05" ixy="0.0" iyz="-0.0" ixz="0.0"/>
+  </inertial>
+  <visual>
+    <origin xyz="-0.12 -0.1605 -0.04842" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://rmitbot_description/meshes/ed3_wheel_front_left_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="white" />
+  </visual>
+  <!-- 97 mm wheel as a sphere; mecanum roller friction is in rmitbot_gazebo.xacro -->
+  <collision name="wheel">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <geometry><sphere radius="0.0484"/></geometry>
+  </collision>
+</link>
 
-  <link name="front_left_wheel">
-    <collision>
-      <!-- <origin xyz="0 0 .06" rpy="0 0 0" /> -->
-      <origin xyz="0 0 .025" rpy="0 0 0" />
-      <geometry>
-        <!-- <sphere radius="0.05" /> -->
-        <sphere radius="0.0485" />
-      </geometry>
-    </collision>
-    <visual>
-      <!-- <origin xyz="0 0 .06" rpy="0 0 0" /> -->
-      <origin xyz="0 0 .025" rpy="0 0 0" />
-      <geometry>
-        <!-- <sphere radius="0.3" /> -->
-        <!-- <cylinder radius="0.05" length="0.05" /> -->
-        <cylinder radius="0.0485" length="0.05" />
-      </geometry>
-      <material name="black" />
-    </visual>
-    <inertial>
-      <!-- <origin xyz="0 0 .06" rpy="0 0 0" /> -->
-       <origin xyz="0 0 .025" rpy="0 0 0" />
-      <!-- <mass value="0.5" />
-      <inertia ixx="0.0025"
-        ixy="0.0"
-        ixz="0.0"
-        iyy="0.0025"
-        iyz="0.0"
-        izz="0.0020" /> -->
-      <!-- ED3 (Duy), from CAD: 0.151 kg wheel (spin axis is z here) -->
-      <mass value="0.1507" />
-      <inertia ixx="0.000098"
-        ixy="0.0"
-        ixz="0.0"
-        iyy="0.000098"
-        iyz="0.0"
-        izz="0.000149" />
-    </inertial>
-  </link>
+<link name="front_right_wheel">
+  <inertial>
+    <origin xyz="-1.988879692456369e-05 -0.020222407203841497 2.954282540795772e-06" rpy="0 0 0"/>
+    <mass value="0.15065629734737643"/>
+    <inertia ixx="9.8e-05" iyy="0.000149" izz="9.8e-05" ixy="0.0" iyz="0.0" ixz="-0.0"/>
+  </inertial>
+  <visual>
+    <origin xyz="-0.12 0.1605 -0.04842" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://rmitbot_description/meshes/ed3_wheel_front_right_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="white" />
+  </visual>
+  <!-- 97 mm wheel as a sphere; mecanum roller friction is in rmitbot_gazebo.xacro -->
+  <collision name="wheel">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <geometry><sphere radius="0.0484"/></geometry>
+  </collision>
+</link>
 
-  <!-- front right wheel -->
-  <joint name="front_right_wheel_joint" type="continuous">
-    <!-- <origin xyz="0.14 -0.15 0." rpy="-${pi/2} 0 0" /> -->
-    <!-- <origin xyz="0.12 -0.15 0." rpy="-${pi/2} 0 0" /> -->
-    <!-- ED3 (Duy): half track 0.321 / 2 = 0.1605 -->
-    <origin xyz="0.12 -0.1605 0." rpy="-${pi/2} 0 0" />
-    <parent link="base_link" />
-    <child link="front_right_wheel" />
-    <axis xyz="0 0 1" />
-    <dynamics damping="0.2" />
-  </joint>
-  <link name="front_right_wheel">
-    <collision>
-      <!-- <origin xyz="0 0 -.06" rpy="0 0 0" /> -->
-      <origin xyz="0 0 -.025" rpy="0 0 0" />
-      <geometry>
-        <!-- <sphere radius="0.05" /> -->
-        <sphere radius="0.0485" />
-      </geometry>
-    </collision>
-    <visual>
-      <origin xyz="0 0 -.025" rpy="0 0 0" />
-      <geometry>
-        <!-- <cylinder radius="0.05" length="0.05" /> -->
-        <cylinder radius="0.0485" length="0.05" />
-      </geometry>
-      <material name="black" />
-    </visual>
-    <inertial>
-      <!-- <origin xyz="0 0 -.06" rpy="0 0 0" /> -->
-      <origin xyz="0 0 -.025" rpy="0 0 0" />
-      <!-- <mass value=".5" />
-      <inertia ixx="0.0025"
-        ixy="0.0"
-        ixz="0.0"
-        iyy="0.0025"
-        iyz="0.0"
-        izz="0.0020" /> -->
-      <!-- ED3 (Duy), from CAD: 0.151 kg wheel (spin axis is z here) -->
-      <mass value="0.1507" />
-      <inertia ixx="0.000098"
-        ixy="0.0"
-        ixz="0.0"
-        iyy="0.000098"
-        iyz="0.0"
-        izz="0.000149" />
-    </inertial>
-  </link>
+<link name="rear_left_wheel">
+  <inertial>
+    <origin xyz="1.9888797128553293e-05 0.02022240720384197 2.9542825410733276e-06" rpy="0 0 0"/>
+    <mass value="0.15065629734737263"/>
+    <inertia ixx="9.8e-05" iyy="0.000149" izz="9.8e-05" ixy="0.0" iyz="-0.0" ixz="0.0"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.12 -0.1605 -0.04842" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://rmitbot_description/meshes/ed3_wheel_rear_left_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="white" />
+  </visual>
+  <!-- 97 mm wheel as a sphere; mecanum roller friction is in rmitbot_gazebo.xacro -->
+  <collision name="wheel">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <geometry><sphere radius="0.0484"/></geometry>
+  </collision>
+</link>
 
-  <!-- rear left wheel -->
-  <joint name="rear_left_wheel_joint" type="continuous">
-    <!-- <origin xyz="-0.14 0.15 0." rpy="-${pi/2} 0 0" /> -->
-    <!-- <origin xyz="-0.12 0.15 0." rpy="-${pi/2} 0 0" /> -->
-    <!-- ED3 (Duy): half track 0.321 / 2 = 0.1605 -->
-    <origin xyz="-0.12 0.1605 0." rpy="-${pi/2} 0 0" />
-    <parent link="base_link" />
-    <child link="rear_left_wheel" />
-    <axis xyz="0 0 1" />
-    <dynamics damping="0.2" />
-  </joint>
-  <link name="rear_left_wheel">
-    <collision>
-      <!-- <origin xyz="0 0 .06" rpy="0 0 0" /> -->
-       <origin xyz="0 0 .025" rpy="0 0 0" />
-      <geometry>
-        <!-- <sphere radius="0.05" /> -->
-        <sphere radius="0.0485" />
-      </geometry>
-    </collision>
-    <visual>
-      <!-- <origin xyz="0 0 .06" rpy="0 0 0" /> -->
-       <origin xyz="0 0 .025" rpy="0 0 0" />
-      <geometry>
-        <!-- <cylinder radius="0.05" length="0.05" /> -->
-        <cylinder radius="0.0485" length="0.05" />
-      </geometry>
-      <material name="black" />
-    </visual>
-    <inertial>
-      <!-- <origin xyz="0 0 .06" rpy="0 0 0" /> -->
-       <origin xyz="0 0 .025" rpy="0 0 0" />
-      <!-- <mass value="0.5" />
-      <inertia ixx="0.0025"
-        ixy="0.0"
-        ixz="0.0"
-        iyy="0.0025"
-        iyz="0.0"
-        izz="0.0020" /> -->
-      <!-- ED3 (Duy), from CAD: 0.151 kg wheel (spin axis is z here) -->
-      <mass value="0.1507" />
-      <inertia ixx="0.000098"
-        ixy="0.0"
-        ixz="0.0"
-        iyy="0.000098"
-        iyz="0.0"
-        izz="0.000149" />
-    </inertial>
-  </link>
+<link name="rear_right_wheel">
+  <inertial>
+    <origin xyz="-1.9888796924341645e-05 -0.020222407203841553 2.954282543453368e-06" rpy="0 0 0"/>
+    <mass value="0.15065629734737568"/>
+    <inertia ixx="9.8e-05" iyy="0.000149" izz="9.8e-05" ixy="0.0" iyz="0.0" ixz="-0.0"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.12 0.1605 -0.04842" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://rmitbot_description/meshes/ed3_wheel_rear_right_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="white" />
+  </visual>
+  <!-- 97 mm wheel as a sphere; mecanum roller friction is in rmitbot_gazebo.xacro -->
+  <collision name="wheel">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <geometry><sphere radius="0.0484"/></geometry>
+  </collision>
+</link>
 
-  <!-- rear right wheel -->
-  <joint name="rear_right_wheel_joint" type="continuous">
-    <!-- <origin xyz="-0.14 -0.15 0." rpy="-${pi/2} 0 0" /> -->
-    <!-- <origin xyz="-0.12 -0.15 0." rpy="-${pi/2} 0 0" /> -->
-    <!-- ED3 (Duy): half track 0.321 / 2 = 0.1605 -->
-    <origin xyz="-0.12 -0.1605 0." rpy="-${pi/2} 0 0" />
-    <parent link="base_link" />
-    <child link="rear_right_wheel" />
-    <axis xyz="0 0 1" />
-    <dynamics damping="0.2" />
-  </joint>
-  <link name="rear_right_wheel">
-    <collision>
-      <!-- <origin xyz="0 0 -.06" rpy="0 0 0" /> -->
-       <origin xyz="0 0 -.025" rpy="0 0 0" />
-      <geometry>
-        <!-- <sphere radius="0.05" /> -->
-        <sphere radius="0.0485" />
-      </geometry>
-    </collision>
-    <visual>
-      <!-- <origin xyz="0 0 -.06" rpy="0 0 0" /> -->
-       <origin xyz="0 0 -.025" rpy="0 0 0" />
-      <geometry>
-        <!-- <cylinder radius="0.05" length="0.05" /> -->
-        <cylinder radius="0.0485" length="0.05" />
-      </geometry>
-      <material name="black" />
-    </visual>
-    <inertial>
-      <!-- <origin xyz="0 0 -.06" rpy="0 0 0" /> -->
-       <origin xyz="0 0 -.025" rpy="0 0 0" />
-      <!-- <mass value="0.5" />
-      <inertia ixx="0.0025"
-        ixy="0.0"
-        ixz="0.0"
-        iyy="0.0025"
-        iyz="0.0"
-        izz="0.0020" /> -->
-      <!-- ED3 (Duy), from CAD: 0.151 kg wheel (spin axis is z here) -->
-      <mass value="0.1507" />
-      <inertia ixx="0.000098"
-        ixy="0.0"
-        ixz="0.0"
-        iyy="0.000098"
-        iyz="0.0"
-        izz="0.000149" />
-    </inertial>
-  </link>
+<link name="lift_carriage_1">
+  <inertial>
+    <origin xyz="0.017786962100082293 -0.012065663980023816 0.03978067264552382" rpy="0 0 0"/>
+    <mass value="0.8907486179670083"/>
+    <inertia ixx="0.005873" iyy="0.007588" izz="0.010748" ixy="3e-06" iyz="0.0" ixz="0.001777"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.064 -0.0121 -0.17892" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="package://rmitbot_description/meshes/ed3_lift_carriage_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="white" />
+  </visual>
+  <!-- Platform floor and back plate only -->
+  <collision name="platform_floor">
+    <origin xyz="0.102 -0.0121 0.005" rpy="0 0 0"/>
+    <geometry><box size="0.204 0.306 0.010"/></geometry>
+  </collision>
+  <collision name="platform_back">
+    <origin xyz="0.003 -0.0121 0.0595" rpy="0 0 0"/>
+    <geometry><box size="0.006 0.306 0.119"/></geometry>
+  </collision>
+</link>
+
+<joint name="front_left_wheel_joint" type="continuous">
+  <origin xyz="0.12 0.1605 0.04842" rpy="0 0 0"/>
+  <parent link="base_link"/>
+  <child link="front_left_wheel"/>
+  <axis xyz="0.0 1.0 0.0"/>
+</joint>
+
+<joint name="front_right_wheel_joint" type="continuous">
+  <origin xyz="0.12 -0.1605 0.04842" rpy="0 0 0"/>
+  <parent link="base_link"/>
+  <child link="front_right_wheel"/>
+  <axis xyz="0.0 1.0 0.0"/>
+</joint>
+
+<joint name="rear_left_wheel_joint" type="continuous">
+  <origin xyz="-0.12 0.1605 0.04842" rpy="0 0 0"/>
+  <parent link="base_link"/>
+  <child link="rear_left_wheel"/>
+  <axis xyz="0.0 1.0 0.0"/>
+</joint>
+
+<joint name="rear_right_wheel_joint" type="continuous">
+  <origin xyz="-0.12 -0.1605 0.04842" rpy="0 0 0"/>
+  <parent link="base_link"/>
+  <child link="rear_right_wheel"/>
+  <axis xyz="0.0 1.0 0.0"/>
+</joint>
+
+<!-- Lift. Real robot (use_sim false): held at its lowest position, as Duy's CAD (the lift
+     only moves while parked and is driven by the second ESP32, not by ros2_control).
+     Simulation (use_sim true): prismatic joint from lesson 2, driven by lift_controller and
+     the lift_ramp node (/lift_goal, 0 to 0.5 m). -->
+<xacro:unless value="$(arg use_sim)">
+<joint name="lift_carriage_joint" type="fixed">
+  <origin xyz="-0.064 0.0121 0.17892" rpy="0 0 0"/>
+  <parent link="base_link"/>
+  <child link="lift_carriage_1"/>
+</joint>
+</xacro:unless>
+<xacro:if value="$(arg use_sim)">
+<!-- z 0.4 = lesson 2 start height (carriage floor 0.4 to 0.9 m above the floor); Duy's CAD
+     lowest position is 0.17892. See "Merge of 17 Dec" in ED3_CHANGES.md. -->
+<joint name="lift_carriage_joint" type="prismatic">
+  <origin xyz="-0.064 0.0121 0.4" rpy="0 0 0"/>
+  <parent link="base_link"/>
+  <child link="lift_carriage_1"/>
+  <axis xyz="0 0 1"/>
+  <!-- lower is -0.01, not 0: a joint resting exactly on its limit is locked by Gazebo.
+       The 0 floor is enforced by the command interface min in rmitbot_ros2_control.xacro. -->
+  <limit lower="-0.01" upper="0.5" velocity="0.1" effort="100"/>
+  <dynamics damping="0.7" friction="0.1"/>
+</joint>
+</xacro:if>
+
+<!-- ===== Electronics allowance: 700 g (Pi 5, UNO R4, ESP32, drivers,
+     battery), 240 x 180 x 30 mm box on the base plate ===== -->
+<link name="electronics_link">
+  <inertial>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <mass value="0.7"/>
+    <inertia ixx="0.0019425" iyy="0.0034125" izz="0.00525" ixy="0" ixz="0" iyz="0"/>
+  </inertial>
+  <visual>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <!-- drawn smaller than the mass box so it clears the wheel motors -->
+    <geometry><box size="0.18 0.16 0.03"/></geometry>
+    <material name="electronics_green"/> <!-- colour defined in common_properties.xacro -->
+  </visual>
+</link>
+
+<joint name="electronics_joint" type="fixed">
+  <origin xyz="0 0 0.047" rpy="0 0 0"/>
+  <parent link="base_link"/>
+  <child link="electronics_link"/>
+</joint>
+
 </robot>

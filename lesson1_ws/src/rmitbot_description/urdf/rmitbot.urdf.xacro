@@ -5,11 +5,16 @@
 
 <robot name="rmitbot" xmlns:xacro="http://ros.org/wiki/xacro">
 
+    <xacro:arg name="use_sim" default="false" /> <!-- ED3 (Duy): true = Gazebo (lift is prismatic), false = real robot / fixed lift -->
+
     <xacro:include filename="$(find rmitbot_description)/urdf/common_properties.xacro" />    
     <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_platform.xacro" />
-    <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_wheel.xacro" />
+    <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_gazebo.xacro" /> <!-- wheel friction (was in the wheel macro) -->
+    <!-- <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_wheel.xacro" /> -->
+    <!-- wheel macro replaced by the wheels in Duy's platform (kept in rmitbot_wheel.xacro) -->
 
     <!-- ED3 (Duy): lift carriage and electronics mass -->
-    <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_lift.xacro" />
+    <!-- <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_lift.xacro" /> -->
+    <!-- lift carriage and electronics are now in rmitbot_platform.xacro (Duy's CAD); rmitbot_lift.xacro kept but not used -->
 
 </robot>

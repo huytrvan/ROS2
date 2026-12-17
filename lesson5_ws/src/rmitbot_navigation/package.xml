@@ -12,6 +12,7 @@
   <exec_depend>nav2_bringup</exec_depend>
   <exec_depend>nav2_msgs</exec_depend>
   <exec_depend>twist_mux</exec_depend>
+  <exec_depend>rmitbot_controller</exec_depend> <!-- ED3 (Duy merge): keyboard with lift keys -->
   <!-- ED3 (Duy): Xbox controller teleop (twistmux.launch.py) -->
   <exec_depend>joy</exec_depend>
   <exec_depend>teleop_twist_joy</exec_depend>

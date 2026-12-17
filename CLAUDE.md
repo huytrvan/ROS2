@@ -156,3 +156,86 @@ Offline checks that worked well: `xacro <urdf.xacro> > x.urdf && check_urdf x.ur
 `ros2 topic echo /controller_manager/introspection_data/full --once` (shows command/state interface values),
 and `gz topic -e -t /world/empty/dynamic_pose/info -n 1` (true link poses).
 Useful live checks: `ros2 control list_controllers -v`, `ros2 control list_hardware_interfaces`.
+
+## 7. Update 2026-12-17 (Course Tutor study session: lessons 9-11, Harry's firmware, rmit_ros2_ws)
+Added from a study-project session. Verify against the code before acting.
+
+### 7.1 Lessons 9-11 and other repos
+- `github.com/ROS2-rmitbot/lesson9_ws` and `lesson10_ws` exist (Dr Vu's starter, pushed 18 Nov 2025). Their `src` is copied to
+  `Sources/ROS2/lesson9_ws` and `lesson10_ws` in the study project. They hold the **starter values** (radius 0.05, k 0.29,
+  wheel clamp +/-1, DWB, `/dev/esp32`, `/dev/rplidar`): none of the ExcelBot edits below are in them.
+- **There is no `lesson11_ws` repo.** Lesson 11 builds `libcamera` + `camera_ros` from source in `~/camera_ws` on the Pi.
+  **The team uses a USB webcam, not Camera Module 3.** The ASM1 proposal text and Table 33 still say Camera Module 3 / `camera_ros`,
+  so the proposal needs updating. The webcam route is `usb_cam` (`usb_cam_node_exe`), as in `rmit_ros2_ws/src/rmitbot_vision`
+  (`vision.launch.py`, `camera_param.yaml`, `ostwebcam.yaml` calibration).
+- `github.com/ROS2-rmitbot/rmit_ros2_ws` is a past team's complete workspace (March 2026: `pc.launch.py`/`rpi.launch.py`, rplidar,
+  slam, nav, vision). Copied to `Sources/ROS2/rmit_ros2_ws` and **updated with our values** (7.3).
+- Harry's hardware firmware is a separate private repo `hazzgo/Team-KISS-ED3`: `DC Motor Control` (main ESP32: PID, IMU, wheel
+  speeds over serial), `Manual Motor Testing` (old), `Secondary ESP Firmware` (lift motor, RFID, lock).
+
+### 7.2 Conventions agreed 17 Dec 2026 (firmware and ROS must match)
+- **Wheel order everywhere: [FL, FR, RL, RR]** = the joint order in `rmitbot_ros2_control.xacro`. Harry's firmware used
+  FR, FL, RR, RL and was changed to FL, FR, RL, RR (the packet it sends and the targets it reads). `rmitbot_interface.cpp` needs no
+  reordering; only its comments were wrong (fixed in `rmit_ros2_ws`; `lesson7_ws`/`lesson8_ws` still have the old comments).
+- **Front-right pins** (PCB review 14 Dec, confirmed by Huy): drive 16/2, encoder 4/15 (Harry's code had drive 16/4, enc 2/15).
+  Others: FL drive 5/17 enc 19/23; RL drive 32/33 enc 34/35; RR drive 26/25 enc 39/36.
+  Struct order in `MySetup.h`: `{enabled, encoderA, encoderB, motorA, motorB, pwmA, pwmB}`.
+- Harry's ESP32 and the ROS side must be flashed/built together, or left and right wheels swap.
+
+### 7.3 ExcelBot values (already in `lesson2_ws`..`lesson8_ws`, now also in `rmit_ros2_ws`)
+Wheel radius 0.0485 m (97 mm wheel); `sum_of_robot_center_projection_on_X_Y_axis` k = 0.2805 (= 0.12 + 0.1605, matches the URDF wheel
+positions); velocity clamp +/-30 rad/s (motor max 34, MATLAB peak 10.3); `enable_odom_tf: false`; EKF `ekf.yaml`; Xbox teleop
+(`teleopjoy.launch.py` + `config/xbox_teleop.yaml`, deps `joy`, `teleop_twist_joy`, `twist_stamper`); Duy's geometry
+(`rmitbot_platform.xacro`, `rmitbot_imu.xacro` z 0.0115, `rmitbot_lift.xacro`).
+In `rmit_ros2_ws` the joystick output goes to `/rmitbot_controller/cmd_vel` (that workspace remaps the controller reference to it)
+and its Nav2 reads `/odometry/filtered`, so its `localization.launch.py` was **not** changed to the `odom_ekf` remap used in lesson 8.
+Originals of every changed file are in `rmit_ros2_ws/_v1/` (study project only, not in this repo).
+Not yet done in `rmit_ros2_ws`: its `rpi.launch.py`/`pc.launch.py` do not start the Xbox teleop; the lift is the fixed starter lift.
+
+### 7.4 Open items found by comparing the code with ASM1 and the lesson traps
+1. `lesson8_ws` xacro port is `/dev/esp32`, which only exists after the lesson 9 udev rule (`/etc/udev/rules.d/99-serial-aliases.rules`
+   from `lsusb` vendor/product IDs). Until then use the commented `/dev/ttyUSB0` line. No udev file exists yet.
+2. Firmware (Harry): encoder `getCount() / 4 * 2 * PI / _ENC_RES` is an integer division, use `/ 4.0`; **no watchdog** (wheel targets
+   keep their last value if ROS or the cable dies; the proposal promises a watchdog and heartbeat); no visible right-side sign
+   inversion (verify with the lifted-wheel test: every wheel must count UP when rolling forward); state is printed every 100 ms
+   (starter 50 ms), check the EKF at 30 Hz; the `RX OK` debug print shares the serial line.
+3. Nav2 uses DWB (`max_vel_y 0.2`). ASM1 (DI10) promises **MPPI in Omni mode**, 0.5 m/s corridor, 0.2 m/s approach.
+   Change `FollowPath` to `nav2_mppi_controller::MPPIController`, `motion_model: "Omni"`, `vx_max`/`vy_max` 0.5, `wz_max` 1.5.
+4. **Geometry decided 17 Dec 2026: use Duy's CAD value, w = 0.1605, l = 0.12, k = 0.2805** (track 321 mm). MATLAB `wp1Params.m`
+   (WP1 v3 Final) was changed from w = 0.15 to match; the old line is commented out and a copy is in `_v1/`. The submitted proposal's
+   WP1 figures and `results/summary.csv` were made with w = 0.15, so rerun `runWP1`/`sweepWP1` before quoting numbers again. The
+   356 mm in the user's notes is probably the outside-to-outside width, not wheel centre to wheel centre.
+5. `lesson9_ws`/`lesson10_ws` still need the ExcelBot values carried in. Lesson 10's bringup already has the PC/RPi split in comments.
+6. `rmit_ros2_ws` laser mount (`laser_joint` z 0.12) was not re-checked against the new platform/lift geometry.
+7. Camera: ASM1 says Camera Module 3, the team uses a USB webcam (7.1). AprilTag size in the YAML must stay 0.1215 (6/8 x 0.162).
+
+### 7.5 ASM1 facts worth keeping (proposal "ExcelBot Absolute Final v3")
+Kit frame 306 x 280 mm, 97 mm Mecanum wheels (r = 0.0485), JGB37-520 333 rpm motors (34 rad/s max, 330 counts/turn after the /4),
+Pi 5 + two ESP32 (motor board + function board), RPLIDAR A1M8, ICM-20948 IMU, 4S LiFePO4. Speed caps 0.5 m/s (0.2 m/s on approach),
+acceleration 0.5 m/s^2. Owners: Huy (WP1 MATLAB, D4.2 camera and door tags, integration log), Ben (lidar), Duy (SLAM, CAD),
+Harry (firmware, Nav2).
+
+### 7.6 Cascade from lesson 2 (17 Dec 2026)
+Strategy: what is done in lesson 2 is cascaded forward to later lessons. `lesson2_ws` was first resynced from the repo (the local copy was stale). Originals of every file changed are in `lessonN_ws/_v1/<package>_<folder>/` (study project only).
+- **Lessons 3 to 6 (Gazebo), full cascade:** prismatic lift joint + `lift_controller` + `lift_ramp` node, `/lift_goal` keyboard teleop with `r`/`f`, base acceleration limiters, `common_properties.xacro` (materials), lift joint in `rmitbot_ros2_control.xacro`, Xbox files where missing. Each lesson keeps its own `enable_odom_tf: false`, EKF, laser, camera.
+- **Lessons 7 to 10 and `rmit_ros2_ws` (real hardware), partial cascade:** only the base acceleration limiters (lessons 9 and 10 also got radius 0.0485, k 0.2805, clamp +/-30 and the Xbox files, as in `rmit_ros2_ws`). Lesson 7 keeps `enable_odom_tf: true` (no EKF yet).
+- **Not cascaded on purpose (conflicts):** the prismatic lift joint, `lift_controller` and `lift_ramp` in lessons 7 to 10 and `rmit_ros2_ws`. `RmitbotInterface` exports a velocity command interface for every joint in the hardware block, so a position-commanded lift joint would break the plugin, and the lift runs on the secondary ESP32. These lessons keep the fixed lift. Lessons 9 and 10 platform/laser geometry (152-line difference to lesson 8) was also not merged.
+- **Flags for Huy:** (a) lift joint now starts at z 0.3515 in lessons 3 to 6 (was fixed at 0.1304), so CoM and carriage-to-lidar clearance changed; rebuild and re-test; (b) lesson 2 lift range 0 to 0.5 m (carriage floor 0.4 to 0.9 m) vs ASM1 tray 0.5 m to 1.0 m; (c) lift cruise 0.05 m/s vs ASM1 22.5 mm/s (22 s for 50 cm); (d) base deceleration -0.5 m/s^2 from 0.5 m/s stops in 0.25 m, which leaves 50 mm of the 0.3 m stop distance of DI6 and no reaction time; (e) angular limit 1.0 rad/s^2 vs Nav2 `max_vel_theta` 1.5 rad/s.
+- Nothing was built or run after the cascade. First checks: `colcon build` in lessons 3 to 6, then `ros2 control list_controllers` (expect `joint_state_broadcaster`, `mecanum_drive_controller`, `lift_controller` active).
+
+### 7.7 Duy's workspace merged (17 Dec 2026): `ed3_lab_ws`
+Duy's latest work (`ed3_lab_ws`, in the team repo `hazzgo/Team-KISS-ED3`, based on lesson 10 + lesson 6 sim) is in `Sources/ROS2/ed3_lab_ws` with our lesson 2 work merged in; his untouched copy is in `ed3_lab_ws/_v1/duy_src_17dec`. This is now the base workspace for both the simulation and the real robot (`use_sim_time` / `use_sim` switch). What was merged and why: `ed3_lab_ws/src/ED3_CHANGES.md`, section "Merge of 17 Dec 2026". Lessons 3 to 10 still use the older lab geometry (base_link at axle height); Duy's CAD body (base_link on the floor) is only in `ed3_lab_ws`. (Superseded by 7.8: Duy's body is now in every lesson.)
+- Lift speed is `lift_speed: 0.0225` m/s (ASM1) in `lesson2_ws` to `lesson6_ws` and `ed3_lab_ws` (yaml and `lift_ramp.py` default).
+- Conflicts left open for Huy: lift start height (sim 0.4 m above the floor vs Duy's CAD lowest 0.17892 m), real-robot wheel order and firmware, wheel radius 0.0485 vs 0.0484, Xbox turbo 0.6 m/s vs the 0.5 m/s cap, Nav2 0.4 m/s and DWB vs MPPI (ASM1), track width 0.2805 vs 0.301 (Duy's note, not measured), lessons 3 to 10 geometry.
+
+### 7.8 Duy's work cascaded into every lesson and `rmit_ros2_ws` (17 Dec 2026)
+Huy asked for Duy's `ed3_lab_ws` to be merged into the lessons and `rmit_ros2_ws`, not just kept as a new workspace. Rule used: each lesson gets what belongs to its level; later lessons get what earlier ones got. Originals of every changed file: `lessonN_ws/_v1/<package>_<folder>/<name> pre-Duy.<ext>` (study project only). `ed3_lab_ws` stays as the sim/real hybrid.
+- **All 11 workspaces:** Duy's CAD body (`rmitbot_platform.xacro`, six `ed3_*.stl`). **base_link is now on the floor** (it was 0.0485 m up at axle height), so every child of base_link was shifted: IMU z 0.06 (was 0.0115), camera z 0.1285 (lesson 6), laser z 0.150 (lessons 4 to 6; lessons 9, 10, `rmit_ros2_ws` take Duy's (0.12, 0, 0.150)). The lift carriage and electronics are now part of the platform file; `rmitbot_lift.xacro` is kept but its include is commented out. Every urdf.xacro has a new `use_sim` arg: default `true` in lessons 2 to 6 (lift is prismatic, driven by `lift_controller`), `false` in lessons 1, 7 to 10 and `rmit_ros2_ws` (lift fixed at Duy's lowest position, z 0.17892).
+- **Lesson 1:** the wheel macro `rmitbot_wheel.xacro` is no longer included (the wheels are in Duy's platform); `rmitbot_gazebo.xacro` is included instead for the wheel friction.
+- **Lessons 4 to 6:** laser mount z, `ed3_room.sdf` replaced by Duy's no-plugin version (the launch files still default to `room_8x8.world`).
+- **Lessons 4, 5, 6, 9, 10, `rmit_ros2_ws` (SLAM):** `slam.yaml` `//` comments changed to `#` (gotcha G5 is fixed) and the slam_toolbox launch key `params_file` changed to `slam_params_file` (before, slam_toolbox ignored `slam.yaml` completely).
+- **Lessons 5, 6, 10:** Nav2 `behavior_server` output now goes to `/cmd_vel_navigation_unstamped` (recoveries reach the wheels).
+- **Xbox through twist_mux with `joy:=true`:** lessons 5, 6 (already had it), 10 and `rmit_ros2_ws` (new). It is now OFF unless `joy:=true` is given, and the bringups pass the argument on. It keeps lesson 5's setup (LB held to drive, priority 10, `rmitbot_controller/config/xbox_teleop.yaml`), not Duy's newest `joystick.yaml` (no button, priority 4, turbo 0.6 m/s). Lessons 5, 6 keyboard in twist_mux now uses `rmitbot_teleop_keyboard.py` (r / f lift keys).
+- **Not ported:** Duy's `use_sim_time` hybrid arguments on the display, mapping, navigation and localization launch files (the lessons stay single-mode; use `ed3_lab_ws` for the hybrid), `deploy_to_pi.sh`, `pi_setup.sh`, his `rmitbot_sim.launch.py`.
+- **Checks done (offline only):** every xacro and `package.xml` parses; a small script that expands each `rmitbot.urdf.xacro` (includes, `use_sim` branches) found no duplicate links, joints or materials and a single root `base_footprint`; every `.py` parses. Not run: `xacro`, `check_urdf`, `colcon build`, Gazebo. First checks in the VM: `check_urdf` for each lesson, then lessons 2 and 6 in Gazebo (lift with `r` / `f`).
+- Gotcha learned: `rmit_ros2_ws/.../rmitbot.urdf.xacro` had mixed CRLF/LF line endings; the merge script mis-joined two lines there. It was repaired by hand and checked; no other edited file had mixed endings.

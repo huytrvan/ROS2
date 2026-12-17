@@ -1,6 +1,8 @@
 import os
 from launch import LaunchDescription
 from launch.actions import IncludeLaunchDescription, TimerAction, RegisterEventHandler, ExecuteProcess
+from launch.actions import DeclareLaunchArgument # ED3 (Duy)
+from launch.substitutions import LaunchConfiguration # ED3 (Duy)
 from ament_index_python.packages import get_package_share_directory
 from launch.event_handlers import OnProcessExit
 
@@ -51,6 +53,7 @@ def generate_launch_description():
             "launch",
             "twistmux.launch.py"
         ),
+        launch_arguments={"joy": LaunchConfiguration("joy")}.items(), # ED3 (Duy): joy:=true
     )
     
     # Launch ekf node
@@ -66,6 +69,7 @@ def generate_launch_description():
     # Launch the twistmux instead of keyboard node only
     twistmux = IncludeLaunchDescription(
         os.path.join(pkg_path_navigation,"launch","twistmux.launch.py"),
+        launch_arguments={"joy": LaunchConfiguration("joy")}.items(), # ED3 (Duy): joy:=true
     )
 
     
@@ -84,6 +88,7 @@ def generate_launch_description():
     )
     
     return LaunchDescription([
+        DeclareLaunchArgument('joy', default_value='false'), # ED3 (Duy): true = Xbox controller
         display, 
         gazebo,
         controller_delayed, 

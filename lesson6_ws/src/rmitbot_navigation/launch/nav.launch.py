@@ -61,7 +61,8 @@ def generate_launch_description():
         name=       'behavior_server',
         output=     'screen',
         parameters=[{'use_sim_time': True}, nav_config_file], 
-        remappings=[('/cmd_vel', '/cmd_vel_bt_server')]
+        # remappings=[('/cmd_vel', '/cmd_vel_bt_server')]
+        remappings=[('/cmd_vel', '/cmd_vel_navigation_unstamped')]  # ED3 (Duy): recoveries (spin, back up) now reach the wheels
         )
     
     nav2_smoother_server = Node(

@@ -6,13 +6,6 @@
 
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rmitbot">
 
-    <material name="lift_grey">
-        <color rgba="0.7 0.7 0.7 1.0" />
-    </material>
-    <material name="electronics_green">
-        <color rgba="0.1 0.45 0.2 1.0" />
-    </material>
-
     <!-- Lift carriage: the lift only moves while parked, so it is a fixed joint -->
     <link name="lift_carriage_link">
         <inertial>
@@ -51,11 +44,18 @@
         </collision>
     </link>
 
-    <joint name="lift_carriage_joint" type="fixed">
+    <joint name="lift_carriage_joint" type="prismatic">
         <!-- 0.17892 above floor -->
-        <origin xyz="-0.064 0.0121 0.1304" rpy="0 0 0" />
+        <!-- z = 0.4 − 0.0485 = 0.3515 -->
+        <origin xyz="-0.064 0.0121 0.3515" rpy="0 0 0" />
         <parent link="base_link" />
         <child link="lift_carriage_link" />
+        <axis xyz="0 0 1" />
+        <!-- lower is -0.01, not 0: a joint resting exactly on its lower limit gets locked by Gazebo's
+             limit constraint and ignores every command. The 0 m floor is enforced by the command
+             interface min in rmitbot_ros2_control.xacro and by lift_min in the keyboard teleop. -->
+        <limit lower="-0.01" upper="0.5" velocity="0.1" effort="100" />
+        <dynamics damping="0.7" friction="0.1" />
     </joint>
 
     <!-- Electronics allowance: Pi 5, UNO R4, ESP32, drivers, battery (240 x 180 x 30 mm mass box) -->

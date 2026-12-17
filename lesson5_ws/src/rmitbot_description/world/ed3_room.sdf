@@ -1,22 +1,16 @@
 <?xml version="1.0" ?>
-<!-- ED3 (Duy): copied from ed3_mecanum_description/worlds/ed3_room.sdf -->
 <!-- ED3 test world: an interior wall (with a 1 m gap at its north end) plus
      bed, cabinet and trolley boxes for the lidar to see. The outer walls were
-     removed; see the README for how to add walls back. Gazebo Harmonic. -->
+     removed; to add a wall, copy a <link> block inside the "rooms" model. Gazebo Harmonic. -->
 <sdf version="1.10">
   <world name="ed3_room">
     <physics name="1ms" type="ignored">
       <max_step_size>0.001</max_step_size>
       <real_time_factor>1.0</real_time_factor>
     </physics>
-    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
-    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
-    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
-    <!-- Loaded by the robot here (rmitbot_laser.xacro, rmitbot_imu.xacro), so not loaded twice -->
-    <!-- <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
-      <render_engine>ogre2</render_engine>
-    </plugin>
-    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/> -->
+    <!-- No <plugin> lines, like the lab's room_8x8.world: Gazebo then loads its
+         default systems (physics, user commands, scene broadcaster), and the
+         robot's lidar and IMU xacros add the Sensors and Imu systems. -->
 
     <light type="directional" name="sun">
       <cast_shadows>true</cast_shadows>

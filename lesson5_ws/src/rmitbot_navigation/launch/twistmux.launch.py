@@ -3,6 +3,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription 
 from launch.actions import DeclareLaunchArgument, LogInfo 
 from launch_ros.actions import Node 
+from launch.conditions import IfCondition # ED3 (Duy)
 from launch.substitutions import LaunchConfiguration 
 
 # ros2 launch rmitbot_controller twistmux.launch.py 
@@ -10,9 +11,12 @@ from launch.substitutions import LaunchConfiguration
 def generate_launch_description(): 
     # teleop_keyboard
     teleop_keyboard = Node( 
-        package=    'teleop_twist_keyboard', 
-        executable= 'teleop_twist_keyboard', 
-        name=       'teleop_twist_keyboard', 
+        # package=    'teleop_twist_keyboard',
+        package=    'rmitbot_controller',
+        # executable= 'teleop_twist_keyboard',
+        executable= 'rmitbot_teleop_keyboard.py',
+        # name=       'teleop_twist_keyboard',
+        name=       'rmitbot_teleop_keyboard',
         output=     'screen', 
         prefix=     'xterm -e', 
         parameters=[ 
@@ -46,6 +50,7 @@ def generate_launch_description():
         parameters=[
             config_teleop,
             {"use_sim_time": True}, ],
+        condition=  IfCondition(LaunchConfiguration('joy')), # ED3 (Duy): joy:=true
     )
     teleop_joy = Node(
         package=    'teleop_twist_joy',
@@ -55,6 +60,7 @@ def generate_launch_description():
             config_teleop,
             {"use_sim_time": True}, ],
         remappings=[('cmd_vel', 'cmd_vel_joystick_unstamped')],
+        condition=  IfCondition(LaunchConfiguration('joy')), # ED3 (Duy): joy:=true
     )
     # twist_stamper for the joystick: teleop_twist_joy does not stamp either
     twist_stamper_joystick = Node(
@@ -67,6 +73,7 @@ def generate_launch_description():
         remappings=[
             ('/cmd_vel_in', 'cmd_vel_joystick_unstamped'),
             ('/cmd_vel_out','cmd_vel_joystick'), ],
+        condition=  IfCondition(LaunchConfiguration('joy')), # ED3 (Duy): joy:=true
     )
 
     # twist_mux_node: mixing keyboard and navigation
@@ -86,6 +93,7 @@ def generate_launch_description():
     ) 
 
     return LaunchDescription([ 
+        DeclareLaunchArgument('joy', default_value='false'), # ED3 (Duy): true = Xbox controller
         twistmux_node,  
         teleop_keyboard,
         twist_stamper_node, 
