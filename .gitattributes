@@ -1,0 +1,9 @@
+# Ubuntu uses LF. Keep LF in the repo and in every checkout, also on Windows
+# (a CR after the #! line stops a script from running on Ubuntu).
+* text=auto eol=lf
+*.stl binary
+*.STL binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary

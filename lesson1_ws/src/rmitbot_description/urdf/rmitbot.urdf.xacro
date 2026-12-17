@@ -11,10 +11,10 @@
     <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_platform.xacro" />
     <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_gazebo.xacro" /> <!-- wheel friction (was in the wheel macro) -->
     <!-- <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_wheel.xacro" /> -->
-    <!-- wheel macro replaced by the wheels in Duy's platform (kept in rmitbot_wheel.xacro) -->
+    <!-- wheel macro replaced by the wheels in Duy's platform (rmitbot_wheel.xacro moved to ROS2/archive/lesson1_ws/) -->
 
     <!-- ED3 (Duy): lift carriage and electronics mass -->
     <!-- <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_lift.xacro" /> -->
-    <!-- lift carriage and electronics are now in rmitbot_platform.xacro (Duy's CAD); rmitbot_lift.xacro kept but not used -->
+    <!-- lift carriage and electronics are now in rmitbot_platform.xacro (Duy's CAD); rmitbot_lift.xacro moved to ROS2/archive/lesson1_ws/ -->
 
 </robot>

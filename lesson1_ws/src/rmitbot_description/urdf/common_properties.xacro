@@ -17,4 +17,12 @@
   <material name="white_blue">
     <color rgba="0.8 0.8 0.94 1" />
   </material>
+
+  <!-- ED3 (Duy) Lift Model -->
+    <material name="lift_grey">
+        <color rgba="0.7 0.7 0.7 1.0" />
+    </material>
+    <material name="electronics_green">
+        <color rgba="0.1 0.45 0.2 1.0" />
+    </material>
 </robot>

@@ -18,6 +18,6 @@
 
     <!-- ED3 (Duy): lift carriage and electronics mass -->
     <!-- <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_lift.xacro" /> -->
-    <!-- lift carriage and electronics are now in rmitbot_platform.xacro (Duy's CAD); rmitbot_lift.xacro kept but not used -->
+    <!-- lift carriage and electronics are now in rmitbot_platform.xacro (Duy's CAD); rmitbot_lift.xacro moved to ROS2/archive/lesson6_ws/ -->
 
 </robot>
