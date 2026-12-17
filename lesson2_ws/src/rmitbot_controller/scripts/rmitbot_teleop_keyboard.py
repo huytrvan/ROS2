@@ -166,7 +166,7 @@ def main():
         'lift_topic', '/lift_controller/commands', read_only_descriptor).value
     lift_step = node.declare_parameter('lift_step', 0.02, read_only_descriptor).value   # m per key press
     lift_min = node.declare_parameter('lift_min', 0.0, read_only_descriptor).value      # m, = joint lower limit
-    lift_max = node.declare_parameter('lift_max', 1.0, read_only_descriptor).value      # m, = joint upper limit
+    lift_max = node.declare_parameter('lift_max', 0.5, read_only_descriptor).value      # m, = joint upper limit
 
     if not stamped and frame_id:
         raise Exception("'frame_id' can only be set when 'stamped' is True")
@@ -181,11 +181,17 @@ def main():
 
     # Latest lift position from /joint_states, so the first key press starts from where
     # the carriage really is instead of jumping to a made-up value.
-    lift_state = {'pos': None}
+    lift_state = {'pos': None, 'target': None, 'shown': ''}
 
     def on_joint_states(js):
         if lift_joint in js.name:
             lift_state['pos'] = js.position[js.name.index(lift_joint)]
+            if lift_state['target'] is not None:
+                line = 'lift target: %.3f m   (measured: %.3f m)' % (
+                    lift_state['target'], lift_state['pos'])
+                if line != lift_state['shown']:      # only redraw when the text changes
+                    lift_state['shown'] = line
+                    print('\r' + line + '\x1b[K', end='', flush=True)
 
     node.create_subscription(JointState, 'joint_states', on_joint_states, 10)
 
@@ -239,9 +245,7 @@ def main():
                 lift_target = min(max(lift_target, lift_min), lift_max)
                 lift_msg.data = [float(lift_target)]
                 lift_pub.publish(lift_msg)
-                print('lift target: %.3f m   (measured: %s)' % (
-                    lift_target,
-                    'n/a' if lift_state['pos'] is None else '%.3f m' % lift_state['pos']))
+                lift_state['target'] = lift_target
             else:
                 x = 0.0
                 y = 0.0

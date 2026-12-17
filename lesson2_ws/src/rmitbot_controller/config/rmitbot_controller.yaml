@@ -29,6 +29,21 @@ mecanum_drive_controller:
     base_frame_id: "base_footprint"
     odom_frame_id: "odom"
     enable_odom_tf: true
+    # Built-in rate limiters: a step on /cmd_vel becomes a ramp, so the base no longer jerks.
+    # 0.5 m/s^2 matches the DWB acc_lim in lesson 5 and the tipping margin worked out for 0.5 m/s^2.
+    # max_deceleration must be NEGATIVE (the controller rejects positive values and fails to load).
+    # Make it more negative for harder braking tests; add max_jerk to round off the ramp corners.
+    linear:
+      x:
+        max_acceleration: 0.5   # m/s^2
+        max_deceleration: -0.5
+      y:
+        max_acceleration: 0.5
+        max_deceleration: -0.5
+    angular:
+      z:
+        max_acceleration: 1.0   # rad/s^2
+        max_deceleration: -1.0
 
 lift_controller:
   ros__parameters:
