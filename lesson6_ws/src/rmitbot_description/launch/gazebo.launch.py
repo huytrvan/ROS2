@@ -17,9 +17,9 @@ def generate_launch_description():
     # Path to the package
     pkg_path = get_package_share_directory("rmitbot_description")
     # Path to the world file
-    world_path = os.path.join(pkg_path, 'world', 'room_8x8.world')
-    # ED3 (Duy): test world (inner wall, beds, cabinet, trolley; no outer walls). Swap the comments to use it
-    # world_path = os.path.join(pkg_path, 'world', 'ed3_room.sdf')
+    # world_path = os.path.join(pkg_path, 'world', 'room_8x8.world')   # lab world, use it to compare with the course answers
+    # ED3 (Duy): test world (inner wall with a 1 m gap, beds, cabinet, trolley; no outer walls). Default since 17 Dec 2026 (Huy)
+    world_path = os.path.join(pkg_path, 'world', 'ed3_room.sdf')
     
     # Resource path for gazebo. Required while using stl (robot CAD), and sdf (world)
     gz_resource_path = SetEnvironmentVariable(
