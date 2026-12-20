@@ -11,7 +11,10 @@
 #
 #     bash setup_ros2_ubuntu.sh               # picks apt or nosudo, and pc or rpi, by itself
 #
-# Safe to run again: installed packages are skipped, an existing repo is only fast-forwarded.
+# Safe to run again. Nothing already installed is downloaded or installed again: apt and conda
+# packages, the ROS apt source, micromamba, VS Code and PlatformIO are each checked first, and an
+# existing repo is only fast-forwarded. Updates: apt upgrades what is installed on every run;
+# the nosudo environment is upgraded only with UPGRADE=1.
 # Options (write them before "bash"):
 #     MODE=apt|nosudo    how to install                 (default: apt if you are in the sudo group)
 #     ROLE=pc|rpi        what this machine is           (default: rpi on a Raspberry Pi, else pc)
@@ -20,6 +23,7 @@
 #                        (default: all on a pc, the hardware ones on the Pi)
 #     ROS2_HOME=...      nosudo only: where ROS goes    (default: $HOME/ros2_env)
 #     SKIP_VSCODE=1      do not set up VS Code and PlatformIO (always skipped on the Pi)
+#     UPGRADE=1          nosudo only: also update the packages already in the environment
 # Undo: apt:    sudo apt remove 'ros-jazzy-*'
 #       nosudo: delete $ROS2_HOME
 #       both:   delete the "ros2 lessons" block at the end of ~/.bashrc
@@ -44,6 +48,13 @@ warn() { printf '\033[1;33m[warn] %s\033[0m\n' "$*"; }
 die()  { printf '\033[1;31m[stop] %s\033[0m\n' "$*" >&2; exit 1; }
 fetch() {   # fetch URL FILE
   if command -v curl >/dev/null 2>&1; then curl -fL -o "$2" "$1"; else wget -O "$2" "$1"; fi
+}
+apt_has() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "ok installed"; }
+apt_install_missing() {   # apt-get install only the packages that are not installed yet
+  local p need=()
+  for p in "$@"; do apt_has "$p" || need+=("$p"); done
+  if (( ${#need[@]} )); then sudo apt-get install -y "${need[@]}"
+  else echo "Already installed: $*"; fi
 }
 
 # ---------------------------------------------------------------- checks
@@ -85,12 +96,15 @@ install_apt() {
 
   say "1/5  ROS 2 apt repository and locale"
   sudo apt-get update
-  sudo apt-get install -y curl ca-certificates locales
-  sudo locale-gen en_US en_US.UTF-8 >/dev/null
-  sudo update-locale LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
-  if [[ ${ID:-} == ubuntu ]]; then
-    # Ubuntu needs "universe" switched on; Mint already has it in its own source list.
-    sudo apt-get install -y software-properties-common
+  apt_install_missing curl ca-certificates locales
+  if ! locale -a 2>/dev/null | grep -qi '^en_US\.utf8$'; then
+    sudo locale-gen en_US en_US.UTF-8 >/dev/null
+    sudo update-locale LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
+  fi
+  # Ubuntu needs "universe" switched on; Mint already has it in its own source list.
+  if [[ ${ID:-} == ubuntu ]] &&
+     ! grep -rqsw universe /etc/apt/sources.list /etc/apt/sources.list.d/; then
+    apt_install_missing software-properties-common
     sudo add-apt-repository -y universe
   fi
   if ! ls /etc/apt/sources.list.d/ros2* >/dev/null 2>&1; then
@@ -105,7 +119,7 @@ install_apt() {
     rm -f /tmp/ros2-apt-source.deb
   fi
   sudo apt-get update
-  sudo apt-get upgrade -y    # the ROS docs ask for an up-to-date system before installing
+  sudo apt-get upgrade -y    # updates what is installed (ROS docs: up-to-date system first); no reinstalls
 
   say "2/5  Installing ROS 2 Jazzy and the lesson packages ($ROLE, several GB, be patient)"
   local R="ros-$DISTRO"
@@ -139,12 +153,15 @@ install_apt() {
   local want=("${COMMON[@]}")
   if [[ $ROLE == pc ]]; then want+=("${PC_ONLY[@]}"); else want+=("${RPI_ONLY[@]}"); fi
 
-  # Install what exists; list what apt does not know instead of stopping (names change between releases).
-  local available=() p
+  # Install only what is missing and exists; list what apt does not know instead of stopping
+  # (names change between releases). Installed packages were already upgraded above.
+  local need=() p
   for p in "${want[@]}"; do
-    if apt-cache show "$p" >/dev/null 2>&1; then available+=("$p"); else MISSING+=("$p"); fi
+    apt_has "$p" && continue
+    if apt-cache show "$p" >/dev/null 2>&1; then need+=("$p"); else MISSING+=("$p"); fi
   done
-  sudo apt-get install -y "${available[@]}"
+  if (( ${#need[@]} )); then sudo apt-get install -y "${need[@]}"
+  else echo "All lesson packages already installed: nothing to download."; fi
 
   # rosdep finds anything a package.xml needs that the list above missed (used again in the build step).
   [[ -f /etc/ros/rosdep/sources.list.d/20-default.list ]] || sudo rosdep init
@@ -198,17 +215,37 @@ install_nosudo() {
     # build tools
     colcon-common-extensions compilers cmake make pkg-config git
   )
-  local action=create
-  [[ -d $ENV_DIR/conda-meta ]] && action=install
-  "$MM" "$action" -y -p "$ENV_DIR" --override-channels -c conda-forge -c robostack-jazzy "${PACKAGES[@]}"
+  local CH=(--override-channels -c conda-forge -c robostack-jazzy)
+  # Names already in the environment (first column of "micromamba list"), so nothing is fetched twice.
+  local installed=""
+  if [[ -d $ENV_DIR/conda-meta ]]; then
+    installed=$("$MM" list -p "$ENV_DIR" 2>/dev/null | awk 'NF>=3 {print $1}')
+  fi
+  local need=() spec
+  for spec in "${PACKAGES[@]}"; do
+    grep -qxF "${spec%%=*}" <<<"$installed" || need+=("$spec")
+  done
+  if [[ ! -d $ENV_DIR/conda-meta ]]; then
+    "$MM" create -y -p "$ENV_DIR" "${CH[@]}" "${PACKAGES[@]}"
+  elif (( ${#need[@]} )); then
+    "$MM" install -y -p "$ENV_DIR" "${CH[@]}" "${PINS[@]}" "${need[@]}"
+  else
+    echo "All lesson packages already installed: nothing to download."
+  fi
+  if [[ ${UPGRADE:-0} == 1 ]]; then
+    # The pins (python 3.12, ros2-distro-mutex) are installed, so the update stays on one Jazzy release set.
+    "$MM" update -y -p "$ENV_DIR" "${CH[@]}" --all || warn "Upgrade failed; the environment is unchanged."
+  fi
+
+  installed=$("$MM" list -p "$ENV_DIR" 2>/dev/null | awk 'NF>=3 {print $1}')   # refresh after the install above
 
   # Extras one at a time, so one that does not resolve cannot break the main install.
   # joy + teleop_twist_joy: Xbox pad (lesson 2); urdfdom: check_urdf; plotjuggler: speed/drift plots.
   local p
   for p in ros-jazzy-joy ros-jazzy-teleop-twist-joy urdfdom ros-jazzy-plotjuggler-ros \
            ros-jazzy-camera-calibration ros-jazzy-image-transport-plugins ros-jazzy-apriltag-ros; do
-    "$MM" install -y -p "$ENV_DIR" --override-channels -c conda-forge -c robostack-jazzy "${PINS[@]}" "$p" ||
-      MISSING+=("$p")
+    grep -qxF "$p" <<<"$installed" && continue
+    "$MM" install -y -p "$ENV_DIR" "${CH[@]}" "${PINS[@]}" "$p" || MISSING+=("$p")
   done
   "$MM" clean --all --yes >/dev/null 2>&1 || true    # drop the download cache (a few GB)
 
@@ -308,6 +345,10 @@ if [[ $ROLE == pc && ${SKIP_VSCODE:-0} != 1 ]]; then
       warn "Could not download VS Code."
     fi
     code_bin=$(command -v code || true)
+  elif [[ -z $code_bin && -x $ROS2_HOME/VSCode-linux-x64/bin/code ]]; then
+    # Unpacked by an earlier run: only the link was missing, no download.
+    ln -sf "$ROS2_HOME/VSCode-linux-x64/bin/code" "$EXTRA/code"
+    code_bin="$EXTRA/code"
   elif [[ -z $code_bin ]]; then
     # No sudo: the portable tar.gz, unpacked in your home folder.
     if fetch "https://code.visualstudio.com/sha/download?build=stable&os=linux-x64" "$ROS2_HOME/vscode.tar.gz" &&
@@ -320,8 +361,12 @@ if [[ $ROLE == pc && ${SKIP_VSCODE:-0} != 1 ]]; then
     fi
   fi
   if [[ -n $code_bin ]]; then
-    "$code_bin" --install-extension platformio.platformio-ide ||
-      warn "Install the 'PlatformIO IDE' extension from inside VS Code (needed to flash the ESP32)."
+    if "$code_bin" --list-extensions 2>/dev/null | grep -qix 'platformio.platformio-ide'; then
+      echo "PlatformIO already installed in VS Code."
+    else
+      "$code_bin" --install-extension platformio.platformio-ide ||
+        warn "Install the 'PlatformIO IDE' extension from inside VS Code (needed to flash the ESP32)."
+    fi
   fi
 fi
 
