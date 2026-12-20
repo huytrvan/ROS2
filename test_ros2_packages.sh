@@ -837,14 +837,16 @@ joy_test() {   # joy_test WSDIR: teleopjoy.launch.py with a simulated pad on /jo
     awk -v a="$p0" -v b="$p1" 'BEGIN {d=b-a; if (d<0) d=-d; exit !(d < 0.005)}' &&
       ok "Simulated pad, Y without LB: the lift stays put" ||
       bad "Simulated pad moved the lift with Y alone ($p0 -> $p1 m)" "xbox_teleop.yaml rmitbot_teleop_joy_lift: enable_button 6"
-    pad "$lby" 80; p1=$(lift_pos); pad "$none" 20; sleep 3; p2=$(lift_pos)
+    # Read p1 only after the release has been published: ros2 topic pub needs ~1 s to start, and until the
+    # release arrives the last message (LB + Y held) still counts, so the lift is still rising (20 Dec 2026, F11).
+    pad "$lby" 80; pad "$none" 10; p1=$(lift_pos); sleep 3; p2=$(lift_pos)
     up=$(awk -v a="$p0" -v b="$p1" 'BEGIN {printf "%.3f", b-a}')
     awk -v u="$up" 'BEGIN {exit !(u > 0.04)}' && ok "Simulated pad, hold LB + Y for 4 s: lift rose $up m (~0.08 at 22.5 mm/s)" ||
       bad "Simulated pad, LB + Y held 4 s: lift moved only $up m" "rmitbot_teleop_joy_lift running? raise_button 4, lift_ramp running?"
     awk -v a="$p1" -v b="$p2" 'BEGIN {d=b-a; if (d<0) d=-d; exit !(d < 0.006)}' &&
       ok "Simulated pad, release: the lift stops ($(awk -v a="$p1" -v b="$p2" 'BEGIN {printf "%.4f", b-a}') m after release)" ||
       bad "Lift kept moving after the buttons were released ($p1 -> $p2 m)" "stop() in rmitbot_teleop_joy_lift.py"
-    pad "$lba" 80; pad "$none" 20; sleep 3; p0=$(lift_pos)
+    pad "$lba" 80; pad "$none" 10; sleep 3; p0=$(lift_pos)
     down=$(awk -v a="$p2" -v b="$p0" 'BEGIN {printf "%.3f", a-b}')
     awk -v u="$down" 'BEGIN {exit !(u > 0.04)}' && ok "Simulated pad, hold LB + A for 4 s: lift lowered $down m" ||
       bad "Simulated pad, LB + A held 4 s: lift lowered only $down m" "lower_button 0 in xbox_teleop.yaml"

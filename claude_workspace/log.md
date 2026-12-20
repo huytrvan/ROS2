@@ -1,0 +1,39 @@
+# Work log (newest at the bottom)
+
+Dated record of what each Claude session did, with the commits. Details live in `findings/`, `methods/`, `results/`.
+
+## 16-17 Dec 2026 (Windows / study project)
+Lesson 2 lift, ramp, limiters; cascade to all lessons; Duy's `ed3_lab_ws` merged. See `../CLAUDE.md` sections 3-7.
+
+## 19 Dec 2026
+Real masses from Fusion (Huy edited lesson 2 by hand, `f34de0c`). `../CLAUDE.md` section 8.
+
+## 20 Dec 2026, Windows PC
+Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md` section 9.
+
+## 20 Dec 2026, school Mint PC (first real runs)
+- Setup: apriltag_ros OpenCV 5 fix, self-update, libabseil repair, `--freeze-installed` (F1, F2, F4).
+- `--sim 2`: found the wheel friction bug (F5 / G9); Huy fixed lesson 2 (unnamed collisions); all 17 live checks pass.
+  Measured: 0.500 m/s steady, t95 0.97 s, stop 0.253 m (+0.05 reaction = 0.303 m vs ASM1 0.3 m), lift 22.7 s.
+- Old-code comments removed from lesson 2 (Huy's request). Logs moved to `logs/` (git-ignored).
+- Tipping runs (`--tip`) written and debugged (F8: wrench clear race). Result: driving is safe; the 15 N push at the
+  top fails for empty / 1 kg payload (14 / 15 N), passes for 2.5 kg (18 N). `results/tipping_2026-12-20/`.
+- Xbox lift node drafted (hold-to-run, LB+Y / LB+A) and payload launch arguments drafted, tested on a scratch copy;
+  instructions for Huy in `instructions/lesson2_steps_for_huy.md`. F11 (lift "kept moving" after release) was the test
+  reading too early, fixed in the test.
+- This folder created; `archive/` untracked. Commits `6bae08f`, `12394f2`, `5670714` and later.
+
+## Cascade list (when Huy says "lesson 2 is done")
+Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
+1. Unnamed wheel `<collision>` x4 in `rmitbot_platform.xacro` (G9). All 11 other workspaces still have `name="wheel"`.
+2. The old-code comment clean-up in the files that came from lesson 2.
+3. Payload launch arguments (step A) where the lesson has `controller.launch.py` with a Gazebo robot (lessons 3-6, ed3_lab).
+4. Xbox lift node (step B) where the lift is prismatic (lessons 3-6, ed3_lab sim).
+5. The fixed `lift_carriage_joint` stays active everywhere (CLAUDE.md 9.2).
+Then: offline test for all, `--sim 3` .. `--sim 6`.
+
+## Next
+- Path tests (square, circle, MATLAB WP1 trajectories) as a `--path` test mode, comparing `/odom` with the Gazebo pose;
+  repeat in lesson 3 with `/odom_ekf`. MATLAB source: `ED3/Assessments/WP1 MATLAB v3 (Final)` (outside this repo).
+- F9: why a pushed, parked robot slides in Gazebo.
+- Measure: payload_z, lift bottom height, wheel track.

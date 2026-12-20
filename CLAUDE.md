@@ -406,4 +406,5 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
   replace with / why). Claude edits `test_ros2_packages.sh`, `setup_ros2_ubuntu.sh`, CLAUDE.md and `claude_workspace/`.
 - No old-code comments any more (git is the history). Commit when a task is done; push only when asked.
 - `archive/` is no longer tracked (git history keeps the files); `logs/` is git-ignored.
-- Latest state: `claude_workspace/findings/bugs_and_fixes.md` (F1-F10) and `instructions/lessons_2-11_checklist.md`.
+- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F11),
+  `instructions/lessons_2-11_checklist.md` (replaces the study-project checklist named in 9.5), `methods/`.
