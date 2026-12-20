@@ -52,9 +52,7 @@ def generate_launch_description():
     
     # controller must be spawned after the jsb
     #---------------------------------------------------------------------------------
-    # EDIT:
-    # Keeping the lift separated from mechanum drive controller so that if one fails,
-    # the other still work -> Fault detection.
+    # [NOTE] Separate spawner for the lift (isolated from 'mecanum_drive_controller') so that if the lift controller fails to load, the base 'mecanum_drive_controller' can still drive (and vice versa).
     lift_controller_spawner = Node(
         package="controller_manager",
         executable="spawner",
@@ -64,7 +62,7 @@ def generate_launch_description():
     )
     # ---------------------------------------------------------------------------------
 
-    # Motion profile for the lift: goal height on /lift_goal -> ramped setpoint to lift_controller
+    # [NOTE] 'gz_ros2_control' only outputs a position command proportionally (sharp jump, with no speed limit), so this node turns a goal on /lift_goal into a smooth 'accelerate-cruise-brake' setpoint.
     lift_ramp = Node(
         package="rmitbot_controller",
         executable="lift_ramp.py",
@@ -76,6 +74,7 @@ def generate_launch_description():
         event_handler=OnProcessExit(
             target_action=joint_state_broadcaster_spawner,
             # on_exit=[controller_spawner],
+            # [NOTE] Lift spawner and base controller start after 'joint_state_broadcaster'.
             on_exit=[controller_spawner, lift_controller_spawner, lift_ramp],
             )
         )
