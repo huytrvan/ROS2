@@ -22,17 +22,21 @@ mecanum_drive_controller:
     kinematics:
         base_frame_offset: { x: 0.0, y: 0.0, theta: 0.0 }
         # wheels_radius: 0.05
+        # [NOTE] 97 mm mecanum wheel from the kit (ASM1)
         wheels_radius: 0.0485
         # sum_of_robot_center_projection_on_X_Y_axis: 0.29
         # sum_of_robot_center_projection_on_X_Y_axis: 0.27   # k = l + w
-        sum_of_robot_center_projection_on_X_Y_axis: 0.2805   # k = l + w = 0.12 + 0.1605, ED3 (Duy)
+        sum_of_robot_center_projection_on_X_Y_axis: 0.2805   # [NOTE] k = l + w = 0.12 + 0.1605, ED3 (Duy)
     base_frame_id: "base_footprint"
     odom_frame_id: "odom"
+    # [NOTE] No EKF on the real robot yet (it comes in lesson 8), so the controller publishes odom -> base_footprint itself.
     enable_odom_tf: true
-    # Built-in rate limiters: a step on /cmd_vel becomes a ramp, so the base no longer jerks.
-    # 0.5 m/s^2 matches the DWB acc_lim in lesson 5 and the tipping margin worked out for 0.5 m/s^2.
-    # max_deceleration must be NEGATIVE (the controller rejects positive values and fails to load).
-    # Make it more negative for harder braking tests; add max_jerk to round off the ramp corners.
+    # [NOTE] 
+    # - Rate limiters: a key press becomes a trapezoidal ramp instead of an 'instantenous' step, so that the base doesn't jerk or tip at the start of a move.
+    # - 0.5 m/s^2 = acceleration cap in the ASM1 Proposal (DI5). ASM1 Table 26: tips above ~4.6 m/s^2 with the tray at 50 cm;
+    # - Our Fusion CAD mass measurements give ~1.8 m/s^2 with the lift at the top, still within ~3.6x margin of safety margin.
+    # - Braking at -0.5 from 0.5 m/s plus 0.1 s reaction = 0.30 m, the ASM1 stop distance (DI6).
+    # [BUG] max_deceleration must be negative, or the controller fails to load and the robot won't move without telling why.
     linear:
       x:
         max_acceleration: 0.5   # m/s^2
@@ -40,6 +44,7 @@ mecanum_drive_controller:
       y:
         max_acceleration: 0.5
         max_deceleration: -0.5
+    # [NOTE] +/- 1.0 rad/s^2 is our choice: the ASM1 Proposal only limits linear acceleration. It is not tested yet but we will check it in PlotJuggler against Nav2's 1.5 rad/s turn speed later.
     angular:
       z:
         max_acceleration: 1.0   # rad/s^2
