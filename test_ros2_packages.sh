@@ -108,6 +108,11 @@ activate_ros() {
   fi
   [[ -d $ROS2_HOME/extra ]] && export PATH="$ROS2_HOME/extra:$PATH"
   set -u
+  command -v ros2 >/dev/null 2>&1 || return 1
+  # nosudo: apriltag_ros built from source by the installer, in its own workspace
+  if [[ -f $ROS2_HOME/apriltag_ws/install/setup.bash ]] && ! ros2 pkg prefix apriltag_ros >/dev/null 2>&1; then
+    set +u; source "$ROS2_HOME/apriltag_ws/install/setup.bash"; set -u
+  fi
   command -v ros2 >/dev/null 2>&1
 }
 FIX_INSTALL="run the installer again: bash $REPO/setup_ros2_ubuntu.sh"
@@ -162,10 +167,10 @@ if (( HAVE_ROS )); then
     IFS='|' read -r p what lessons optional <<<"$row"
     if grep -qxF "$p" <<<"$PKGS"; then found=$(( found + 1 ))
     elif [[ $p == apriltag_ros && $kind == RoboStack* ]]; then
-      # Known gap, not fixable by rerunning the installer: RoboStack builds of apriltag_ros exist only for
-      # release sets 0.16 / 0.20 / 0.21, this environment is 0.19 (checked 20 Dec 2026).
-      skip "AprilTag detector (apriltag_ros) cannot be installed in this no-sudo setup (version clash). Lesson 6 runs on an Ubuntu machine with apt; the Pi does lesson 11."
-      total=$(( total - 1 ))
+      # RoboStack has no apriltag_ros for this environment (release set 0.19), so the installer builds it
+      # from source in $ROS2_HOME/apriltag_ws. Missing here = that build did not run or failed.
+      bad "AprilTag detector (apriltag_ros) missing: lessons $lessons cannot run" \
+          "rerun the installer, it builds apriltag_ros from source (2 to 5 min); if that fails, see the end of ~/ros2_setup_extras.log"
     elif [[ $optional == optional ]]; then opt "$what not installed ($p): only for lesson $lessons"
     else bad "$what is missing ($p): lessons $lessons cannot run" "$FIX_INSTALL"; fi
     [[ $optional == optional ]] || total=$(( total + 1 ))
@@ -408,7 +413,7 @@ lesson_checks() {   # lesson_checks N
     fi
     if (( n == 6 )); then
       (( HAVE_ROS && ! HAVE_APRILTAG )) &&
-        skip "Lesson 6 cannot launch on this machine: rmitbot.launch.py starts apriltag_ros, which is not installed here"
+        skip "Lesson 6 cannot launch yet: rmitbot.launch.py starts apriltag_ros, which is not installed here (rerun the installer)"
       grep -qE '^\s*size:\s*0\.1215' "$dir"/src/rmitbot_vision/config/*.yaml 2>/dev/null &&
         ok "AprilTag size 0.1215 m (black square only)" || bad "AprilTag size is not 0.1215 m: tag distances will be wrong" "apriltag yaml: size: 0.1215"
       hand "Decide whether the camera must ride the tray (it is on base_link now)"
@@ -519,7 +524,7 @@ sim_test() {   # sim_test N
   (( HAVE_ROS )) || { skip "ROS not found"; return; }
   [[ ${BUILD_OK[$ws]:-0} == 1 ]] || { skip "$ws does not build, see Builds"; return; }
   [[ -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]] || { skip "No screen: run it on the desktop, not over SSH"; return; }
-  (( n == 6 && ! HAVE_APRILTAG )) && { skip "apriltag_ros is not installed here, so lesson 6 cannot launch (use an apt machine)"; return; }
+  (( n == 6 && ! HAVE_APRILTAG )) && { skip "apriltag_ros is not installed here, so lesson 6 cannot launch (rerun the installer)"; return; }
 
   # Own ROS domain and Gazebo partition: a simulation you already have open is not touched.
   [[ -n ${ROS_DOMAIN_ID+x} ]] && OLD_DOMAIN=$ROS_DOMAIN_ID

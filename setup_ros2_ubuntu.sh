@@ -8,6 +8,8 @@
 #           ROS from the official apt repository into /opt/ros/jazzy.
 #   nosudo  A PC without sudo, e.g. the school Linux Mint PC. ROS from RoboStack (ROS packaged
 #           for conda), installed with micromamba inside your home folder. Nothing system-wide.
+#           apriltag_ros (lesson 6) has no RoboStack build that fits, so it is built from source
+#           in $ROS2_HOME/apriltag_ws and sourced from ~/.bashrc.
 #
 #     bash setup_ros2_ubuntu.sh               # picks apt or nosudo, and pc or rpi, by itself
 #
@@ -39,6 +41,7 @@ ROS2_HOME="${ROS2_HOME:-$HOME/ros2_env}"     # nosudo only
 MM="$ROS2_HOME/bin/micromamba"
 ENV_DIR="$ROS2_HOME/envs/jazzy"
 EXTRA="$ROS2_HOME/extra"                     # nosudo: xterm stand-in, VS Code link
+AWS="$ROS2_HOME/apriltag_ws"                 # nosudo: apriltag_ros built from source
 DISTRO=jazzy
 
 BUILT=()
@@ -256,6 +259,8 @@ install_nosudo() {
   for p in ros-jazzy-joy ros-jazzy-teleop-twist-joy urdfdom ros-jazzy-plotjuggler-ros \
            ros-jazzy-camera-calibration ros-jazzy-image-transport-plugins ros-jazzy-apriltag-ros; do
     grep -qxF "$p" <<<"$installed" && continue
+    # Already built from source (see "apriltag_ros from source" below): no need to ask the solver again.
+    [[ $p == ros-jazzy-apriltag-ros && -f $AWS/install/apriltag_ros/share/apriltag_ros/package.xml ]] && continue
     printf -- '--- extra: %s ... ' "$p"
     if "$MM" install -y -p "$ENV_DIR" "${CH[@]}" "${PACKAGES[@]}" "$p" >>"$xlog" 2>&1; then
       echo "installed"
@@ -297,6 +302,46 @@ else
 fi
 set -eu
 command -v ros2 >/dev/null 2>&1 || die "ROS did not activate. See $LOG."
+
+# ---------------------------------------------------------------- nosudo: apriltag_ros from source
+# RoboStack's apriltag_ros cannot go into this environment (its builds need release set 0.16/0.20/0.21,
+# this one is 0.19, and its camera_ros dependency drags in a clashing libcamera). So build the same
+# versions RoboStack ships for Jazzy from source, into their own workspace next to the environment:
+#   AprilRobotics/apriltag v3.4.5 (C library), apriltag_msgs 2.0.2, apriltag_ros 3.4.0.
+# camera_ros (Pi Camera Module 3) is left out on purpose: the team uses a USB webcam (usb_cam).
+# No package solver involved, so nothing in the environment can change. Output: ~/ros2_setup_extras.log
+build_apriltag_source() {
+  local xlog="$HOME/ros2_setup_extras.log" r repo tag name
+  mkdir -p "$AWS/src"
+  for r in "AprilRobotics/apriltag v3.4.5" "christianrauch/apriltag_msgs 2.0.2" "christianrauch/apriltag_ros 3.4.0"; do
+    read -r repo tag <<<"$r"; name=${repo#*/}
+    [[ -f $AWS/src/$name/package.xml ]] && continue
+    rm -rf "$AWS/src/$name.part"
+    git -c advice.detachedHead=false clone -q --depth 1 --branch "$tag" "https://github.com/$repo.git" "$AWS/src/$name.part" \
+      >>"$xlog" 2>&1 || return 1
+    mv "$AWS/src/$name.part" "$AWS/src/$name"
+  done
+  # Release build, no tests, no examples, no Python wrapper (the lessons use the ROS node only).
+  ( cd "$AWS" && colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+      -DBUILD_EXAMPLES=OFF -DBUILD_PYTHON_WRAPPER=OFF -Wno-dev -Wno-deprecated ) >>"$xlog" 2>&1
+}
+if [[ $MODE == nosudo ]]; then
+  if [[ -f $AWS/install/setup.bash ]]; then set +u; source "$AWS/install/setup.bash"; set -u; fi
+  if ! ros2 pkg prefix apriltag_ros >/dev/null 2>&1; then
+    say "Building apriltag_ros from source in $AWS (AprilTag detector, lesson 6; 2 to 5 min)"
+    if build_apriltag_source; then
+      set +u; source "$AWS/install/setup.bash"; set -u
+      echo "apriltag_ros built from source."
+    else
+      warn "apriltag_ros source build failed: see the end of ~/ros2_setup_extras.log. Lesson 6 needs an apt machine until it builds."
+    fi
+  fi
+  # The extras step listed the RoboStack package as not installed; drop it if the source build covers it.
+  if ros2 pkg prefix apriltag_ros >/dev/null 2>&1; then
+    kept=(); for m in "${MISSING[@]}"; do [[ $m == ros-jazzy-apriltag-ros ]] || kept+=("$m"); done
+    MISSING=("${kept[@]}")
+  fi
+fi
 
 # ---------------------------------------------------------------- 3. repo
 say "3/5  Getting the repo in $REPO_DIR"
@@ -409,7 +454,9 @@ else
   ros_lines="export MAMBA_ROOT_PREFIX=\"$ROS2_HOME\"
 eval \"\$(\"$MM\" shell hook -s bash)\"
 micromamba activate \"$ENV_DIR\"
-export PATH=\"$EXTRA:\$PATH\""
+export PATH=\"$EXTRA:\$PATH\"
+# apriltag_ros built from source (lesson 6)
+[ -f \"$AWS/install/setup.bash\" ] && source \"$AWS/install/setup.bash\""
 fi
 cat >>"$HOME/.bashrc" <<EOF
 $BEGIN
