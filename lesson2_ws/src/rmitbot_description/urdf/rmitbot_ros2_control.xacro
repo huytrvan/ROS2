@@ -12,8 +12,6 @@
         - Velocity of +/-30 leaves room for strafing and turning combined but stays under the motor max of 34 rad/s (333 rpm) -->
         <joint name="front_left_wheel_joint">
             <command_interface name="velocity">
-                <!-- <param name="min">-1</param>
-                <param name="max">1</param> -->
                 <param name="min">-30</param>
                 <param name="max">30</param>
             </command_interface>
@@ -22,8 +20,6 @@
         </joint>
         <joint name="front_right_wheel_joint">
             <command_interface name="velocity">
-                <!-- <param name="min">-1</param>
-                <param name="max">1</param> -->
                 <param name="min">-30</param>
                 <param name="max">30</param>
             </command_interface>
@@ -32,8 +28,6 @@
         </joint>
         <joint name="rear_left_wheel_joint">
             <command_interface name="velocity">
-                <!-- <param name="min">-1</param>
-                <param name="max">1</param> -->
                 <param name="min">-30</param>
                 <param name="max">30</param>
             </command_interface>
@@ -42,8 +36,6 @@
         </joint>
         <joint name="rear_right_wheel_joint">
             <command_interface name="velocity">
-                <!-- <param name="min">-1</param>
-                <param name="max">1</param> -->
                 <param name="min">-30</param>
                 <param name="max">30</param>
             </command_interface>

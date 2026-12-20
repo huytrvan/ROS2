@@ -15,8 +15,6 @@
     <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_gazebo.xacro" />
     <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_ros2_control.xacro" /> 
 
-    <!-- ED3 (Duy): lift carriage and electronics mass -->
-    <!-- <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_lift.xacro" /> -->
-    <!-- lift carriage and electronics are now in rmitbot_platform.xacro (Duy's CAD); rmitbot_lift.xacro moved to ROS2/archive/lesson2_ws/ -->
+    <!-- [NOTE] The lift carriage and the payload are in rmitbot_platform.xacro (Duy's CAD). -->
 
 </robot>
