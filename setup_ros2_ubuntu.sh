@@ -249,12 +249,20 @@ install_nosudo() {
   # The whole core list is named again with each extra. Without it (20 Dec 2026 run) installing
   # apriltag_ros made the solver REMOVE 77 core packages (ros2_control, Gazebo, Nav2, desktop) to make room.
   # With it, an extra that clashes simply fails and is listed at the end.
-  local p
+  # The solver's output goes to its own log: a clash prints hundreds of lines of dependency tree.
+  # apriltag_ros clashes for certain (20 Dec 2026): its RoboStack builds exist only for release sets
+  # 0.16, 0.20 and 0.21, and this environment is pinned to 0.19. It is still tried, in case a build appears.
+  local p xlog="$HOME/ros2_setup_extras.log"
   for p in ros-jazzy-joy ros-jazzy-teleop-twist-joy urdfdom ros-jazzy-plotjuggler-ros \
            ros-jazzy-camera-calibration ros-jazzy-image-transport-plugins ros-jazzy-apriltag-ros; do
     grep -qxF "$p" <<<"$installed" && continue
-    echo "--- extra: $p"
-    "$MM" install -y -p "$ENV_DIR" "${CH[@]}" "${PACKAGES[@]}" "$p" || MISSING+=("$p (clashes with the core packages)")
+    printf -- '--- extra: %s ... ' "$p"
+    if "$MM" install -y -p "$ENV_DIR" "${CH[@]}" "${PACKAGES[@]}" "$p" >>"$xlog" 2>&1; then
+      echo "installed"
+    else
+      echo "skipped: clashes with the core packages (details: $xlog)"
+      MISSING+=("$p")
+    fi
   done
   "$MM" clean --all --yes >/dev/null 2>&1 || true    # drop the download cache (a few GB)
 
@@ -293,10 +301,16 @@ command -v ros2 >/dev/null 2>&1 || die "ROS did not activate. See $LOG."
 # ---------------------------------------------------------------- 3. repo
 say "3/5  Getting the repo in $REPO_DIR"
 if [[ -d $REPO_DIR/.git ]]; then
-  if [[ -z $(git -C "$REPO_DIR" status --porcelain --untracked-files=no) ]]; then
-    git -C "$REPO_DIR" pull --ff-only || warn "Could not fast-forward; your local commits differ from GitHub. Left as is."
+  # core.fileMode=false: the chmod +x below makes some scripts look changed on Linux (they are stored
+  # without the executable bit). Only real edits should stop the pull, never that.
+  changed=$(git -C "$REPO_DIR" -c core.fileMode=false status --porcelain --untracked-files=no)
+  if [[ -z $changed ]]; then
+    git -C "$REPO_DIR" -c core.fileMode=false pull --ff-only ||
+      warn "Could not fast-forward; your local commits differ from GitHub. Left as is."
   else
-    warn "The repo has uncommitted changes; not pulling. Commit or stash, then run git pull yourself."
+    warn "Not pulling: you have edits that are not committed yet (the build uses them as they are):"
+    sed 's/^/         /' <<<"$changed"
+    echo "         When ready: git add <files> && git commit, then git -c core.fileMode=false pull"
   fi
 elif [[ -e $REPO_DIR ]]; then
   die "$REPO_DIR exists but is not a git repo. Move it away or set REPO_DIR=... ."
@@ -334,7 +348,10 @@ for ws in "${TO_BUILD[@]}"; do
   (( stale )) && rm -rf "${dir:?}/build" "${dir:?}/install" "${dir:?}/log"
   # Same build as run_colcon.bash: symlink-install, so xacro, yaml and launch edits apply on relaunch.
   # -Wno-deprecated: hides "Compatibility with CMake < 3.10" (newer CMake vs the lessons' CMakeLists), not errors.
-  if (cd "$dir" && colcon build --symlink-install --cmake-args -Wno-deprecated); then
+  # -Wno-deprecated-declarations: hides "on_init(HardwareInfo) is deprecated" in rmitbot_firmware (the course
+  # plugin uses the older ros2_control call, which still works). Appended to CXXFLAGS, so conda's own flags stay.
+  if (cd "$dir" && CXXFLAGS="${CXXFLAGS:-} -Wno-deprecated-declarations" \
+        colcon build --symlink-install --cmake-args -Wno-deprecated); then
     BUILT+=("$ws")
   else
     FAILED+=("$ws (build)")

@@ -120,8 +120,10 @@ else
   bad "ROS 2 not found" "$FIX_INSTALL"
 fi
 
+HAVE_APRILTAG=1
 if (( HAVE_ROS )); then
   PKGS=$(ros2 pkg list 2>/dev/null)
+  grep -qxF apriltag_ros <<<"$PKGS" || HAVE_APRILTAG=0
   # package | what it is | lessons that need it | optional?
   REQ=(
     "robot_state_publisher|robot model publisher|1-11|"
@@ -159,6 +161,11 @@ if (( HAVE_ROS )); then
   for row in "${REQ[@]}"; do
     IFS='|' read -r p what lessons optional <<<"$row"
     if grep -qxF "$p" <<<"$PKGS"; then found=$(( found + 1 ))
+    elif [[ $p == apriltag_ros && $kind == RoboStack* ]]; then
+      # Known gap, not fixable by rerunning the installer: RoboStack builds of apriltag_ros exist only for
+      # release sets 0.16 / 0.20 / 0.21, this environment is 0.19 (checked 20 Dec 2026).
+      skip "AprilTag detector (apriltag_ros) cannot be installed in this no-sudo setup (version clash). Lesson 6 runs on an Ubuntu machine with apt; the Pi does lesson 11."
+      total=$(( total - 1 ))
     elif [[ $optional == optional ]]; then opt "$what not installed ($p): only for lesson $lessons"
     else bad "$what is missing ($p): lessons $lessons cannot run" "$FIX_INSTALL"; fi
     [[ $optional == optional ]] || total=$(( total + 1 ))
@@ -400,6 +407,8 @@ lesson_checks() {   # lesson_checks N
       fi
     fi
     if (( n == 6 )); then
+      (( HAVE_ROS && ! HAVE_APRILTAG )) &&
+        skip "Lesson 6 cannot launch on this machine: rmitbot.launch.py starts apriltag_ros, which is not installed here"
       grep -qE '^\s*size:\s*0\.1215' "$dir"/src/rmitbot_vision/config/*.yaml 2>/dev/null &&
         ok "AprilTag size 0.1215 m (black square only)" || bad "AprilTag size is not 0.1215 m: tag distances will be wrong" "apriltag yaml: size: 0.1215"
       hand "Decide whether the camera must ride the tray (it is on base_link now)"
@@ -510,6 +519,7 @@ sim_test() {   # sim_test N
   (( HAVE_ROS )) || { skip "ROS not found"; return; }
   [[ ${BUILD_OK[$ws]:-0} == 1 ]] || { skip "$ws does not build, see Builds"; return; }
   [[ -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]] || { skip "No screen: run it on the desktop, not over SSH"; return; }
+  (( n == 6 && ! HAVE_APRILTAG )) && { skip "apriltag_ros is not installed here, so lesson 6 cannot launch (use an apt machine)"; return; }
 
   # Own ROS domain and Gazebo partition: a simulation you already have open is not touched.
   [[ -n ${ROS_DOMAIN_ID+x} ]] && OLD_DOMAIN=$ROS_DOMAIN_ID
