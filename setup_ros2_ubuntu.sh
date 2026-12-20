@@ -321,9 +321,21 @@ build_apriltag_source() {
       >>"$xlog" 2>&1 || return 1
     mv "$AWS/src/$name.part" "$AWS/src/$name"
   done
+  # conda-forge has OpenCV 5 here. OpenCV 5 split calib3d into calib / geometry / stereo, and the
+  # one call apriltag_ros needs from it, cv::solvePnP, is now in "geometry". apriltag_ros 3.4.0 still
+  # asks CMake for calib3d ("Could NOT find OpenCV (missing: calib3d)", 20 Dec 2026), so point it at
+  # geometry. Only with OpenCV 5, and safe to run again.
+  if [[ -d ${CONDA_PREFIX:-$ENV_DIR}/lib/cmake/opencv5 ]]; then
+    sed -i 's/COMPONENTS core calib3d)/COMPONENTS core geometry)/; s/\<opencv_calib3d\>/opencv_geometry/' \
+      "$AWS/src/apriltag_ros/CMakeLists.txt"
+    sed -i 's|<opencv2/calib3d.hpp>|<opencv2/geometry.hpp>|' "$AWS/src/apriltag_ros/src/pose_estimation.cpp"
+  fi
+  # apriltag_ros builds with -Werror (any warning stops the build). Newer conda headers than the
+  # authors used can warn (deprecations), so keep the warnings but not the stop.
+  sed -i 's/add_compile_options(-Werror /add_compile_options(/' "$AWS/src/apriltag_ros/CMakeLists.txt"
   # Release build, no tests, no examples, no Python wrapper (the lessons use the ROS node only).
   ( cd "$AWS" && colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
-      -DBUILD_EXAMPLES=OFF -DBUILD_PYTHON_WRAPPER=OFF -Wno-dev -Wno-deprecated ) >>"$xlog" 2>&1
+      -DBUILD_EXAMPLES=OFF -DBUILD_PYTHON_WRAPPER=OFF -Wno-deprecated ) >>"$xlog" 2>&1
 }
 if [[ $MODE == nosudo ]]; then
   if [[ -f $AWS/install/setup.bash ]]; then set +u; source "$AWS/install/setup.bash"; set -u; fi
@@ -333,7 +345,9 @@ if [[ $MODE == nosudo ]]; then
       set +u; source "$AWS/install/setup.bash"; set -u
       echo "apriltag_ros built from source."
     else
-      warn "apriltag_ros source build failed: see the end of ~/ros2_setup_extras.log. Lesson 6 needs an apt machine until it builds."
+      warn "apriltag_ros source build failed. Lesson 6 needs an apt machine until it builds. First errors:"
+      grep -E "CMake Error|Could NOT|error:|undefined reference" "$HOME/ros2_setup_extras.log" | tail -n 5 | sed 's/^/         /'
+      echo "         Full log: ~/ros2_setup_extras.log (send the end of it to fix the build)"
     fi
   fi
   # The extras step listed the RoboStack package as not installed; drop it if the source build covers it.
