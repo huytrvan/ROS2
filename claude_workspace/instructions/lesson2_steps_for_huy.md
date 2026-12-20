@@ -91,6 +91,8 @@ shows `mass value="2.5"`.
 
 ## B. Xbox lift buttons (L2-1, optional)
 
+> **Known issue (20 Dec):** in the scratch test the lift kept going ~21 mm after release (findings F11). Wait for the fix before relying on the stop, or do A, C, D first.
+
 **Which buttons, and why these.** Read off your pad over Bluetooth (the layout `xbox_teleop.yaml` already uses):
 A 0, B 1, X 3, Y 4, LB 6, RB 7 (2 and 5 are unused on this layout).
 - **LB + Y = raise, LB + A = lower.** Y is the top face button and A the bottom one, so up/down is easy to

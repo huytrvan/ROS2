@@ -93,3 +93,9 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   ~10 s, even in directions where 15 N is below the static limit. A step load gives up to 2x the static response
   (dynamic overshoot), and the contacts are slightly soft. The slow ramp is the quasi-static number to compare with the
   real push test (U18).
+
+### F11. Xbox lift draft: keeps moving ~21 mm after release (open, found 20 Dec 16:18)
+- Scratch `--sim 2` with the draft node: Y alone no motion ✔, LB+Y raises ✔, LB+A lowers ✔, but after release the lift
+  went 0.104 -> 0.125 m. The braking distance at 22.5 mm/s and 0.1 m/s^2 is only ~2.5 mm, so the stop goal is late or
+  ignored (check: is `velocity` filled in `/joint_states` for the lift; does `lift_ramp` replan on a new goal while
+  cruising). Everything else in that run passed; the new drive/lift PNGs and `graph.png` were written.
