@@ -6,11 +6,14 @@
         <hardware>
             <plugin>gz_ros2_control/GazeboSimSystem</plugin>
         </hardware>
+        <!-- [NOTE] 
+        - Starter clamp was +/-1 rad/s = 5 cm/s top speed. 
+        - 0.5 m/s needs 0.5 / 0.0485 = 10.3 rad/s (to match MATLAB WP1 peak)
+        - Velocity of +/-30 leaves room for strafing and turning combined but stays under the motor max of 34 rad/s (333 rpm) -->
         <joint name="front_left_wheel_joint">
             <command_interface name="velocity">
                 <!-- <param name="min">-1</param>
                 <param name="max">1</param> -->
-                <!-- All four wheels (MATLAB peak 10.3 rad/s, motor max 34) -->
                 <param name="min">-30</param>
                 <param name="max">30</param>
             </command_interface>
@@ -21,7 +24,6 @@
             <command_interface name="velocity">
                 <!-- <param name="min">-1</param>
                 <param name="max">1</param> -->
-                <!-- All four wheels (MATLAB peak 10.3 rad/s, motor max 34) -->
                 <param name="min">-30</param>
                 <param name="max">30</param>
             </command_interface>
@@ -32,7 +34,6 @@
             <command_interface name="velocity">
                 <!-- <param name="min">-1</param>
                 <param name="max">1</param> -->
-                <!-- All four wheels (MATLAB peak 10.3 rad/s, motor max 34) -->
                 <param name="min">-30</param>
                 <param name="max">30</param>
             </command_interface>
@@ -43,13 +44,15 @@
             <command_interface name="velocity">
                 <!-- <param name="min">-1</param>
                 <param name="max">1</param> -->
-                <!-- All four wheels (MATLAB peak 10.3 rad/s, motor max 34) -->
                 <param name="min">-30</param>
                 <param name="max">30</param>
             </command_interface>
             <state_interface name="position" />
             <state_interface name="velocity" />
         </joint>
+        <!-- [NOTE] 
+        - Lift joint: position command 0 to 0.5 m because the carriage origin is at 0.5 m of the one-meter mast. (see 'rmitbot_platform.xacro')
+        - This min/max is the real floor and ceiling as gz_ros2_control does not use the URDF <limit> to limit commands. -->
         <joint name="lift_carriage_joint"> 
             <command_interface name="position">
                 <param name="min">0</param>
