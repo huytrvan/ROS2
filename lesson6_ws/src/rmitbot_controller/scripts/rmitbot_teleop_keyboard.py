@@ -162,6 +162,7 @@ def main():
     # lift parameters
     lift_joint = node.declare_parameter(
         'lift_joint', 'lift_carriage_joint', read_only_descriptor).value
+    # [NOTE] 'lift_topic' publishes a goal/desired height, not a raw command and then 'lift_ramp' will smooth it. We set 2 cm change per key press.
     lift_topic = node.declare_parameter(
         'lift_topic', '/lift_goal', read_only_descriptor).value     # goal height, ramped by lift_ramp
     lift_step = node.declare_parameter('lift_step', 0.02, read_only_descriptor).value   # m per key press
@@ -179,8 +180,7 @@ def main():
     pub = node.create_publisher(TwistMsg, 'cmd_vel', 10)
     lift_pub = node.create_publisher(Float64, lift_topic, 10)
 
-    # Latest lift position from /joint_states, so the first key press starts from where
-    # the carriage really is instead of jumping to a made-up value.
+    # [BUG] 'lift_state' is needed so that the lift can start from the measured lift height and the first key press doesn't jump to any made-up/random value.
     lift_state = {'pos': None, 'target': None, 'shown': ''}
 
     def on_joint_states(js):
