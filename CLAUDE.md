@@ -1,6 +1,6 @@
 # Session context for the rmitbot / ExcelBot ROS 2 workspace
 
-Written 2026-12-16 (updated 2026-12-17, 19 and 20). **Section 9 is the newest state: read it first.**
+Written 2026-12-16 (updated 2026-12-17, 19 and 20). **Section 10 and `claude_workspace/log.md` are the newest state: read them first** (section 9 is partly stale: `--sim 2`, `--tip` and `--path` have since run on Mint, logs moved to `logs/`).
 Read it fully before touching anything. Trust the code over this file if they disagree,
 and re-verify before acting on "current state" claims.
 
@@ -406,5 +406,6 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
   replace with / why). Claude edits `test_ros2_packages.sh`, `setup_ros2_ubuntu.sh`, CLAUDE.md and `claude_workspace/`.
 - No old-code comments any more (git is the history). Commit when a task is done; push only when asked.
 - `archive/` is no longer tracked (git history keeps the files); `logs/` is git-ignored.
+- Test modes now: offline, `--env`, `--sim N`, `--tip` (tipping), `--path` (MATLAB WP1 paths); all lesson 2 modes pass on Mint (20 Dec).
 - Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F11),
   `instructions/lessons_2-11_checklist.md` (replaces the study-project checklist named in 9.5), `methods/`.
