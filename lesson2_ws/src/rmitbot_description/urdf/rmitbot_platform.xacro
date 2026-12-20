@@ -28,7 +28,10 @@
     <child link="base_link" />
     <origin xyz="0 0 0" rpy="0 0 0" />
   </joint>
-
+<!-- [NOTE] 
+- All the parameters below are real masses from Huy's Fusion fork with real materials (19 Dec): chassis 6.438 + carriage 2.854 + 4 wheels = 9.89 kg.
+- CoM is high (z 0.23) because the mast and electronics sit above the base. 
+-->
 <link name="base_link">
   <inertial>
     <!-- <origin xyz="-0.061669523343400534 -1.325052448552453e-09 0.260950805903693" rpy="0 0 0"/>
@@ -141,6 +144,10 @@
   </collision>
 </link>
 
+<!-- [NOTE] 
+- Carriage = everything that rides the slider. 
+- Origin = its CoM minus the link frame, so the CoM rises with the lift. 
+-->
 <link name="lift_carriage_1">
   <inertial>
     <!-- <origin xyz="0.017786962100082293 -0.012065663980023816 0.03978067264552382" rpy="0 0 0"/>
@@ -201,36 +208,49 @@
      Simulation (use_sim true): prismatic joint from lesson 2, driven by lift_controller and
      the lift_ramp node (/lift_goal, 0 to 0.5 m). -->
 <xacro:unless value="$(arg use_sim)">
-<joint name="lift_carriage_joint" type="fixed">
+<!-- <joint name="lift_carriage_joint" type="fixed">
   <origin xyz="-0.064 0.0121 0.17892" rpy="0 0 0"/>
   <parent link="base_link"/>
   <child link="lift_carriage_1"/>
-</joint>
+</joint> -->
 </xacro:unless>
 <xacro:if value="$(arg use_sim)">
-<!-- z 0.4 = lesson 2 start height (carriage floor 0.4 to 0.9 m above the floor); Duy's CAD
-     lowest position is 0.17892. See "Merge of 17 Dec" in ED3_CHANGES.md. -->
+<!-- [NOTE]
+- Using 'prismatic' in lift_carriage_joint simulation so we can test tipping with the carriage in UP state, it should be 'fixed' on the real robot (the second ESP32 drives it in real robot, not the ros2_control).
+- z at 0.4 = start height in sim because in Duy's CAD design, the lowest origin is 0.17892 m relative to floor, but the carriage must clear the lidar (bottom at least 10 cm above the base top, about 0.227 m relative to floor).
+ -->
 <joint name="lift_carriage_joint" type="prismatic">
   <origin xyz="-0.064 0.0121 0.4" rpy="0 0 0"/>
   <parent link="base_link"/>
   <child link="lift_carriage_1"/>
   <axis xyz="0 0 1"/>
-  <!-- lower is -0.01, not 0: a joint resting exactly on its limit is locked by Gazebo.
-       The 0 floor is enforced by the command interface min in rmitbot_ros2_control.xacro. -->
+  <!-- [BUG]
+  - lower set to -0.01, not 0: Gazebo locks a joint that rests exactly on its limit and ignores every command (that's why the lift wouldn't move in our initial code). 
+  - effort set to 100 N vs about 28 N for carriage weight, so that the 2.5 kg payload still can be lifted
+   -->
   <limit lower="-0.01" upper="0.5" velocity="0.1" effort="100"/>
+  <!-- [NOTE]
+  - A little damping so the carriage settles instead of bouncing in Gazebo. 
+  - This is our simulation choice, not specified in the ASM1 Proposal and not measured (because the real T8 lead screw is 'self-locking' and also see ASM1 DI7). 
+  -->
   <dynamics damping="0.7" friction="0.1"/>
 </joint>
 </xacro:if>
+<!-- [NOTE]
+- Test payload used for tipping runs: empty 0.001, rated 1, proof 2 to 2.5 kg. 
+- The real electronics are already assumed in the chassis mass.
 
+[BUG] It should be noted that 'payload_mass' must not be 0 because Gazebo rejects a zero-mass link.
+-->
 <xacro:property name="payload_mass" value="0.001"/>
-<!-- ===== Electronics allowance: 1 kg ( including Pi 5, UNO R4, ESP32, drivers,
-     battery), 240 x 180 x 30 mm box on the base plate ===== -->
+
 <link name="electronics_link">
   <inertial>
     <origin xyz="0 0 0" rpy="0 0 0"/>
     <!-- <mass value="0.7"/>
     <inertia ixx="0.0019425" iyy="0.0034125" izz="0.00525" ixy="0" ixz="0" iyz="0"/> -->
     <mass value="${payload_mass}"/>
+    <!-- [NOTE] Box inertia, I = m (a^2 + b^2) / 12, so it scales with payload_mass. -->
     <inertia ixx="${payload_mass*(0.18*0.18+0.03*0.03)/12}" iyy="${payload_mass*(0.24*0.24+0.03*0.03)/12}" izz="${payload_mass*(0.24*0.24+0.18*0.18)/12}" ixy="0" iyz="0" ixz="0"/>
   </inertial>
   <visual>
@@ -245,6 +265,10 @@
   <!-- <origin xyz="0 0 0.047" rpy="0 0 0"/> -->
   <origin xyz="0.102 -0.0121 0.06" rpy="0 0 0"/>
   <!-- <parent link="base_link"/> -->
+  <!-- [NOTE] 
+  - Parent link is on the carriage, not the base, so the payload rises with the tray (that is what makes it tip). 
+  - z is set to 0.06 as a placeholder for now until further testing.
+  -->
   <parent link="lift_carriage_1" />
   <child link="electronics_link"/>
 </joint>

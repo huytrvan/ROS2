@@ -22,7 +22,7 @@ joy_node:
 
 teleop_twist_joy_node:
   ros__parameters:
-    require_enable_button: false   # true = must hold LB (button 6) to drive
+    require_enable_button: true   # true = must hold LB (button 6) to drive
     enable_button: 6         # LB, only used if require_enable_button is true
     enable_turbo_button: 7   # RB
 
@@ -32,9 +32,11 @@ teleop_twist_joy_node:
     scale_linear:            # m/s at full stick
       x: 0.3
       y: 0.3
+
+    # [NOTE] Turbo is set to 0.5 m/s limit, as specified in ASM1.
     scale_linear_turbo:
-      x: 0.6
-      y: 0.6
+      x: 0.5
+      y: 0.5
 
     axis_angular:
       yaw: 2

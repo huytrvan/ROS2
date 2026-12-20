@@ -22,17 +22,21 @@ mecanum_drive_controller:
     kinematics:
         base_frame_offset: { x: 0.0, y: 0.0, theta: 0.0 }
         # wheels_radius: 0.05
+        # [NOTE] 97 mm mecanum wheel from the kit (ASM1)
         wheels_radius: 0.0485
         # sum_of_robot_center_projection_on_X_Y_axis: 0.29
         # sum_of_robot_center_projection_on_X_Y_axis: 0.27   # k = l + w
-        sum_of_robot_center_projection_on_X_Y_axis: 0.2805   # k = l + w = 0.12 + 0.1605, ED3 (Duy)
+        sum_of_robot_center_projection_on_X_Y_axis: 0.2805   # [NOTE] k = l + w = 0.12 + 0.1605, ED3 (Duy)
     base_frame_id: "base_footprint"
     odom_frame_id: "odom"
+    # [NOTE] Lesson 2 has no EKF yet, so the controller publishes odom -> base_footprint itself. In lesson 3, we set this to false.
     enable_odom_tf: true
-    # Built-in rate limiters: a step on /cmd_vel becomes a ramp, so the base no longer jerks.
-    # 0.5 m/s^2 matches the DWB acc_lim in lesson 5 and the tipping margin worked out for 0.5 m/s^2.
-    # max_deceleration must be NEGATIVE (the controller rejects positive values and fails to load).
-    # Make it more negative for harder braking tests; add max_jerk to round off the ramp corners.
+    # [NOTE] 
+    # - Rate limiters: a key press becomes a trapezoidal ramp instead of an 'instantenous' step, so that the base doesn't jerk or tip at the start of a move.
+    # - 0.5 m/s^2 = acceleration cap in the ASM1 Proposal (DI5). ASM1 Table 26: tips above ~4.6 m/s^2 with the tray at 50 cm;
+    # - Our Fusion CAD mass measurements give ~1.8 m/s^2 with the lift at the top, still within ~3.6x margin of safety margin.
+    # - Braking at -0.5 from 0.5 m/s plus 0.1 s reaction = 0.30 m, the ASM1 stop distance (DI6).
+    # [BUG] max_deceleration must be negative, or the controller fails to load and the robot won't move without telling why.
     linear:
       x:
         max_acceleration: 0.5   # m/s^2
@@ -40,24 +44,28 @@ mecanum_drive_controller:
       y:
         max_acceleration: 0.5
         max_deceleration: -0.5
+    # [NOTE] +/- 1.0 rad/s^2 is our choice: the ASM1 Proposal only limits linear acceleration. It is not tested yet but we will check it in PlotJuggler against Nav2's 1.5 rad/s turn speed later.
     angular:
       z:
         max_acceleration: 1.0   # rad/s^2
         max_deceleration: -1.0
 
+# [NOTE] It is the simplest controller that takes a position: we send "go to x m" and gz_ros2_control moves the lift joint.
 lift_controller:
   ros__parameters:
     joints: ["lift_carriage_joint"]
 
-# Trapezoidal motion profile for the lift (scripts/lift_ramp.py). Command the lift by publishing
-# std_msgs/Float64 (m above the lowest position) on /lift_goal.
+# [NOTE] 
+# - Lift motion profile (see 'scripts/lift_ramp.py'), where min/max must equal the command limits in 'rmitbot_ros2_control.xacro'.
+# - 22.5 mm/s = lift speed in the ASM1 Proposal (slow on purpose to prevent crushing hazard or is roughly 50 cm in about 22 s as measured).
+# - lift_accel 0.1 m/s^2 is our choice: in ASM1, we did not give any lift acceleration. Not tested yet.
 lift_ramp:
   ros__parameters:
     use_sim_time: true
-    lift_min: 0.0       # m, keep equal to the command interface min in rmitbot_ros2_control.xacro
-    lift_max: 0.5       # m, keep equal to the command interface max
-    # lift_speed: 0.05    # m/s cruise (joint velocity limit in the xacro is 0.1)
-    lift_speed: 0.0225  # m/s cruise = ASM1 lift speed 22.5 mm/s (22 s for 50 cm), set 17 Dec 2026
+    lift_min: 0.0       # m
+    lift_max: 0.5       # m
+    # lift_speed: 0.05  # m/s
+    lift_speed: 0.0225  # m/s
     lift_accel: 0.1     # m/s^2
     lift_rate: 50.0     # Hz
     
