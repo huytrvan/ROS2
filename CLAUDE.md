@@ -78,7 +78,7 @@ Packages: `rmitbot_description`, `rmitbot_controller`, `rmitbot_bringup`.
    (edge-detect presses; `joy_node` autorepeats at 20 Hz), publishing goals to `/lift_goal` (the ramp node does the rest). Avoid buttons 6/7
    (LB/RB in `config/xbox_teleop.yaml`); D-pad is usually an axis. Start it from `teleopjoy.launch.py`.
    Find indices with `ros2 topic echo /joy`. `joy_teleop` is not installed.
-5. **Masses/inertials.** Current URDF sums to about 6.1 kg (base_link 3.928 + carriage 0.891 + electronics 0.7
+5. **Masses/inertials.** (Superseded by section 8: real Fusion masses, 9.89 kg empty.) Current URDF sums to about 6.1 kg (base_link 3.928 + carriage 0.891 + electronics 0.7
    + 4 x 0.1507). User's CAD says **13.49 kg**: base 6.90 (CoM z 0.08), mast 3.58 (0.57), tray+tote 2.01
    (~0.55 at 50 cm, ~1.05 at 1.0 m), payload 1.00 (0.57 / 1.07), total CoM height ~0.32 m (tray 50 cm) /
    ~0.43 m (tray 1.0 m); optional +3 kg steel ballast plate. The user said "assume the masses are right".
@@ -250,3 +250,67 @@ Huy asked for Duy's `ed3_lab_ws` to be merged into the lessons and `rmit_ros2_ws
 - **Harry's firmware (Team-KISS-ED3 / DC Motor Control):** the FR-pin and wheel-order edits were redone as "comment the old line, write the new one below" (`MySetup.h`, `MySerial.cpp`; originals still in `_v1/`).
 - **Consistency audit, lesson 2 forward (offline):** `lift_ramp.py`, `rmitbot_teleop_keyboard.py`, the platform xacro (one version for lessons 1 to 6, one for 7 to 10 / rmit / `ed3_lab_ws`), the base rate-limiter block, the lift yaml blocks, the controller launch (lift spawner + ramp), lift joint in `ros2_control` and CMake/package.xml are identical across lessons 2 to 6; hardware lessons all have wheel order FL, FR, RL, RR, clamp 30, radius 0.0485, k 0.2805. One real gap found and fixed: lesson 1's `common_properties.xacro` lacked the `electronics_green` and `lift_grey` materials the new platform refers to.
 - **Default world (Huy, 17 Dec 2026):** lessons 4 to 6 `gazebo.launch.py` now start `ed3_room.sdf` (the 1 m gap, beds, cabinet, trolley); the `room_8x8.world` line is kept commented to compare with the course answers.
+
+## 8. Update 2026-12-19: real masses from Fusion (in progress, Huy edits by hand)
+Source: Fusion fork "Lift Mechanism v4 - Electronics layout (fork)" with real materials assigned (another Claude session audited it read-only,
+nothing saved in Fusion). Huy is applying the edits to `lesson2_ws/.../rmitbot_platform.xacro` **himself** and runs `check_urdf` himself:
+do not redo or overwrite his edit, `git diff` first. Nothing here is tested in Gazebo yet. Supersedes the "13.49 kg" CAD figure in section 4 item 5:
+the Fusion model with real materials totals **9.89 kg empty** (the 13.49 kg could not be reproduced; CAD has no wiring/fasteners/payload,
+so a scale reading is the better reference).
+
+### 8.1 Values for `rmitbot_platform.xacro` (ROS axes, x fwd, y left, z up)
+| Link | Mass kg | `<inertial><origin xyz>` | ixx, iyy, izz | ixy, ixz, iyz |
+|---|---|---|---|---|
+| `base_link` (everything fixed to the chassis) | 6.438 | -0.0266 0.0011 0.2286 | 0.6683, 0.7061, 0.1137 | 0.00007, 0.0963, 0.00054 |
+| `lift_carriage_1` (everything on the slider) | 2.854 | 0.0951 0.0024 0.36388 (= Fusion COM 0.0311, 0.0145, 0.5428 minus link frame -0.064, 0.0121, 0.17892) | 0.0350, 0.0268, 0.0466 | -0.00073, -0.0024, 0.00028 |
+| each wheel (x4) | 0.1507 | unchanged, already matches | 0.000149 about axle, 0.000098 others | 0 |
+- Old lines are kept as XML comments above the new ones (Huy's convention). The old values: base 3.928 kg, carriage 0.891 kg.
+- **`electronics_link` becomes the payload** (the CAD chassis already contains the electronics, the old 0.7 kg box double counts):
+  `<xacro:property name="payload_mass" value="0.001"/>` above the link; mass `${payload_mass}`; inertia of a 0.24 x 0.18 x 0.03 box scaled by
+  the mass (`ixx=m*(0.18^2+0.03^2)/12`, `iyy=m*(0.24^2+0.03^2)/12`, `izz=m*(0.24^2+0.18^2)/12`, products 0); `electronics_joint` parent
+  `lift_carriage_1` (was `base_link`), origin `0.102 -0.0121 0.06` (z 0.06 is a **placeholder**, use the real payload COM height).
+  Use 0.001 for "empty": exactly 0 can make Gazebo reject the link. Tipping cases = change `payload_mass` (empty ~0.001, rated 1 kg, proof 2-2.5 kg) and relaunch.
+- Empty total 9.89 kg. COM height (above ground) about **0.308 m lowered, 0.452 m with the lift at the top**. Tipping limits at the top:
+  sideways about 3.9 m/s^2, fwd/back about 2.4 m/s^2 (l = 0.12), about 5x the 0.5 m/s^2 limiter. An earlier estimate from the same session
+  (sim lift starting 0.4 m up, older materials) gave 2.1 / 3.1 m/s^2 nominal and 1.8 / 2.6 worst case at COM 0.52-0.60 m; treat the Fusion-audit numbers as newer
+  but re-derive them before quoting. The sim lift starts at 0.4 m above ground, the CAD lowest carriage position is 0.17892 m; when the real lowest height is
+  measured (at least about 0.227 m) set the prismatic joint z to it (inertial offsets stay).
+- After editing: rebuild, `check_urdf`, launch lesson 2. Robot must stand still (no sinking, no `/odom` drift), `r`/`f` still move the lift, and
+  `lift_carriage_joint` in `/joint_states` must hold position without sagging (it now carries 2.9 kg plus payload).
+
+### 8.2 How the numbers were made, and what is uncertain
+- Mass = sum of density x CAD volume per link. Real library materials (PETG/PLA+ 85% fill, acrylic, ABS, aluminium, 0.85 kg/m mast) are trusted most.
+  Battery 590 g, IBT-2 66 g, RPLIDAR A1M8 170 g, Pi 5 + cooler ~69 g, servos 13.4 g each were set via an effective density from a known weight
+  (total right, spread inside the box assumed uniform). About 0.5 kg (perfboards, webcam, relay, buck converters, hinges, display, reed switch,
+  Wago) is a pure estimate (~5%): weigh them if possible. Parts still in the model but possibly dropped on the real robot: display, reed switch, second servo, e-stop (~0.1 kg).
+- Inertia: per-body moments from Fusion summed per link, shifted to the link COM with the parallel-axis theorem, rotated to ROS axes
+  (`x_r = -y_c`, `y_r = x_c`; ixx/iyy swap, `ixz_ROS = -Iyz_CAD`). Chassis `ixz` 0.096 is 14% of the diagonal, do not zero it.
+- **Unverified:** (a) signs of `ixy`, `ixz`, `iyz` (inferred Fusion's off-diagonal convention, not tested on a known shape); (b) left vs right
+  (sign of ROS y, so of `ixy`/`iyz`): handoff doc says CAD -x is left, a right-handed-frame argument says left, unresolved but small terms; (c) which
+  parts ride the carriage (switch blocks, collars, spacers were judgement calls; tote, tray, saddles, latch are clear); (d) Fusion medium accuracy
+  (high only for the wheel); (e) the summed COM inertia was **not** compared with Fusion's own whole-assembly result. The diagonal terms matter most and pass the physical-validity checks.
+- Checks that passed: component masses add to Fusion's root total (9.894 kg without the friend's reference box, 10.860 with); wheel 0.1507 kg
+  vs 143 g plus coupling; wheel COM height 0.0484 m = radius; tray top 500 mm above ground.
+- Do **not** change yet: wheel y (URDF 0.1605 vs Fusion 0.1807, which would make k = 0.30 instead of 0.2805, about 7% in yaw odometry) or `k` in the yaml.
+  Measure the real wheel centres first. This reopens the 17 Dec geometry decision (7.4 item 4) if the CAD value turns out to be right.
+
+### 8.3 Cascade plan (only after lesson 2 loads and Huy says so)
+Lessons 1, 3, 4, 5, 6 share lesson 2's version of the platform file: copy lesson 2's edited file over them. Lessons 7, 8, 9, 10 (and `rmit_ros2_ws`,
+`ed3_lab_ws` outside this repo) share the other version: edit one by hand with the same steps, then copy. This repo holds 10 platform files (lessons 1-10).
+Then re-run the offline URDF check and note it in `_Claude/ros2-lessons-status.md` (study project).
+
+### 8.4 Archiving rule: git is the archive in this repo
+The study project's rule (`python _Claude/archive.py ... --copy --to ".../_v1/..." --suffix " pre-mass"`) applies to the OneDrive copy only
+(Windows paths, `archive.py` is not in this repo, no `_v1/` is tracked). Here the pre-change state is committed (`5c22778`), so edit directly and make
+one commit per lesson (`git diff`, `git checkout 5c22778 -- <file>` to revert). Keep using `archive.py` only if editing the OneDrive copy by hand.
+Before committing, `git status` must not list `_v1/`; add named paths if in doubt. Push needs Huy's sign-in; only on request.
+
+### 8.5 Other tasks queued by the same session (not started)
+- **PlotJuggler speed test** (lesson 2, no code change): `sudo apt install ros-jazzy-plotjuggler-ros`, `ros2 run plotjuggler plotjuggler` with the sim running.
+  Plot `/odom` twist x, y, yaw, `/cmd_vel` x, the four wheel velocities in `/joint_states`, `/lift_goal` vs lift position. Record steady speed (~0.5 m/s),
+  time to speed (~1 s), stop from full speed (~0.25 m vs the 0.3 m spec), lift 0 to 0.5 m (~22 s), yaw 1 rad/s vs true turn rate (checks k). Save plots/CSV.
+- **Xbox lift buttons** (open TODO 4): add `rmitbot_controller/scripts/rmitbot_teleop_joy_lift.py`, subscribes `/joy` and `/joint_states`, on the rising edge
+  of a raise/lower button publishes (last target or measured) +/- 0.02 m, clamped 0..0.5, as `std_msgs/Float64` on `/lift_goal`. Find button numbers with
+  `ros2 topic echo /joy` (not LB/RB 6 and 7). Start it from `teleopjoy.launch.py` (same `use_sim_time` pattern) and add it to `install(PROGRAMS ...)` in the package CMakeLists.
+- **Tooling note:** `check_urdf` is the standard ROS tool from `ros-jazzy-urdfdom` (`/opt/ros/jazzy/bin/check_urdf`), not a script of ours or the lecturer's.
+  It parses URDF only (not xacro): `xacro <rmitbot.urdf.xacro> > /tmp/x.urdf && check_urdf /tmp/x.urdf`.
