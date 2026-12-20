@@ -4,6 +4,7 @@
     xmlns:xacro="http://ros.org/wiki/xacro">
 
     <!-- ED3: false = real robot (ESP32), true = Gazebo. Set by the launch files. -->
+    <!-- [NOTE] One platform file for sim and real: true = prismatic lift (Gazebo), false = fixed lift (real robot). See 'rmitbot_platform.xacro' for more explanation -->
     <xacro:arg name="use_sim" default="false" />
 
     <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_platform.xacro" />
