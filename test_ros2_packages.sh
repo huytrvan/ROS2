@@ -5,7 +5,10 @@
 #     bash test_ros2_packages.sh               installation, builds, every lesson's checklist (offline, ~1 min)
 #     bash test_ros2_packages.sh 2 5           the same, but only lessons 2 and 5
 #     bash test_ros2_packages.sh --env         only the installation and the builds (setup_ros2_ubuntu.sh runs this)
-#     bash test_ros2_packages.sh --sim 2       lesson 2 offline + starts it in Gazebo and tests it live (~2 min)
+#     bash test_ros2_packages.sh --sim 2       lesson 2 offline + starts it in Gazebo and tests it live (~4 min):
+#                                              stands still, /cmd_vel wiring, drives, RViz = Gazebo, simulated Xbox pad,
+#                                              lift, and measures speed / stop distance / lift time into CSV files
+#                                              (~/ros2_lesson2_measurements/<date>/, open them in PlotJuggler)
 #     bash test_ros2_packages.sh --sim 2 3 4   several live tests, one after another (lessons 2 to 6 only)
 #
 # Each line starts with one mark:
@@ -30,7 +33,7 @@ REPO="${REPO_DIR:-$HERE}"
 ROS2_HOME="${ROS2_HOME:-$HOME/ros2_env}"
 LOG="${TEST_LOG:-$HOME/ros2_test.log}"
 TMP="$(mktemp -d)"
-SIM_PID=""
+SIM_PID=""; JOY_PID=""
 
 # ---------------------------------------------------------------- arguments
 ENV_ONLY=0; SIM_MODE=0; LESSONS=(); SIM=()
@@ -38,7 +41,7 @@ for a in "$@"; do
   case $a in
     --env) ENV_ONLY=1 ;;
     --sim) SIM_MODE=1 ;;
-    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
     [1-9]|10|11) LESSONS+=("$a"); (( SIM_MODE )) && SIM+=("$a") ;;
     *) echo "Unknown option '$a'. Try: bash $0 --help"; exit 2 ;;
   esac
@@ -76,7 +79,12 @@ launch_list() { sed -n '/return LaunchDescription/,/\])/p' "$1" 2>/dev/null | gr
 yaml_val() { grep -E "^\s*$2\s*:" "$1" 2>/dev/null | head -1 | sed -E "s/^\s*$2\s*:\s*//; s/\s*#.*//; s/[\"']//g"; }
 
 # ---------------------------------------------------------------- live-test cleanup
+stop_joy() {
+  [[ -n $JOY_PID ]] || return 0
+  kill -INT -- "-$JOY_PID" 2>/dev/null; sleep 2; kill -KILL -- "-$JOY_PID" 2>/dev/null; JOY_PID=""
+}
 stop_sim() {
+  stop_joy
   [[ -n $SIM_PID ]] || return 0
   kill -INT -- "-$SIM_PID" 2>/dev/null
   local i
@@ -279,6 +287,22 @@ check_model() {   # check_model N WSDIR
     ok "Robot model loads (check_urdf)"
     todo "Starter masses: $mass kg (lesson 2 has the Fusion masses, 9.89 kg)" "the mass cascade: tell Claude once lesson 2 is done"
   fi
+  # The other use_sim mode (real robot <-> Gazebo) must also give a valid model: one platform file
+  # holds both lift joints, and losing one leaves the carriage unattached (2 root links).
+  local other="false" ourdf="$TMP/l$1_other.urdf"
+  (( n < 2 || n > 6 )) && other="true"
+  if grep -q 'name="use_sim"' "$dir/src/rmitbot_description/urdf/rmitbot.urdf.xacro" 2>/dev/null; then
+    if ( set +u; cd "$dir" && source install/setup.bash >/dev/null 2>&1 &&
+         "${XACRO[@]}" "$(ros2 pkg prefix rmitbot_description)/share/rmitbot_description/urdf/rmitbot.urdf.xacro" \
+           "use_sim:=$other" >"$ourdf" 2>/dev/null ) &&
+       { ! command -v check_urdf >/dev/null 2>&1 || check_urdf "$ourdf" 2>&1 | grep -q "Successfully Parsed"; } &&
+       grep -q 'name="lift_carriage_joint"' "$ourdf"; then
+      ok "Model also loads with use_sim:=$other (both lift joints present)"
+    else
+      bad "Model breaks with use_sim:=$other: lift_carriage_joint missing, the carriage is not attached" \
+          "rmitbot_platform.xacro: keep both joints (fixed in xacro:unless, prismatic in xacro:if); do not comment either out"
+    fi
+  fi
   lift=$(awk '/<joint[^>]*name="lift_carriage_joint"/,/<\/joint>/' "$urdf")
   if (( n >= 2 && n <= 6 )); then
     if ! grep -q 'type="prismatic"' <<<"$lift"; then
@@ -373,11 +397,23 @@ lesson_checks() {   # lesson_checks N
       0) opt "L2-1 Xbox lift buttons (optional): not added" ;;
       *) bad "L2-1 is half done ($have of 3 parts: script, CMakeLists install, teleopjoy.launch.py)" "see L2-1 in the checklist" ;;
     esac
-    skip "$live (controllers active, drives forward/sideways/turns, lift follows /lift_goal, /cmd_vel connected)"
-    hand "Keyboard drives the robot; RViz and Gazebo move together" \
-         "rqt_graph screenshot saved for the report" \
-         "PlotJuggler: steady speed ~0.5 m/s, time to speed ~1 s, stop distance ~0.25 m, lift 0 to 0.5 m ~22 s" \
-         "Xbox pad: ros2 launch rmitbot_controller teleopjoy.launch.py drives the robot"
+    local cl="$dir/src/rmitbot_controller/launch/controller.launch.py" xy="$dir/src/rmitbot_controller/config/xbox_teleop.yaml"
+    if grep -qE "^[^#]*reference:=/?cmd_vel" "$cl" && grep -qE "^[^#]*odometry:=/?odom" "$cl"; then
+      ok "Controller topics renamed to /cmd_vel and /odom (the PDF's /rmitbot_controller/cmd_vel, on purpose)"
+    else bad "controller.launch.py does not remap the controller to /cmd_vel and /odom" "--controller-ros-args '-r mecanum_drive_controller/reference:=cmd_vel' (and odometry:=odom)"; fi
+    if [[ -f $xy ]]; then
+      local en tb
+      en=$(yaml_val "$xy" require_enable_button)
+      tb=$(sed -n '/scale_linear_turbo:/,/^\s*[a-z_]*:\s*$/p' "$xy" | awk '$1=="x:" {print $2; exit}')
+      [[ $en == true ]] && ok "Xbox pad: LB must be held to drive (require_enable_button: true)" ||
+        todo "Xbox pad drives without holding LB" "xbox_teleop.yaml: require_enable_button: true (a bumped stick cannot move it)"
+      awk -v t="${tb:-9}" 'BEGIN {exit !(t <= 0.5)}' && ok "Xbox turbo ${tb} m/s (within the ASM1 0.5 m/s cap)" ||
+        bad "Xbox turbo is ${tb:-?} m/s, above the ASM1 0.5 m/s cap" "xbox_teleop.yaml scale_linear_turbo x/y: 0.5"
+    fi
+    skip "$live (stands still, /cmd_vel wiring, drives and strafes and turns, RViz = Gazebo, simulated Xbox pad, lift, speed/stop/lift measurements with CSV)"
+    hand "rqt_graph screenshot saved for the report (ros2 run rqt_graph rqt_graph, with the simulation running)" \
+         "Real Xbox pad: ros2 launch rmitbot_controller teleopjoy.launch.py, hold LB and the robot drives (the test checks the chain with a simulated pad)" \
+         "For the report: open the CSVs from --sim 2 in PlotJuggler (Data > Load CSV) and take the screenshots"
     ;;
   3)
     skip "$live (/imu data, /odom_ekf data, odom -> base_footprint comes from the EKF, lift still works)"
@@ -511,10 +547,208 @@ lift_pos() {
     s=="n" && /^- / {n[++i]=$2}
     s=="p" && /^- / {if (n[++j]=="lift_carriage_joint") {print $2; exit}}'
 }
+gz_pose() {   # gz_pose /world/NAME/pose/info -> x y z roll pitch yaw of the model "rmitbot" (Gazebo's true pose)
+  [[ -n $1 ]] || return 0
+  timeout 10 gz topic -e -n 1 -t "$1" 2>/dev/null | awk '
+    /^pose \{/ {inp=1; nm=""; px=0; py=0; pz=0; ox=0; oy=0; oz=0; ow=1; part=""; next}
+    inp && /^\}/ { if (nm == "rmitbot") {
+        r = atan2(2*(ow*ox + oy*oz), 1 - 2*(ox*ox + oy*oy)); sp = 2*(ow*oy - oz*ox)
+        if (sp > 1) sp = 1; if (sp < -1) sp = -1; pt = atan2(sp, sqrt(1 - sp*sp))
+        yw = atan2(2*(ow*oz + ox*oy), 1 - 2*(oy*oy + oz*oz))
+        printf "%.4f %.4f %.4f %.4f %.4f %.4f\n", px, py, pz, r, pt, yw; exit }
+      inp=0; next }
+    inp && $1 == "name:" {nm=$2; gsub(/"/, "", nm)}
+    inp && /position \{/ {part="p"; next}
+    inp && /orientation \{/ {part="o"; next}
+    inp && part=="p" && $1=="x:" {px=$2}  inp && part=="p" && $1=="y:" {py=$2}  inp && part=="p" && $1=="z:" {pz=$2}
+    inp && part=="o" && $1=="x:" {ox=$2}  inp && part=="o" && $1=="y:" {oy=$2}
+    inp && part=="o" && $1=="z:" {oz=$2}  inp && part=="o" && $1=="w:" {ow=$2}'
+}
+dist() { awk -v a="$1" -v b="$2" 'BEGIN {split(a,p," "); split(b,q," "); printf "%.3f\n", sqrt((q[1]-p[1])^2 + (q[2]-p[2])^2)}'; }
 topic_hz() { PYTHONUNBUFFERED=1 timeout -s INT "${2:-8}" ros2 topic hz "$1" 2>/dev/null | awk '/average rate/ {r=$3} END {print r}'; }
 drive() {   # drive "TWIST" — 2 s at 20 Hz, then 1.5 s to brake
   timeout 15 ros2 topic pub -r 20 -t 40 /cmd_vel geometry_msgs/msg/TwistStamped "{twist: $1}" >/dev/null 2>&1
   sleep 1.5
+}
+
+# Lesson 2 measurements (the PDF's "Future works" PlotJuggler items), recorded by a small ROS node:
+# a 0.5 m/s step for 5 s then stop, and the lift from 0 to 0.5 m. Writes drive.csv and lift.csv.
+write_measure_py() { cat >"$TMP/measure.py" <<'PYEOF'
+import sys, time, csv, math, os
+import rclpy
+from rclpy.node import Node
+from rclpy.parameter import Parameter
+from geometry_msgs.msg import TwistStamped
+from nav_msgs.msg import Odometry
+from sensor_msgs.msg import JointState
+from std_msgs.msg import Float64
+
+WHEELS = ['front_left_wheel_joint', 'front_right_wheel_joint', 'rear_left_wheel_joint', 'rear_right_wheel_joint']
+V = 0.5          # m/s step, the ASM1 speed cap
+LIFT = 0.5       # m, top of the lift range
+
+def stamp(h): return h.stamp.sec + h.stamp.nanosec * 1e-9
+
+class Measure(Node):
+    def __init__(self):
+        super().__init__('lesson2_measure', parameter_overrides=[Parameter('use_sim_time', Parameter.Type.BOOL, True)])
+        self.cmd_pub = self.create_publisher(TwistStamped, '/cmd_vel', 10)
+        self.lift_pub = self.create_publisher(Float64, '/lift_goal', 10)
+        self.create_subscription(Odometry, '/odom', self.on_odom, 50)
+        self.create_subscription(JointState, '/joint_states', self.on_js, 50)
+        self.odom = None; self.wheel = {}; self.lift = None; self.liftv = float('nan')
+        self.cmd = 0.0; self.goal = 0.0; self.phase = ''; self.drive = []; self.lrows = []
+
+    def now(self): return self.get_clock().now().nanoseconds * 1e-9
+
+    def on_odom(self, m):
+        self.odom = m
+        if self.phase == 'drive':
+            p, tw = m.pose.pose.position, m.twist.twist
+            self.drive.append([stamp(m.header), self.cmd, tw.linear.x, tw.linear.y, tw.angular.z, p.x, p.y]
+                              + [self.wheel.get(w, float('nan')) for w in WHEELS])
+
+    def on_js(self, m):
+        for i, n in enumerate(m.name):
+            if i < len(m.velocity): self.wheel[n] = m.velocity[i]
+        if 'lift_carriage_joint' in m.name:
+            i = m.name.index('lift_carriage_joint')
+            self.lift = m.position[i]
+            self.liftv = m.velocity[i] if i < len(m.velocity) else float('nan')
+            if self.phase == 'lift':
+                self.lrows.append([stamp(m.header), self.goal, self.lift, self.liftv])
+
+    def send_cmd(self):
+        msg = TwistStamped(); msg.header.stamp = self.get_clock().now().to_msg(); msg.header.frame_id = 'base_footprint'
+        msg.twist.linear.x = self.cmd; self.cmd_pub.publish(msg)
+
+def main():
+    out = sys.argv[1]; rclpy.init(); n = Measure()
+    def spin_until(cond, wall):
+        t = time.time()
+        while not cond() and time.time() - t < wall: rclpy.spin_once(n, timeout_sec=0.02)
+        return cond()
+    if not spin_until(lambda: n.odom is not None and n.lift is not None and n.now() > 0, 25):
+        print('ERROR=no /odom, /joint_states or /clock'); return
+    # lift down first (the earlier test moved it)
+    last = -1.0
+    def hold(seconds, every, action, stop=lambda: False, wall_factor=8):
+        nonlocal last
+        t0, w0 = n.now(), time.time()
+        while n.now() - t0 < seconds and time.time() - w0 < seconds * wall_factor + 15 and not stop():
+            if n.now() - last >= every: action(); last = n.now()
+            rclpy.spin_once(n, timeout_sec=0.01)
+        return n.now() - t0
+    n.goal = 0.0
+    hold(20, 0.5, lambda: n.lift_pub.publish(Float64(data=0.0)), stop=lambda: abs(n.lift) < 0.003)
+
+    # drive: 1 s still, 5 s at V, 4 s stop
+    n.phase = 'drive'; marks = []
+    for dur, v in ((1.0, 0.0), (5.0, V), (4.0, 0.0)):
+        n.cmd = v; marks.append(n.now()); hold(dur, 0.02, n.send_cmd)
+    n.phase = ''
+    rows = sorted(n.drive); t_on, t_off = marks[1], marks[2]
+    res = {}
+    if len(rows) < 20:
+        print('ERROR=too few /odom messages while driving'); return
+    run = [r for r in rows if t_off - 1.0 <= r[0] <= t_off]
+    res['steady'] = sum(r[2] for r in run) / max(len(run), 1)
+    up = [r for r in rows if r[0] >= t_on and r[2] >= 0.95 * V]
+    res['t95'] = (up[0][0] - t_on) if up else float('nan')
+    before = [r for r in rows if r[0] <= t_off]; after = [r for r in rows if r[0] > t_off]
+    x0, y0 = before[-1][5], before[-1][6]
+    still = [r for r in after if abs(r[2]) < 0.01]
+    if still:
+        res['stop'] = math.hypot(still[0][5] - x0, still[0][6] - y0); res['stop_t'] = still[0][0] - t_off
+    else:
+        res['stop'] = float('nan'); res['stop_t'] = float('nan')
+    tz = rows[0][0]
+    with open(os.path.join(out, 'drive.csv'), 'w', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(['t_s', 'cmd_vx', 'odom_vx', 'odom_vy', 'odom_wz', 'odom_x', 'odom_y',
+                    'wheel_fl_rad_s', 'wheel_fr_rad_s', 'wheel_rl_rad_s', 'wheel_rr_rad_s'])
+        for r in rows: w.writerow([round(r[0] - tz, 4)] + [round(v, 5) for v in r[1:]])
+
+    # lift 0 -> LIFT
+    n.phase = 'lift'; n.goal = LIFT; t0 = n.now()
+    took = hold(60, 0.5, lambda: n.lift_pub.publish(Float64(data=LIFT)), stop=lambda: abs(n.lift - LIFT) < 0.005, wall_factor=4)
+    n.phase = ''
+    res['lift_t'] = took if abs(n.lift - LIFT) < 0.005 else float('nan')
+    res['lift_end'] = n.lift
+    mid = [r for r in n.lrows if 0.1 <= r[2] <= 0.4]
+    res['lift_v'] = ((mid[-1][2] - mid[0][2]) / (mid[-1][0] - mid[0][0])) if len(mid) > 2 and mid[-1][0] > mid[0][0] else float('nan')
+    if n.lrows:
+        tz = n.lrows[0][0]
+        with open(os.path.join(out, 'lift.csv'), 'w', newline='') as f:
+            w = csv.writer(f); w.writerow(['t_s', 'goal_m', 'lift_pos_m', 'lift_vel_m_s'])
+            for r in n.lrows: w.writerow([round(r[0] - tz, 4)] + [round(v, 5) for v in r[1:]])
+    for _ in range(4):
+        n.lift_pub.publish(Float64(data=0.0)); rclpy.spin_once(n, timeout_sec=0.2)   # lower it again
+    for k, v in res.items(): print(f'{k}={v:.3f}')
+
+main()
+PYEOF
+}
+
+measure_l2() {   # measure_l2 -> speed / stop / lift numbers, CSV for PlotJuggler
+  local mdir="$HOME/ros2_lesson2_measurements/$(date +%Y-%m-%d_%H%M)" res
+  mkdir -p "$mdir"; write_measure_py
+  info "Measuring: 0.5 m/s for 5 s, stop, then the lift 0 to 0.5 m (about 40 s; the robot drives ~2.5 m)"
+  res=$(timeout 300 python3 "$TMP/measure.py" "$mdir" 2>"$TMP/measure.err")
+  getv() { sed -n "s/^$1=//p" <<<"$res"; }
+  if [[ -n $(getv ERROR) || -z $(getv steady) ]]; then
+    bad "Measurement run failed: $(getv ERROR)$(tail -n1 "$TMP/measure.err" | cut -c1-120)" "see $LOG.sim2"
+    return
+  fi
+  local v t95 sd st lt lv
+  v=$(getv steady); t95=$(getv t95); sd=$(getv stop); st=$(getv stop_t); lt=$(getv lift_t); lv=$(getv lift_v)
+  awk -v v="$v" 'BEGIN {exit !(v > 0.47 && v < 0.53)}' && ok "Steady speed $v m/s at a 0.5 m/s command" ||
+    bad "Steady speed $v m/s at a 0.5 m/s command (expect 0.5)" "wheels_radius 0.0485, wheel clamp +/-30, k"
+  awk -v t="$t95" 'BEGIN {exit !(t > 0.7 && t < 1.5)}' && ok "Reaches 95% of 0.5 m/s in $t95 s (0.5 m/s^2 limiter: ~0.95 s)" ||
+    bad "Time to 95% of 0.5 m/s: $t95 s (expect ~0.95 s from the 0.5 m/s^2 limiter)" "linear max_acceleration in rmitbot_controller.yaml"
+  local tot; tot=$(awk -v d="$sd" 'BEGIN {printf "%.3f", d + 0.5*0.1}')
+  if awk -v d="$tot" 'BEGIN {exit !(d <= 0.30)}'; then ok "Stops in $sd m ($st s); + 0.05 m for 0.1 s reaction = $tot m, within the ASM1 0.3 m (DI6)"
+  elif awk -v d="$sd" 'BEGIN {exit !(d <= 0.30)}'; then
+    todo "Stops in $sd m ($st s); + 0.05 m reaction = $tot m, over the ASM1 0.3 m (DI6): no margin left" "decide: brake harder (max_deceleration more negative, check tipping) or accept and note it in the report"
+  else bad "Stop distance $sd m from 0.5 m/s, over the ASM1 0.3 m even without reaction time" "max_deceleration in rmitbot_controller.yaml"; fi
+  if [[ $lt == nan || -z $lt ]]; then bad "Lift did not reach 0.5 m (stopped at $(getv lift_end) m)" "lift_max 0.5, command max 0.5, effort 100"
+  elif awk -v t="$lt" 'BEGIN {exit !(t > 20 && t < 26)}'; then ok "Lift 0 to 0.5 m in $lt s (ASM1 22.5 mm/s: ~22.4 s), cruise $lv m/s"
+  else bad "Lift 0 to 0.5 m took $lt s (expect ~22.4 s at 22.5 mm/s)" "lift_speed / lift_accel in the lift_ramp block"; fi
+  { echo "# ros2 node list"; timeout 10 ros2 node list 2>/dev/null; echo; echo "# ros2 topic list -t"; timeout 10 ros2 topic list -t 2>/dev/null; } >"$mdir/graph.txt"
+  ok "Saved for the report: $mdir (drive.csv, lift.csv, graph.txt = nodes and topics)"
+  info "PlotJuggler: Data > Load CSV > drive.csv, use t_s as the time column"
+}
+
+joy_test() {   # joy_test WSDIR: teleopjoy.launch.py with a simulated pad on /joy
+  local dir=$1 jlog="$TMP/joy.log" a b d t=0 en
+  ( set +u; cd "$dir" && source install/setup.bash >/dev/null 2>&1
+    exec setsid ros2 launch rmitbot_controller teleopjoy.launch.py ) >"$jlog" 2>&1 &
+  JOY_PID=$!
+  until timeout 6 ros2 node list 2>/dev/null | grep -q teleop_twist_joy_node; do
+    (( t >= 40 )) && break; sleep 2; t=$(( t + 8 ))
+  done
+  if ! timeout 6 ros2 node list 2>/dev/null | grep -q teleop_twist_joy_node; then
+    bad "teleopjoy.launch.py did not start teleop_twist_joy_node" "see $LOG.joy (joy, teleop_twist_joy, twist_stamper installed?)"
+    cp "$jlog" "$LOG.joy"; stop_joy; return
+  fi
+  sleep 2
+  if grep -qi "opened joystick" "$jlog"; then
+    skip "A real pad is connected, so the simulated-pad test is skipped: test the pad by hand"; stop_joy; return
+  fi
+  local axes='[0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]'
+  local lb='[0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]' none='[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]'
+  en=$(yaml_val "$dir/src/rmitbot_controller/config/xbox_teleop.yaml" require_enable_button)
+  if [[ $en == true ]]; then
+    a=$(read_odom); timeout 15 ros2 topic pub -r 20 -t 40 /joy sensor_msgs/msg/Joy "{axes: $axes, buttons: $none}" >/dev/null 2>&1
+    sleep 1.5; b=$(read_odom); d=$(dist "$a" "$b")
+    awk -v d="$d" 'BEGIN {exit !(d < 0.05)}' && ok "Simulated pad, stick forward without LB: the robot stays put ($d m)" ||
+      bad "Simulated pad drove $d m without LB held" "xbox_teleop.yaml: require_enable_button: true, enable_button: 6"
+  fi
+  a=$(read_odom); timeout 15 ros2 topic pub -r 20 -t 40 /joy sensor_msgs/msg/Joy "{axes: $axes, buttons: $lb}" >/dev/null 2>&1
+  sleep 1.5; b=$(read_odom); d=$(dist "$a" "$b")
+  awk -v d="$d" 'BEGIN {exit !(d > 0.25)}' && ok "Simulated pad, LB + stick forward: drove $d m (joy -> teleop_twist_joy -> twist_stamper -> /cmd_vel)" ||
+    bad "Simulated pad with LB held did not drive (moved $d m)" "teleopjoy.launch.py remaps: cmd_vel_joystick_unstamped -> twist_stamper -> cmd_vel"
+  stop_joy
 }
 
 sim_test() {   # sim_test N
@@ -553,15 +787,45 @@ sim_test() {   # sim_test N
   ok "Controllers active: ${want[*]}"
   sleep 3   # let the robot settle after spawning
 
-  # 2. /cmd_vel connected
-  local subs
-  subs=$(timeout 8 ros2 topic info /cmd_vel 2>/dev/null | awk '/Subscription count/ {print $3}')
-  (( ${subs:-0} >= 1 )) && ok "/cmd_vel has a subscriber (the mecanum controller)" ||
-    bad "Nobody listens on /cmd_vel" "check the reference remap in controller.launch.py"
+  # 1b. Stands still with the real masses: no odom drift, no sinking or tipping in Gazebo, lift holds
+  local world o0 o1 g0 g1 l0 l1
+  world=$(timeout 10 gz topic -l 2>/dev/null | grep -m1 -oE '^/world/[^/]+/pose/info$')
+  o0=$(read_odom); g0=$(gz_pose "$world"); l0=$(lift_pos)
+  sleep 8
+  o1=$(read_odom); g1=$(gz_pose "$world"); l1=$(lift_pos)
+  if [[ -n $o0 && -n $o1 ]]; then
+    awk -v a="$o0" -v b="$o1" 'BEGIN {split(a,p," "); split(b,q," "); d=sqrt((q[1]-p[1])^2+(q[2]-p[2])^2); y=q[3]-p[3]; if (y<0) y=-y
+         printf "%.3f m, %.3f rad", d, y; exit !(d < 0.01 && y < 0.01)}' >"$TMP/d" &&
+      ok "Stands still for 8 s: odom drift $(cat "$TMP/d")" ||
+      bad "Odometry drifts with no command: $(cat "$TMP/d") in 8 s" "spawn kick (lift lower limit, G1) or wheels slipping: check masses and wheel friction"
+  fi
+  if [[ -n $g0 && -n $g1 ]]; then
+    awk -v a="$g0" -v b="$g1" 'BEGIN {split(a,p," "); split(b,q," "); dz=q[3]-p[3]; r=q[4]; pt=q[5]; if (r<0) r=-r; if (pt<0) pt=-pt
+         printf "height change %.4f m, roll %.3f, pitch %.3f rad", dz, r, pt; exit !(dz > -0.005 && r < 0.035 && pt < 0.035)}' >"$TMP/d" &&
+      ok "Gazebo: no sinking or tipping ($(cat "$TMP/d"))" ||
+      bad "Gazebo: the robot sinks or leans ($(cat "$TMP/d"))" "inertias in rmitbot_platform.xacro, collision boxes, wheel contacts"
+  else info "Gazebo pose not readable (gz topic), sinking check skipped"; fi
+  if [[ -n $l0 && -n $l1 ]]; then
+    awk -v a="$l0" -v b="$l1" 'BEGIN {d=b-a; if (d<0) d=-d; printf "%.4f", d; exit !(d < 0.003)}' >"$TMP/d" &&
+      ok "Lift holds its height with the carriage mass (moved $(cat "$TMP/d") m in 8 s)" ||
+      bad "Lift sags or creeps: $(cat "$TMP/d") m in 8 s" "lift_controller active? damping, effort 100 in the lift joint"
+  fi
+
+  # 2. /cmd_vel wiring: a publisher, the TwistStamped type, mecanum_drive_controller listening
+  local tinfo subs
+  timeout 6 ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/TwistStamped "{}" >/dev/null 2>&1 &
+  sleep 3; tinfo=$(timeout 8 ros2 topic info -v /cmd_vel 2>/dev/null); wait $! 2>/dev/null
+  subs=$(awk '/^Subscription count/ {s=1} s && /^Node name:/ {print $3}' <<<"$tinfo" | tr '\n' ' ')
+  if grep -q 'mecanum_drive_controller' <<<"$subs" && grep -q 'TwistStamped' <<<"$tinfo"; then
+    ok "/cmd_vel: TwistStamped, publisher count $(awk '/^Publisher count/ {print $3}' <<<"$tinfo"), subscriber ${subs% }"
+  else bad "/cmd_vel is not wired to mecanum_drive_controller (subscribers: ${subs:-none})" "reference remap in controller.launch.py"; fi
+  timeout 8 ros2 topic list 2>/dev/null | grep -qx /odom && ok "/odom published (renamed from mecanum_drive_controller/odometry)" ||
+    bad "No /odom topic" "odometry remap in controller.launch.py"
 
   # 3. Drives forward, sideways, turns (read from /odom)
-  local a b
-  a=$(read_odom)
+  local a b gs ge os
+  gs=$(gz_pose "$world")
+  a=$(read_odom); os=$a
   if [[ -z $a ]]; then bad "No /odom messages" "is mecanum_drive_controller/odometry remapped to odom?"
   else
     drive "{linear: {x: 0.3}}";  b=$(read_odom)
@@ -576,7 +840,20 @@ sim_test() {   # sim_test N
     awk -v a="$a" -v b="$b" 'BEGIN {split(a,p," "); split(b,q," "); d=q[3]-p[3]; printf "%.2f\n", d; exit !(d > 0.4)}' >"$TMP/d" &&
       ok "Turns left: $(cat "$TMP/d") rad (expect ~0.75)" ||
       bad "Did not turn (yaw changed $(cat "$TMP/d") rad)" "check k (sum_of_robot_center_projection_on_X_Y_axis)"
+    # RViz draws the robot from /odom (wheel odometry); Gazebo shows where it really is. They must agree.
+    ge=$(gz_pose "$world")
+    if [[ -n $gs && -n $ge ]]; then
+      awk -v o0="$os" -v o1="$b" -v g0="$gs" -v g1="$ge" 'BEGIN {
+          split(o0,a," "); split(o1,b," "); split(g0,c," "); split(g1,d," ")
+          r = a[3] - c[6]; gx = d[1]-c[1]; gy = d[2]-c[2]          # Gazebo motion turned into the odom frame
+          ex = (b[1]-a[1]) - (gx*cos(r) - gy*sin(r)); ey = (b[2]-a[2]) - (gx*sin(r) + gy*cos(r))
+          e = sqrt(ex*ex + ey*ey); y = (b[3]-a[3]) - (d[6]-c[6]); if (y<0) y=-y
+          printf "%.3f m, %.3f rad", e, y; exit !(e < 0.15 && y < 0.15) }' >"$TMP/d" &&
+        ok "RViz and Gazebo agree after driving (odometry vs true pose: $(cat "$TMP/d"))" ||
+        bad "Odometry and Gazebo disagree after driving ($(cat "$TMP/d"))" "wheels_radius, k, wheel order; slip shows as a growing difference"
+    fi
   fi
+  (( n == 2 )) && joy_test "$dir"
 
   # 4. Lift follows /lift_goal through lift_ramp
   local p0 p1
@@ -589,6 +866,7 @@ sim_test() {   # sim_test N
     else bad "Lift did not reach 0.10 m (from $p0 to $p1)" "lift_controller and lift_ramp running? lower limit -0.01 (G1)"; fi
     timeout 10 ros2 topic pub -t 2 -r 2 /lift_goal std_msgs/msg/Float64 "{data: 0.0}" >/dev/null 2>&1
   fi
+  (( n == 2 )) && measure_l2
 
   # 5. Lesson 3 on: IMU and EKF
   if (( n >= 3 )); then
