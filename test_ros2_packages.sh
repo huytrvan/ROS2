@@ -1,0 +1,662 @@
+#!/usr/bin/env bash
+# test_ros2_packages.sh
+# Tests the ROS 2 install and the lesson checklists. Changes no files, so run it as often as you like.
+#
+#     bash test_ros2_packages.sh               installation, builds, every lesson's checklist (offline, ~1 min)
+#     bash test_ros2_packages.sh 2 5           the same, but only lessons 2 and 5
+#     bash test_ros2_packages.sh --env         only the installation and the builds (setup_ros2_ubuntu.sh runs this)
+#     bash test_ros2_packages.sh --sim 2       lesson 2 offline + starts it in Gazebo and tests it live (~2 min)
+#     bash test_ros2_packages.sh --sim 2 3 4   several live tests, one after another (lessons 2 to 6 only)
+#
+# Each line starts with one mark:
+#     ✔ passed     ✘ problem: fix it     ○ to do: a checklist change you have not made yet
+#     ◇ optional, not done     – skipped: needs the robot, a screen or something missing     • check it yourself
+# The summary at the end counts them per lesson and lists the problems first.
+# Exit code 0 = no ✘.
+#
+# The live test (--sim) opens Gazebo and RViz for a minute or two and closes them again. It runs on its own
+# ROS_DOMAIN_ID and Gazebo partition, so a simulation you already have open is not disturbed.
+# The keyboard window is replaced by a dummy during the test (the test sends the commands itself).
+#
+# Options (write them before "bash"):
+#     REPO_DIR=...       the repo (default: the folder this script is in)
+#     ROS2_HOME=...      no-sudo install (default: ~/ros2_env)
+#     FIRMWARE_DIR=...   Harry's "DC Motor Control" folder, for the lesson 7 firmware checks
+
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="${REPO_DIR:-$HERE}"
+ROS2_HOME="${ROS2_HOME:-$HOME/ros2_env}"
+LOG="${TEST_LOG:-$HOME/ros2_test.log}"
+TMP="$(mktemp -d)"
+SIM_PID=""
+
+# ---------------------------------------------------------------- arguments
+ENV_ONLY=0; SIM_MODE=0; LESSONS=(); SIM=()
+for a in "$@"; do
+  case $a in
+    --env) ENV_ONLY=1 ;;
+    --sim) SIM_MODE=1 ;;
+    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
+    [1-9]|10|11) LESSONS+=("$a"); (( SIM_MODE )) && SIM+=("$a") ;;
+    *) echo "Unknown option '$a'. Try: bash $0 --help"; exit 2 ;;
+  esac
+done
+(( SIM_MODE && ${#SIM[@]} == 0 )) && { echo "--sim needs lesson numbers, e.g. --sim 2"; exit 2; }
+(( ENV_ONLY )) && LESSONS=()
+(( ! ENV_ONLY && ${#LESSONS[@]} == 0 )) && LESSONS=(1 2 3 4 5 6 7 8 9 10 11)
+
+# ---------------------------------------------------------------- output helpers
+if [[ -t 1 ]]; then G=$'\e[32m'; R=$'\e[31m'; Y=$'\e[33m'; D=$'\e[2m'; B=$'\e[1m'; N=$'\e[0m'
+else G=""; R=""; Y=""; D=""; B=""; N=""; fi
+exec > >(tee "$LOG") 2>&1
+
+declare -A CP CF CT CO CS CH TITLE BUILD_OK
+ORDER=(); SEC=""; PROBLEMS=(); TODOS=()
+section() {   # section KEY "Title"
+  SEC=$1; ORDER+=("$1"); TITLE[$1]=$2
+  CP[$1]=0; CF[$1]=0; CT[$1]=0; CO[$1]=0; CS[$1]=0; CH[$1]=0
+  printf '\n%s%s%s\n' "$B" "$2" "$N"
+}
+ok()   { printf '  %s✔%s %s\n' "$G" "$N" "$1"; CP[$SEC]=$(( CP[$SEC] + 1 )); }
+bad()  { printf '  %s✘ %s%s\n' "$R" "$1" "$N"; [[ -n ${2:-} ]] && printf '      fix: %s\n' "$2"
+         CF[$SEC]=$(( CF[$SEC] + 1 )); PROBLEMS+=("${TITLE[$SEC]}: $1${2:+
+        fix: $2}"); }
+todo() { printf '  %s○%s %s\n' "$Y" "$N" "$1"; [[ -n ${2:-} ]] && printf '      how: %s\n' "$2"
+         CT[$SEC]=$(( CT[$SEC] + 1 )); TODOS+=("${TITLE[$SEC]}: $1"); }
+opt()  { printf '  %s◇ %s%s\n' "$D" "$1" "$N"; CO[$SEC]=$(( CO[$SEC] + 1 )); }
+skip() { printf '  %s– %s%s\n' "$D" "$1" "$N"; CS[$SEC]=$(( CS[$SEC] + 1 )); }
+hand() { local i; for i in "$@"; do printf '  • %s\n' "$i"; CH[$SEC]=$(( CH[$SEC] + 1 )); done; }
+info() { printf '    %s%s%s\n' "$D" "$1" "$N"; }
+
+# Only the code of the return list of a launch file, comment lines dropped.
+launch_list() { sed -n '/return LaunchDescription/,/\])/p' "$1" 2>/dev/null | grep -vE '^\s*#'; }
+# Uncommented YAML value of KEY (first match): yaml_val FILE KEY
+yaml_val() { grep -E "^\s*$2\s*:" "$1" 2>/dev/null | head -1 | sed -E "s/^\s*$2\s*:\s*//; s/\s*#.*//; s/[\"']//g"; }
+
+# ---------------------------------------------------------------- live-test cleanup
+stop_sim() {
+  [[ -n $SIM_PID ]] || return 0
+  kill -INT -- "-$SIM_PID" 2>/dev/null
+  local i
+  for i in $(seq 1 15); do kill -0 -- "-$SIM_PID" 2>/dev/null || break; sleep 1; done
+  kill -KILL -- "-$SIM_PID" 2>/dev/null
+  ros2 daemon stop >/dev/null 2>&1
+  SIM_PID=""
+  if [[ -n ${OLD_DOMAIN+x} ]]; then export ROS_DOMAIN_ID="$OLD_DOMAIN"; else unset ROS_DOMAIN_ID; fi
+  unset GZ_PARTITION
+}
+trap 'stop_sim; rm -rf "$TMP"' EXIT
+trap 'echo; echo "Stopped."; exit 130' INT TERM
+
+printf '%sROS 2 test%s  %s   repo: %s\n' "$B" "$N" "$(date '+%d %b %Y %H:%M')" "$REPO"
+printf '%s✔ passed  ✘ problem  ○ to do  ◇ optional  – skipped  • check it yourself%s\n' "$D" "$N"
+
+# ================================================================ installation
+section env "Installation"
+HAVE_ROS=0
+activate_ros() {
+  command -v ros2 >/dev/null 2>&1 && return 0
+  set +u
+  if [[ -f /opt/ros/jazzy/setup.bash ]]; then
+    source /opt/ros/jazzy/setup.bash
+  elif [[ -x $ROS2_HOME/bin/micromamba && -d $ROS2_HOME/envs/jazzy ]]; then
+    export MAMBA_ROOT_PREFIX="$ROS2_HOME"
+    eval "$("$ROS2_HOME/bin/micromamba" shell hook -s bash)"
+    micromamba activate "$ROS2_HOME/envs/jazzy"
+  fi
+  [[ -d $ROS2_HOME/extra ]] && export PATH="$ROS2_HOME/extra:$PATH"
+  set -u
+  command -v ros2 >/dev/null 2>&1
+}
+FIX_INSTALL="run the installer again: bash $REPO/setup_ros2_ubuntu.sh"
+if activate_ros; then
+  HAVE_ROS=1
+  where=$(command -v ros2)
+  if [[ $where == /opt/ros/* ]]; then kind="apt, /opt/ros/jazzy"; else kind="RoboStack, ${CONDA_PREFIX:-$where}"; fi
+  ok "ROS 2 ${ROS_DISTRO:-?} found ($kind)"
+else
+  bad "ROS 2 not found" "$FIX_INSTALL"
+fi
+
+if (( HAVE_ROS )); then
+  PKGS=$(ros2 pkg list 2>/dev/null)
+  # package | what it is | lessons that need it | optional?
+  REQ=(
+    "robot_state_publisher|robot model publisher|1-11|"
+    "xacro|xacro (builds the URDF)|1-11|"
+    "rviz2|RViz|1-11|"
+    "ros_gz_sim|Gazebo for ROS|1-6|"
+    "ros_gz_bridge|Gazebo topic bridge|1-6|"
+    "gz_ros2_control|Gazebo ros2_control plugin|2-6|"
+    "controller_manager|ros2_control|2-10|"
+    "hardware_interface|ros2_control hardware API (rmitbot_firmware needs it)|7-10|"
+    "mecanum_drive_controller|mecanum drive controller|2-10|"
+    "joint_state_broadcaster|joint state broadcaster|2-10|"
+    "position_controllers|lift position controller|2-6|"
+    "imu_sensor_broadcaster|IMU broadcaster|8-10|"
+    "teleop_twist_keyboard|keyboard teleop|2-10|"
+    "joy|Xbox pad driver|2, 5, 6, 10|"
+    "teleop_twist_joy|Xbox pad teleop|2, 5, 6, 10|"
+    "twist_stamper|twist stamper|2, 5, 6, 10|"
+    "robot_localization|EKF (robot_localization)|3, 5-10|"
+    "tf2_tools|view_frames|3|"
+    "slam_toolbox|SLAM Toolbox|4-6, 9, 10|"
+    "nav2_map_server|map saver|4|"
+    "nav2_bringup|Nav2|5, 6, 10|"
+    "nav2_mppi_controller|Nav2 MPPI controller|5 (L5-1)|optional"
+    "twist_mux|twist_mux|5, 6, 10|"
+    "image_proc|image pipeline|6|"
+    "apriltag_ros|AprilTag detector|6, 11|"
+    "rplidar_ros|RPLIDAR driver|9, 10|"
+    "usb_cam|USB webcam driver|11|"
+    "camera_calibration|camera calibration|11|optional"
+    "plotjuggler|PlotJuggler (report plots)|2, 3|optional"
+    "demo_nodes_cpp|talker/listener demo|this test|optional"
+  )
+  found=0; total=0
+  for row in "${REQ[@]}"; do
+    IFS='|' read -r p what lessons optional <<<"$row"
+    if grep -qxF "$p" <<<"$PKGS"; then found=$(( found + 1 ))
+    elif [[ $optional == optional ]]; then opt "$what not installed ($p): only for lesson $lessons"
+    else bad "$what is missing ($p): lessons $lessons cannot run" "$FIX_INSTALL"; fi
+    [[ $optional == optional ]] || total=$(( total + 1 ))
+  done
+  core_found=$(( total - CF[env] ))
+  (( CF[env] == 0 )) && ok "All $total ROS packages the lessons need are installed" ||
+    info "$core_found of $total needed ROS packages installed"
+
+  tools_missing=()
+  command -v gz >/dev/null 2>&1 && gz sim --versions >/dev/null 2>&1 || tools_missing+=("gz (Gazebo, lessons 1-6)")
+  command -v colcon >/dev/null 2>&1 || tools_missing+=("colcon (builds every lesson)")
+  command -v check_urdf >/dev/null 2>&1 || tools_missing+=("check_urdf (model check)")
+  command -v xterm >/dev/null 2>&1 || tools_missing+=("xterm (keyboard window)")
+  if (( ${#tools_missing[@]} )); then
+    for t in "${tools_missing[@]}"; do bad "Tool missing: $t" "$FIX_INSTALL"; done
+  else
+    ok "Tools found: gz, colcon, check_urdf, xterm"
+  fi
+  command -v xacro >/dev/null 2>&1 && XACRO=(xacro) || XACRO=(ros2 run xacro xacro)
+
+  # Two nodes talking: shows that ROS messages get through on this machine.
+  if grep -qxF demo_nodes_cpp <<<"$PKGS"; then
+    timeout 12 ros2 run demo_nodes_cpp talker >/dev/null 2>&1 &
+    talker=$!
+    heard=$(timeout 10 ros2 run demo_nodes_cpp listener 2>&1)
+    if grep -q "I heard" <<<"$heard"; then ok "Two ROS nodes can talk to each other (talker -> listener)"
+    else bad "A listener node did not hear a talker node" "firewall, or a different ROS_DOMAIN_ID in this terminal"; fi
+    wait "$talker" 2>/dev/null   # only the talker: a plain "wait" would also wait for the log writer
+  fi
+fi
+
+if [[ -n ${ROS_DOMAIN_ID:-} ]]; then info "ROS_DOMAIN_ID=$ROS_DOMAIN_ID (PC and Pi must use the same number)"
+else info "ROS_DOMAIN_ID not set (= 0). Fine alone; on shared Wi-Fi give the PC and the Pi the same number."; fi
+if id -nG | grep -qw dialout; then ok "You may use serial ports (dialout group): ESP32 and lidar"
+else skip "Not in the 'dialout' group: no ESP32 or lidar on this PC (simulation is fine)"; fi
+if [[ $(timedatectl show -p NTPSynchronized --value 2>/dev/null) == yes ]]; then ok "Clock synchronised (needed when PC and Pi share topics)"
+else skip "Clock not reported as synchronised (matters for the PC + Pi lessons 7 to 10)"; fi
+devs=$(ls /dev/ttyUSB* /dev/ttyACM* /dev/esp32 /dev/rplidar /dev/video* 2>/dev/null | tr '\n' ' ')
+info "Devices plugged in: ${devs:-none (no ESP32, lidar or camera)}"
+
+# ================================================================ builds
+section build "Builds (colcon)"
+build_reason() {   # build_reason WSDIR PKG
+  local f="$1/log/latest_build/$2/stderr.log" m
+  [[ -f $f ]] || { echo "see $1/log/latest_build/$2"; return; }
+  m=$(grep -oE 'By not providing "Find[A-Za-z0-9_]+\.cmake"' "$f" | head -1 | sed -E 's/.*"Find(.*)\.cmake"/\1/')
+  if [[ -n $m ]]; then echo "needs the ROS package '$m', which is not installed"; return; fi
+  m=$(grep -iE 'error' "$f" | grep -viE 'warning|Werror' | head -1 | cut -c1-150)
+  echo "${m:-see $f}"
+}
+mapfile -t ALL_WS < <(cd "$REPO" 2>/dev/null && ls -d *_ws 2>/dev/null)
+(( ${#ALL_WS[@]} )) || bad "No *_ws folders in $REPO" "REPO_DIR=/path/to/ROS2 bash $0"
+for ws in "${ALL_WS[@]}"; do
+  dir="$REPO/$ws"; BUILD_OK[$ws]=0
+  mapfile -t names < <(find "$dir/src" -name package.xml -not -path '*/_v1/*' -exec sed -n 's:.*<name>\(.*\)</name>.*:\1:p' {} \; 2>/dev/null)
+  if [[ ! -f $dir/install/setup.bash ]]; then
+    todo "$ws is not built yet" "cd $dir && source ../run_colcon.bash"
+    continue
+  fi
+  events="$dir/log/latest_build/events.log"
+  failed=(); notbuilt=()
+  for p in "${names[@]}"; do
+    rc=""
+    [[ -f $events ]] && rc=$(grep -oE "\($p\) JobEnded: \{'identifier': '$p', 'rc': [^}]+" "$events" | tail -1 | sed -E "s/.*'rc': //")
+    if [[ -n $rc && $rc != 0 ]]; then failed+=("$p")
+    elif [[ -z $rc && ! -d $dir/install/$p ]]; then
+      if grep -qiE 'CMake Error|error:' "$dir/log/latest_build/$p/stderr.log" 2>/dev/null; then failed+=("$p")
+      else notbuilt+=("$p"); fi
+    fi
+  done
+  if (( ${#failed[@]} == 0 && ${#notbuilt[@]} == 0 )); then
+    ok "$ws built (${#names[@]} packages)"; BUILD_OK[$ws]=1
+  else
+    for p in "${failed[@]}"; do
+      bad "$ws: $p does not build: $(build_reason "$dir" "$p")" \
+          "install what is missing ($FIX_INSTALL), then: cd $dir && source ../run_colcon.bash"
+    done
+    for p in "${notbuilt[@]}"; do
+      todo "$ws: $p was never built" "cd $dir && source ../run_colcon.bash"
+    done
+  fi
+done
+
+# ================================================================ lesson checks (offline)
+ws_of() { case $1 in 11) echo rmit_ros2_ws ;; *) echo "lesson${1}_ws" ;; esac; }
+LESSON_NAME=([1]="Robot description" [2]="Robot controller (sim)" [3]="Localization, IMU + EKF (sim)"
+  [4]="Mapping, lidar + SLAM (sim)" [5]="Navigation, Nav2 (sim)" [6]="Vision, camera + AprilTag (sim)"
+  [7]="Controller with the ESP32 (real)" [8]="Localization with the real IMU (real)" [9]="Mapping with the RPLIDAR (real)"
+  [10]="Navigation, PC + Pi (real)" [11]="Camera, rmit_ros2_ws (real)")
+
+check_model() {   # check_model N WSDIR
+  local n=$1 dir=$2 urdf="$TMP/l$1.urdf" err mass lift
+  if (( ! HAVE_ROS )); then skip "Robot model: ROS not found"; return; fi
+  [[ ${BUILD_OK[$(basename "$dir")]:-0} == 1 ]] || { skip "Robot model: not tested, the workspace does not build (see Builds)"; return; }
+  err=$( set +u; cd "$dir" && source install/setup.bash >/dev/null 2>&1 &&
+         "${XACRO[@]}" "$(ros2 pkg prefix rmitbot_description)/share/rmitbot_description/urdf/rmitbot.urdf.xacro" 2>&1 >"$urdf" ) ||
+    { bad "Robot model: xacro fails: $(head -c 200 <<<"$err")" "fix the xacro error above"; return; }
+  if command -v check_urdf >/dev/null 2>&1; then
+    if check_urdf "$urdf" 2>&1 | grep -q "Successfully Parsed"; then :
+    else bad "Robot model: check_urdf fails: $(check_urdf "$urdf" 2>&1 | grep -iE 'error' | head -1)" "xacro <urdf.xacro> > /tmp/x.urdf && check_urdf /tmp/x.urdf"; return; fi
+  fi
+  mass=$(grep -oE '<mass[^>]*value="[^"]+"' "$urdf" | sed -E 's/.*value="([^"]+)"/\1/' | awk '{s+=$1} END {printf "%.2f", s}')
+  if awk -v m="$mass" 'BEGIN {exit !(m >= 9.5 && m <= 13)}'; then
+    ok "Robot model loads (check_urdf), real masses: $mass kg"
+  else
+    ok "Robot model loads (check_urdf)"
+    todo "Starter masses: $mass kg (lesson 2 has the Fusion masses, 9.89 kg)" "the mass cascade: tell Claude once lesson 2 is done"
+  fi
+  lift=$(awk '/<joint[^>]*name="lift_carriage_joint"/,/<\/joint>/' "$urdf")
+  if (( n >= 2 && n <= 6 )); then
+    if ! grep -q 'type="prismatic"' <<<"$lift"; then
+      bad "The lift joint is not prismatic, so the lift cannot move in Gazebo" "rmitbot.urdf.xacro: use_sim default true"
+    elif grep -qE 'lower="0(\.0*)?"' <<<"$lift"; then
+      bad "Lift lower limit is 0: Gazebo locks a joint that rests on its limit (gotcha G1)" 'limit lower="-0.01"'
+    else ok "Lift joint can move (prismatic, lower limit below 0 so Gazebo does not lock it)"; fi
+  elif [[ -n $lift ]]; then
+    grep -q 'type="fixed"' <<<"$lift" && ok "Lift joint fixed (real robot: the second ESP32 drives it)" ||
+      bad "Lift joint is not fixed on a real-robot lesson: RmitbotInterface cannot drive it" "use_sim default false"
+  fi
+}
+
+check_controller_yaml() {   # check_controller_yaml WSDIR
+  local dir=$1 cy="$1/src/rmitbot_controller/config/rmitbot_controller.yaml" decs d badd=0 tf
+  [[ -f $cy ]] || return 0
+  decs=$(grep -E '^\s*max_deceleration\s*:' "$cy" | sed -E 's/.*:\s*//; s/\s*#.*//')
+  if [[ -n $decs ]]; then
+    for d in $decs; do awk -v v="$d" 'BEGIN {exit !(v < 0)}' || badd=1; done
+    if (( badd )); then bad "A max_deceleration is not negative: the controller will not load and the robot will not move" "make it negative, e.g. -0.5"
+    else ok "Speed limiters set (acceleration $(yaml_val "$cy" max_acceleration) m/s², deceleration negative)"; fi
+  fi
+  tf=$(yaml_val "$cy" enable_odom_tf)
+  if [[ -f $dir/src/rmitbot_localization/config/ekf.yaml ]]; then
+    [[ $tf == false ]] && ok "Only the EKF publishes odom -> base_footprint (enable_odom_tf: false)" ||
+      bad "Controller and EKF both publish odom -> base_footprint (the robot jumps in RViz)" "rmitbot_controller.yaml: enable_odom_tf: false"
+  else
+    [[ $tf == true ]] && ok "The controller publishes odom -> base_footprint (no EKF yet: enable_odom_tf: true)" ||
+      bad "Nobody publishes odom -> base_footprint (no EKF here)" "rmitbot_controller.yaml: enable_odom_tf: true"
+  fi
+}
+
+check_ekf() {   # check_ekf N WSDIR
+  local n=$1 dir=$2 e="$2/src/rmitbot_localization/config/ekf.yaml"
+  local cl="$2/src/rmitbot_controller/launch/controller.launch.py" gzl="$2/src/rmitbot_description/launch/gazebo.launch.py"
+  [[ -f $e ]] || return 0
+  local imu odom want_imu=/imu_sensor_broadcaster/imu want_odom=/mecanum_drive_controller/odometry
+  imu=$(yaml_val "$e" imu0); odom=$(yaml_val "$e" odom0)
+  grep -qE "^[^#]*imu_sensor_broadcaster/imu:=imu" "$cl" 2>/dev/null && want_imu=/imu
+  grep -qE '^[^#]*"/imu@' "$gzl" 2>/dev/null && want_imu=/imu
+  grep -qE "^[^#]*mecanum_drive_controller/odometry:=odom" "$cl" 2>/dev/null && want_odom=/odom
+  if [[ $imu == "$want_imu" && $odom == "$want_odom" ]]; then
+    ok "EKF reads $imu and $odom (the topics that really exist)"
+  else
+    local label=""; (( n == 8 )) && label="L8-1: "
+    bad "${label}EKF reads ${imu} and ${odom}, but the topics are ${want_imu} and ${want_odom}: /odom_ekf stays empty" \
+        "ekf.yaml: imu0: ${want_imu}  and  odom0: ${want_odom}"
+  fi
+}
+
+check_port() {   # check_port WSDIR
+  local x="$1/src/rmitbot_description/urdf/rmitbot_ros2_control.xacro" port
+  port=$(grep -E '^\s*<param name="port">' "$x" 2>/dev/null | head -1 | sed -E 's/.*">([^<]+)<.*/\1/')
+  [[ -n $port ]] || return 0
+  if [[ -e $port ]]; then ok "ESP32 port $port exists on this machine"
+  elif ls /dev/ttyUSB* /dev/ttyACM* >/dev/null 2>&1; then
+    bad "The xacro uses $port, which does not exist here (plugged in: $(ls /dev/ttyUSB* /dev/ttyACM* 2>/dev/null | tr '\n' ' '))" \
+        "L8-2: swap to /dev/ttyUSB0 in rmitbot_ros2_control.xacro, or make /dev/esp32 with the L9-1 udev rule"
+  else skip "ESP32 port in the xacro: $port (nothing plugged in here, test it on the robot machine)"; fi
+}
+
+find_firmware() {
+  local d
+  for d in "${FIRMWARE_DIR:-}" "$REPO/../Team-KISS-ED3/DC Motor Control" "$HOME/Downloads/Team-KISS-ED3/DC Motor Control" \
+           "$HOME/Team-KISS-ED3/DC Motor Control"; do
+    [[ -n $d && -f $d/src/MyEncoder.cpp ]] && { echo "$d"; return 0; }
+  done
+  return 1
+}
+
+lesson_checks() {   # lesson_checks N
+  local n=$1 ws dir l
+  ws=$(ws_of "$n"); dir="$REPO/$ws"
+  section "L$n" "Lesson $n: ${LESSON_NAME[$n]}"
+  [[ -d $dir/src ]] || { skip "$ws is not in the repo"; return; }
+  info "$dir"
+  check_model "$n" "$dir"
+  check_controller_yaml "$dir"
+  check_ekf "$n" "$dir"
+  local live="Live checks: run  bash $0 --sim $n"
+  case $n in
+  1)
+    hand "RViz shows the robot; joint_state_publisher_gui moves the wheels"
+    ;;
+  2)
+    local s="$dir/src/rmitbot_controller/scripts/rmitbot_teleop_joy_lift.py" have=0
+    [[ -f $s ]] && have=$(( have + 1 ))
+    grep -qE '^[^#]*rmitbot_teleop_joy_lift\.py' "$dir/src/rmitbot_controller/CMakeLists.txt" && have=$(( have + 1 ))
+    grep -qE '^[^#]*rmitbot_teleop_joy_lift' "$dir/src/rmitbot_controller/launch/teleopjoy.launch.py" && have=$(( have + 1 ))
+    case $have in
+      3) ok "L2-1 Xbox lift buttons added (script, CMakeLists, teleopjoy.launch.py)" ;;
+      0) opt "L2-1 Xbox lift buttons (optional): not added" ;;
+      *) bad "L2-1 is half done ($have of 3 parts: script, CMakeLists install, teleopjoy.launch.py)" "see L2-1 in the checklist" ;;
+    esac
+    skip "$live (controllers active, drives forward/sideways/turns, lift follows /lift_goal, /cmd_vel connected)"
+    hand "Keyboard drives the robot; RViz and Gazebo move together" \
+         "rqt_graph screenshot saved for the report" \
+         "PlotJuggler: steady speed ~0.5 m/s, time to speed ~1 s, stop distance ~0.25 m, lift 0 to 0.5 m ~22 s" \
+         "Xbox pad: ros2 launch rmitbot_controller teleopjoy.launch.py drives the robot"
+    ;;
+  3)
+    skip "$live (/imu data, /odom_ekf data, odom -> base_footprint comes from the EKF, lift still works)"
+    hand "view_frames PDF saved for the report" "Drift test: yaw of /odom vs /odom_ekf in PlotJuggler"
+    ;;
+  4)
+    local sy="$dir/src/rmitbot_mapping/config/slam.yaml"
+    if grep -nE '^[^#]*//' "$sy" >/dev/null 2>&1; then bad "slam.yaml has // comments: YAML reads them as text (gotcha G5)" "change // to #"
+    else ok "slam.yaml has no // comments"; fi
+    grep -qE "^[^#]*'slam_params_file'" "$dir"/src/rmitbot_mapping/launch/*.py 2>/dev/null &&
+      ok "The mapping launch hands slam.yaml to slam_toolbox (slam_params_file)" ||
+      bad "The mapping launch does not pass slam_params_file: slam_toolbox ignores slam.yaml" "use 'slam_params_file': config_mapping"
+    if ls "$HOME"/ed3_room_map*.yaml >/dev/null 2>&1; then ok "Map saved: $(ls "$HOME"/ed3_room_map*.yaml | head -1)"
+    else todo "Save the map (report, later lessons)" "with the sim running: ros2 run nav2_map_server map_saver_cli -f ~/ed3_room_map"; fi
+    skip "$live (/scan ~10 Hz with 301 ranges, /map published, map -> odom transform)"
+    hand "RViz LaserScan (Best Effort) lines up with the walls" "The lidar sees past the lift carriage (no ring of hits)"
+    ;;
+  5|6|10)
+    local np="$dir/src/rmitbot_navigation/config/nav2_params.yaml" vx
+    if [[ -f $np ]]; then
+      if grep -qE '^[^#]*nav2_mppi_controller::MPPIController' "$np"; then
+        ok "L5-1 MPPI controller in use"
+        [[ $(yaml_val "$np" motion_model) == Omni ]] && ok "MPPI motion_model: Omni (can strafe)" ||
+          bad "MPPI motion_model is not Omni: the robot will not strafe" 'motion_model: "Omni"'
+      else
+        opt "L5-1 MPPI Omni (optional, ASM1 DI10): Nav2 still uses DWB"
+      fi
+      vx=$(yaml_val "$np" max_vel_x)
+      if [[ -n $vx ]]; then
+        awk -v v="$vx" 'BEGIN {exit !(v <= 0.5)}' && ok "Nav2 top speed $vx m/s (ASM1 cap 0.5)" ||
+          bad "Nav2 max_vel_x $vx m/s is above the 0.5 m/s ASM1 cap" "nav2_params.yaml: max_vel_x: 0.5"
+      fi
+    fi
+    if (( n == 6 )); then
+      grep -qE '^\s*size:\s*0\.1215' "$dir"/src/rmitbot_vision/config/*.yaml 2>/dev/null &&
+        ok "AprilTag size 0.1215 m (black square only)" || bad "AprilTag size is not 0.1215 m: tag distances will be wrong" "apriltag yaml: size: 0.1215"
+      hand "Decide whether the camera must ride the tray (it is on base_link now)"
+    fi
+    if (( n == 10 )); then
+      local lp="$dir/src/rmitbot_bringup/launch"
+      if [[ -f $lp/pc.launch.py && -f $lp/rpi.launch.py ]]; then
+        launch_list "$lp/pc.launch.py" | grep -qE '^\s*mapping\s*,' && ok "L10-1 pc.launch.py starts SLAM (mapping)" ||
+          bad "L10-1 pc.launch.py does not start mapping: Nav2 gets no map" "uncomment mapping, in its return list"
+        l=$(launch_list "$lp/rpi.launch.py")
+        grep -qE '^\s*controller\s*,' <<<"$l" && grep -qE '^\s*rplidar\s*,' <<<"$l" &&
+          ok "L10-1 rpi.launch.py starts the controller and the lidar" ||
+          bad "L10-1 rpi.launch.py does not start controller and rplidar" "see L10-1 in the checklist"
+      else
+        todo "L10-1 pc.launch.py and rpi.launch.py do not exist yet" "copy rmitbot.launch.py to both, see L10-1"
+      fi
+      check_port "$dir"
+      hand "Pi and PC on the same Wi-Fi and ROS_DOMAIN_ID; ros2 node list on the PC shows the Pi's nodes" \
+           "2D Goal Pose: the real robot drives there and avoids a box" "htop on the Pi while navigating (ASM1 U24)"
+    else
+      skip "$live (Nav2 active and drives the robot to a goal by itself$( (( n == 6 )) && echo ', camera images, AprilTag'))"
+      hand "A box on the path: the robot goes around it" "A key press overrides Nav2 (twist_mux)" \
+           "A blocked goal triggers recoveries that move the wheels"
+    fi
+    ;;
+  7)
+    check_port "$dir"
+    local fw
+    if fw=$(find_firmware); then
+      if grep -qE '^\s*[^/[:space:]].*getCount\(\)\s*/\s*4\.0' "$fw/src/MyEncoder.cpp"; then ok "L7-1 encoder uses / 4.0 (no counts lost)"
+      else todo "L7-1 encoder still divides by 4 (whole numbers): counts are lost" "MyEncoder.cpp line 25: / 4.0"; fi
+      if grep -qE '^\s*SerialWatchdog\s*\(' "$fw/src/main.cpp"; then ok "L7-2 watchdog is called in loop()"
+      else todo "L7-2 no watchdog: the wheels keep going if ROS or the cable dies" "see L7-2 in the checklist"; fi
+    else
+      skip "L7-1 / L7-2 firmware: Harry's 'DC Motor Control' folder not found (set FIRMWARE_DIR=...)"
+    fi
+    hand "Firmware builds and flashes (PlatformIO)" "Lifted-wheel test: each wheel forward = positive speed, right name" \
+         "Keyboard drives the real robot; RViz follows" "Unplug the USB while driving: the wheels stop (needs L7-2)"
+    ;;
+  8)
+    check_port "$dir"
+    l=$(launch_list "$dir/src/rmitbot_bringup/launch/rmitbot.launch.py")
+    grep -qE '^\s*controller\s*,' <<<"$l" && grep -qE '^\s*localization\s*,' <<<"$l" &&
+      ok "L8-3 the bringup starts controller and localization (ESP32 on the PC)" ||
+      todo "L8-3 controller / localization are commented out in rmitbot.launch.py" "uncomment them for the ESP32-on-the-PC test (or run them on the Pi)"
+    hand "/imu about 10 Hz and steady when still" "Carry-and-yaw test: the fused odometry turns, the wheel odometry does not" \
+         "IMU axes: nose down / roll left give the right signs"
+    ;;
+  9)
+    check_port "$dir"
+    if [[ -f /etc/udev/rules.d/99-serial-aliases.rules ]]; then
+      ok "L9-1 udev rule exists on this machine"
+      [[ -e /dev/esp32 && -e /dev/rplidar ]] && ok "/dev/esp32 and /dev/rplidar exist" ||
+        skip "/dev/esp32 or /dev/rplidar missing (plug both in to test the rule)"
+    elif sudo -n true 2>/dev/null || id -nG | grep -qwE 'sudo|admin'; then
+      todo "L9-1 udev rule not on this machine (needed where the ESP32 and the lidar plug in)" "see L9-1; check the CP2102 trap"
+    else
+      skip "L9-1 udev rule: needs sudo, do it on the Pi"
+    fi
+    grep -qE "^[^#]*'frame_id'\s*:\s*'laser_link'" "$dir"/src/rmitbot_mapping/launch/rplidar.launch.py 2>/dev/null &&
+      ok "rplidar frame_id is laser_link (matches the URDF)" ||
+      bad "rplidar frame_id is not laser_link: the scan will not attach to the robot" "'frame_id': 'laser_link'"
+    l=$(launch_list "$dir/src/rmitbot_bringup/launch/rmitbot.launch.py")
+    local miss=() i
+    for i in controller localization rplidar slamtoolbox; do grep -qE "^\s*$i\s*," <<<"$l" || miss+=("$i"); done
+    (( ${#miss[@]} == 0 )) && ok "L9-2 the bringup starts controller, localization, rplidar and SLAM" ||
+      todo "L9-2 still commented out in rmitbot.launch.py: ${miss[*]}" "uncomment them for the all-on-the-PC test"
+    hand "RViz shows the room from the real lidar" "A box in front of the robot shows in front in RViz" "Map of the lab saved"
+    ;;
+  11)
+    local cp="$dir/src/rmitbot_vision/config/camera_param.yaml" w dev
+    w=$(yaml_val "$cp" image_width); dev=$(yaml_val "$cp" video_device)
+    [[ $w == 320 ]] && ok "L11 camera at 320 x $(yaml_val "$cp" image_height) (less Wi-Fi lag)" ||
+      todo "L11 camera still at ${w:-?} x $(yaml_val "$cp" image_height)" "camera_param.yaml: image_width 320, image_height 240"
+    if [[ -e $dev ]]; then ok "Camera device $dev exists here"
+    else skip "Camera device $dev not on this machine (find it on the Pi: v4l2-ctl --list-devices)"; fi
+    hand "ros2 topic hz /image_raw on the PC: 10 frames/s or more (ASM1 U9)" "Calibration redone for your webcam" \
+         "ASM1 D4.2 / Table 33: Camera Module 3 -> USB webcam"
+    ;;
+  esac
+}
+
+for n in "${LESSONS[@]}"; do lesson_checks "$n"; done
+
+# ================================================================ live tests in Gazebo
+read_odom() {   # prints: x y yaw
+  timeout 10 ros2 topic echo /odom --once 2>/dev/null | awk '
+    /position:/ {s="p"} /orientation:/ {s="o"}
+    s=="p" && $1=="x:" {x=$2}  s=="p" && $1=="y:" {y=$2}
+    s=="o" && $1=="z:" {z=$2}  s=="o" && $1=="w:" {w=$2; printf "%.3f %.3f %.3f\n", x, y, 2*atan2(z, w); exit}'
+}
+lift_pos() {
+  timeout 10 ros2 topic echo /joint_states --once 2>/dev/null | awk '
+    /^name:/ {s="n"; next} /^position:/ {s="p"; next} /^[a-z_]+:/ {s=""}
+    s=="n" && /^- / {n[++i]=$2}
+    s=="p" && /^- / {if (n[++j]=="lift_carriage_joint") {print $2; exit}}'
+}
+topic_hz() { PYTHONUNBUFFERED=1 timeout -s INT "${2:-8}" ros2 topic hz "$1" 2>/dev/null | awk '/average rate/ {r=$3} END {print r}'; }
+drive() {   # drive "TWIST" — 2 s at 20 Hz, then 1.5 s to brake
+  timeout 15 ros2 topic pub -r 20 -t 40 /cmd_vel geometry_msgs/msg/TwistStamped "{twist: $1}" >/dev/null 2>&1
+  sleep 1.5
+}
+
+sim_test() {   # sim_test N
+  local n=$1 ws="lesson${1}_ws" dir="$REPO/lesson${1}_ws" slog="$TMP/sim$1.log"
+  section "S$n" "Lesson $n live test in Gazebo"
+  [[ $n =~ ^[2-6]$ ]] || { skip "Only lessons 2 to 6 run in Gazebo"; return; }
+  (( HAVE_ROS )) || { skip "ROS not found"; return; }
+  [[ ${BUILD_OK[$ws]:-0} == 1 ]] || { skip "$ws does not build, see Builds"; return; }
+  [[ -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]] || { skip "No screen: run it on the desktop, not over SSH"; return; }
+
+  # Own ROS domain and Gazebo partition: a simulation you already have open is not touched.
+  [[ -n ${ROS_DOMAIN_ID+x} ]] && OLD_DOMAIN=$ROS_DOMAIN_ID
+  export ROS_DOMAIN_ID=$(( 80 + RANDOM % 20 )) GZ_PARTITION="rostest_$$"
+  # Dummy xterm: the keyboard node would wait for key presses; the test sends the commands itself.
+  mkdir -p "$TMP/bin"; printf '#!/bin/sh\nexec sleep 100000\n' >"$TMP/bin/xterm"; chmod +x "$TMP/bin/xterm"
+  info "Starting lesson $n (Gazebo and RViz open for 1 to 3 minutes and close by themselves; don't touch them)"
+  ( set +u; cd "$dir" && source install/setup.bash >/dev/null 2>&1
+    PATH="$TMP/bin:$PATH" exec setsid ros2 launch rmitbot_bringup rmitbot.launch.py ) >"$slog" 2>&1 &
+  SIM_PID=$!
+
+  # 1. Controllers active
+  local want=(joint_state_broadcaster mecanum_drive_controller lift_controller) t=0 ctl c missing=()
+  while (( t < 120 )); do
+    ctl=$(timeout 8 ros2 control list_controllers 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
+    missing=(); for c in "${want[@]}"; do grep -qE "^\s*$c\b.*\bactive\b" <<<"$ctl" || missing+=("$c"); done
+    (( ${#missing[@]} == 0 )) && break
+    kill -0 "$SIM_PID" 2>/dev/null || break
+    sleep 4; t=$(( t + 12 ))
+  done
+  if (( ${#missing[@]} )); then
+    bad "Not active after 2 minutes: ${missing[*]}" "see the launch log: $LOG.sim$n (first error below)"
+    grep -m3 -iE '\[error\]|error:' "$slog" | cut -c1-160 | while read -r line; do info "$line"; done
+    cp "$slog" "$LOG.sim$n"; stop_sim; return
+  fi
+  ok "Controllers active: ${want[*]}"
+  sleep 3   # let the robot settle after spawning
+
+  # 2. /cmd_vel connected
+  local subs
+  subs=$(timeout 8 ros2 topic info /cmd_vel 2>/dev/null | awk '/Subscription count/ {print $3}')
+  (( ${subs:-0} >= 1 )) && ok "/cmd_vel has a subscriber (the mecanum controller)" ||
+    bad "Nobody listens on /cmd_vel" "check the reference remap in controller.launch.py"
+
+  # 3. Drives forward, sideways, turns (read from /odom)
+  local a b
+  a=$(read_odom)
+  if [[ -z $a ]]; then bad "No /odom messages" "is mecanum_drive_controller/odometry remapped to odom?"
+  else
+    drive "{linear: {x: 0.3}}";  b=$(read_odom)
+    awk -v a="$a" -v b="$b" 'BEGIN {split(a,p," "); split(b,q," "); d=q[1]-p[1]; printf "%.2f\n", d; exit !(d > 0.25)}' >"$TMP/d" &&
+      ok "Drives forward: $(cat "$TMP/d") m in 2 s at 0.3 m/s (expect ~0.5)" ||
+      bad "Did not drive forward (odom x changed $(cat "$TMP/d") m)" "controller log, wheel joints, max_deceleration negative"
+    a=$b; drive "{linear: {y: 0.3}}"; b=$(read_odom)
+    awk -v a="$a" -v b="$b" 'BEGIN {split(a,p," "); split(b,q," "); d=q[2]-p[2]; printf "%.2f\n", d; exit !(d > 0.25)}' >"$TMP/d" &&
+      ok "Strafes left: $(cat "$TMP/d") m (mecanum sideways)" ||
+      bad "Did not strafe (odom y changed $(cat "$TMP/d") m)" "wheel order / roller directions in the URDF"
+    a=$b; drive "{angular: {z: 0.5}}"; b=$(read_odom)
+    awk -v a="$a" -v b="$b" 'BEGIN {split(a,p," "); split(b,q," "); d=q[3]-p[3]; printf "%.2f\n", d; exit !(d > 0.4)}' >"$TMP/d" &&
+      ok "Turns left: $(cat "$TMP/d") rad (expect ~0.75)" ||
+      bad "Did not turn (yaw changed $(cat "$TMP/d") rad)" "check k (sum_of_robot_center_projection_on_X_Y_axis)"
+  fi
+
+  # 4. Lift follows /lift_goal through lift_ramp
+  local p0 p1
+  p0=$(lift_pos)
+  if [[ -z $p0 ]]; then bad "lift_carriage_joint is not in /joint_states" "lift joint in rmitbot_ros2_control.xacro"
+  else
+    timeout 10 ros2 topic pub -t 3 -r 2 /lift_goal std_msgs/msg/Float64 "{data: 0.1}" >/dev/null 2>&1
+    sleep 8; p1=$(lift_pos)
+    if awk -v p="$p1" 'BEGIN {exit !(p > 0.085 && p < 0.115)}'; then ok "Lift follows /lift_goal: 0.10 m asked, $p1 m reached in ~9 s"
+    else bad "Lift did not reach 0.10 m (from $p0 to $p1)" "lift_controller and lift_ramp running? lower limit -0.01 (G1)"; fi
+    timeout 10 ros2 topic pub -t 2 -r 2 /lift_goal std_msgs/msg/Float64 "{data: 0.0}" >/dev/null 2>&1
+  fi
+
+  # 5. Lesson 3 on: IMU and EKF
+  if (( n >= 3 )); then
+    local hz
+    hz=$(topic_hz /imu); [[ -n $hz ]] && ok "/imu publishes (${hz} Hz)" || bad "No /imu data" "IMU bridge in gazebo.launch.py"
+    timeout 10 ros2 topic echo /odom_ekf --once >/dev/null 2>&1 && ok "/odom_ekf publishes (EKF output)" ||
+      bad "No /odom_ekf data" "ekf.yaml topics, localization.launch.py remap"
+    # Who broadcasts it can't be read live (ROS 2 TF has no sender name): the offline enable_odom_tf check
+    # covers that, and view_frames shows it.
+    timeout -s INT 8 stdbuf -oL ros2 run tf2_ros tf2_echo odom base_footprint 2>/dev/null | grep -q Translation &&
+      ok "odom -> base_footprint transform exists" || bad "No odom -> base_footprint transform" "EKF running? publish_tf: true in ekf.yaml"
+  fi
+
+  # 6. Lesson 4 on: lidar, map
+  if (( n >= 4 )); then
+    local hz len
+    hz=$(topic_hz /scan)
+    if [[ -n $hz ]] && awk -v h="$hz" 'BEGIN {exit !(h > 5 && h < 15)}'; then ok "/scan at $hz Hz (lidar ~10)"
+    else bad "/scan rate is '${hz:-none}' (expect ~10 Hz)" "laser bridge in gazebo.launch.py; in a VM gpu_lidar can fail"; fi
+    len=$(timeout 10 ros2 topic echo /scan --once --no-arr 2>/dev/null | awk '/^ranges:/ {match($0, /length: [0-9]+/); print substr($0, RSTART + 8, RLENGTH - 8)}')
+    [[ $len == 301 ]] && ok "/scan has 301 ranges" || bad "/scan has '${len:-?}' ranges (expect 301)" "rmitbot_laser.xacro samples"
+    timeout 25 ros2 topic echo /map --once --no-arr 2>/dev/null | grep -q 'info:' && ok "/map is published (SLAM is building a map)" ||
+      bad "No /map after 25 s" "slam_toolbox log, slam.yaml"
+    timeout -s INT 8 stdbuf -oL ros2 run tf2_ros tf2_echo map odom 2>/dev/null | grep -q Translation &&
+      ok "map -> odom transform exists (SLAM corrects drift)" || bad "No map -> odom transform" "slam_toolbox running?"
+  fi
+
+  # 7. Lesson 5 on: Nav2 drives back to the start
+  if (( n >= 5 )); then
+    t=0
+    until timeout 8 ros2 lifecycle get /bt_navigator 2>/dev/null | grep -q '^active'; do
+      (( t >= 90 )) && break; sleep 5; t=$(( t + 13 ))
+    done
+    if timeout 8 ros2 lifecycle get /bt_navigator 2>/dev/null | grep -q '^active'; then
+      ok "Nav2 is active"
+      if timeout 120 ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
+           "{pose: {header: {frame_id: map}, pose: {position: {x: 0.0, y: 0.0}, orientation: {w: 1.0}}}}" 2>&1 |
+           grep -q 'SUCCEEDED'; then
+        ok "Nav2 drove the robot back to the start by itself (goal SUCCEEDED)"
+      else
+        bad "Nav2 did not reach a goal at the start point" "Nav2 log; costmap; twist_mux -> twist_stamper -> /cmd_vel chain"
+      fi
+    else
+      bad "Nav2 (bt_navigator) not active after ~1.5 min" "navigation log; is /map there?"
+    fi
+  fi
+
+  # 8. Lesson 6: camera, AprilTag
+  if (( n >= 6 )); then
+    local hz
+    hz=$(topic_hz /camera/image); [[ -n $hz ]] && ok "/camera/image publishes ($hz Hz)" || bad "No /camera/image" "camera bridge in gazebo.launch.py"
+    timeout 10 ros2 topic echo /camera/camera_info --once >/dev/null 2>&1 && ok "/camera/camera_info publishes" || bad "No /camera/camera_info" "camera bridge"
+    if timeout 12 ros2 topic echo /detections --once 2>/dev/null | grep -qE '^\s*id: 0'; then ok "AprilTag id 0 detected"
+    else skip "AprilTag not seen from the start point (drive until it is in view: checklist)"; fi
+  fi
+
+  cp "$slog" "$LOG.sim$n"
+  info "Launch log: $LOG.sim$n"
+  stop_sim
+}
+
+for n in "${SIM[@]}"; do sim_test "$n"; done
+
+# ================================================================ summary
+printf '\n%sSummary%s\n' "$B" "$N"
+printf '  %-46s %5s %5s %6s %5s %5s %8s\n' "" "pass" "fail" "to do" "opt." "skip" "yourself"
+tf=0
+for k in "${ORDER[@]}"; do
+  printf '  %-46.46s %5d %s%5d%s %6d %5d %5d %8d\n' "${TITLE[$k]}" "${CP[$k]}" \
+    "$( (( CF[$k] )) && echo "$R")" "${CF[$k]}" "$N" "${CT[$k]}" "${CO[$k]}" "${CS[$k]}" "${CH[$k]}"
+  tf=$(( tf + CF[$k] ))
+done
+if (( ${#PROBLEMS[@]} )); then
+  printf '\n%s%d problem(s), fix these first:%s\n' "$R" "${#PROBLEMS[@]}" "$N"
+  i=1; for p in "${PROBLEMS[@]}"; do printf '  %d. %s\n' "$i" "$p"; i=$(( i + 1 )); done
+else
+  printf '\n%s✔ No problems in what can be tested automatically.%s\n' "$G" "$N"
+fi
+if (( ${#TODOS[@]} )); then
+  printf '\n%sStill to do from the checklist:%s\n' "$Y" "$N"
+  for p in "${TODOS[@]}"; do printf '  ○ %s\n' "$p"; done
+fi
+(( ${#SIM[@]} )) || (( ENV_ONLY )) || printf '\nLive tests in Gazebo (lessons 2 to 6): bash %s --sim 2\n' "$0"
+printf '"Yourself" items need your eyes or the real robot: tick them off in the lesson checklist.\n'
+printf 'Full output: %s\n' "$LOG"
+(( tf == 0 ))

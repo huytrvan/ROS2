@@ -27,6 +27,8 @@
 # Undo: apt:    sudo apt remove 'ros-jazzy-*'
 #       nosudo: delete $ROS2_HOME
 #       both:   delete the "ros2 lessons" block at the end of ~/.bashrc
+# At the end it runs test_ros2_packages.sh --env (installation + builds). Run that script on its own
+# any time; it also checks each lesson's checklist (see its header).
 
 set -Eeuo pipefail
 
@@ -228,7 +230,10 @@ install_nosudo() {
   if [[ ! -d $ENV_DIR/conda-meta ]]; then
     "$MM" create -y -p "$ENV_DIR" "${CH[@]}" "${PACKAGES[@]}"
   elif (( ${#need[@]} )); then
-    "$MM" install -y -p "$ENV_DIR" "${CH[@]}" "${PINS[@]}" "${need[@]}"
+    echo "Missing from the environment: ${need[*]}"
+    # Name the whole list, not only the missing ones: anything named must stay installed, so the solver
+    # cannot drop a core package to make room (installed ones are not downloaded again).
+    "$MM" install -y -p "$ENV_DIR" "${CH[@]}" "${PACKAGES[@]}"
   else
     echo "All lesson packages already installed: nothing to download."
   fi
@@ -241,11 +246,15 @@ install_nosudo() {
 
   # Extras one at a time, so one that does not resolve cannot break the main install.
   # joy + teleop_twist_joy: Xbox pad (lesson 2); urdfdom: check_urdf; plotjuggler: speed/drift plots.
+  # The whole core list is named again with each extra. Without it (20 Dec 2026 run) installing
+  # apriltag_ros made the solver REMOVE 77 core packages (ros2_control, Gazebo, Nav2, desktop) to make room.
+  # With it, an extra that clashes simply fails and is listed at the end.
   local p
   for p in ros-jazzy-joy ros-jazzy-teleop-twist-joy urdfdom ros-jazzy-plotjuggler-ros \
            ros-jazzy-camera-calibration ros-jazzy-image-transport-plugins ros-jazzy-apriltag-ros; do
     grep -qxF "$p" <<<"$installed" && continue
-    "$MM" install -y -p "$ENV_DIR" "${CH[@]}" "${PINS[@]}" "$p" || MISSING+=("$p")
+    echo "--- extra: $p"
+    "$MM" install -y -p "$ENV_DIR" "${CH[@]}" "${PACKAGES[@]}" "$p" || MISSING+=("$p (clashes with the core packages)")
   done
   "$MM" clean --all --yes >/dev/null 2>&1 || true    # drop the download cache (a few GB)
 
@@ -324,7 +333,8 @@ for ws in "${TO_BUILD[@]}"; do
   done
   (( stale )) && rm -rf "${dir:?}/build" "${dir:?}/install" "${dir:?}/log"
   # Same build as run_colcon.bash: symlink-install, so xacro, yaml and launch edits apply on relaunch.
-  if (cd "$dir" && colcon build --symlink-install); then
+  # -Wno-deprecated: hides "Compatibility with CMake < 3.10" (newer CMake vs the lessons' CMakeLists), not errors.
+  if (cd "$dir" && colcon build --symlink-install --cmake-args -Wno-deprecated); then
     BUILT+=("$ws")
   else
     FAILED+=("$ws (build)")
@@ -399,35 +409,32 @@ lesson() {
 $END
 EOF
 
-# ---------------------------------------------------------------- self test
-say "Testing: one ROS node talking to another"
-demo="$(ros2 pkg prefix demo_nodes_cpp 2>/dev/null || true)/lib/demo_nodes_cpp"
-if [[ -x $demo/talker ]]; then
-  timeout 20 "$demo/talker" >/dev/null 2>&1 &
-  heard=$(timeout 15 "$demo/listener" 2>&1 || true)
-  if grep -q "I heard" <<<"$heard"; then echo "OK: the listener heard the talker."
-  else warn "The talker/listener test failed (firewall or ROS_DOMAIN_ID?)."; fi
-else
-  warn "demo_nodes_cpp not installed, test skipped."
-fi
-
 # ---------------------------------------------------------------- summary
-say "Finished (MODE=$MODE, ROLE=$ROLE)"
-echo "Built:  ${BUILT[*]:-none}"
-if (( ${#FAILED[@]} )); then
-  warn "Failed: ${FAILED[*]}"
-  echo "Search $LOG for the first 'error' under that workspace's name."
+say "Finished installing (MODE=$MODE, ROLE=$ROLE)"
+(( ${#MISSING[@]} == 0 )) || warn "Not installed: ${MISSING[*]}"
+
+# The checks live in their own script so you can rerun them any time without reinstalling:
+#   bash test_ros2_packages.sh --env      (what this runs: installation + builds)
+#   bash test_ros2_packages.sh            (also every lesson's checklist, offline)
+#   bash test_ros2_packages.sh --sim 2    (also starts lesson 2 in Gazebo and tests it live)
+CHECK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test_ros2_packages.sh"
+[[ -f $CHECK ]] || CHECK="$REPO_DIR/test_ros2_packages.sh"
+check_ok=1
+if [[ -f $CHECK ]]; then
+  ROS2_HOME="$ROS2_HOME" REPO_DIR="$REPO_DIR" bash "$CHECK" --env || check_ok=0
+else
+  warn "test_ros2_packages.sh not found next to this script or in $REPO_DIR: checks skipped."
+  (( ${#FAILED[@]} == 0 )) || { warn "Failed builds: ${FAILED[*]}"; check_ok=0; }
 fi
-(( ${#MISSING[@]} == 0 )) || warn "Not installed (not found or did not resolve): ${MISSING[*]}"
-id -nG | grep -qw dialout ||
-  warn "You are not in the 'dialout' group. Simulation works, but flashing the ESP32 and reading the lidar need it (ask IT on a school PC)."
 cat <<EOF
 
 Next (open a NEW terminal so ~/.bashrc is read):
   Simulation (PC):  lesson 2
                     ros2 launch rmitbot_bringup rmitbot.launch.py
   Rebuild a lesson: cd $REPO_DIR/lesson2_ws && source ../run_colcon.bash
+  Check a lesson:   bash $REPO_DIR/test_ros2_packages.sh 2          (offline checklist)
+                    bash $REPO_DIR/test_ros2_packages.sh --sim 2    (starts Gazebo, tests it live)
   Real robot:       udev names for the ESP32 and lidar (lesson 9) need the real devices and sudo:
                     lsusb, then /etc/udev/rules.d/99-serial-aliases.rules
 EOF
-(( ${#FAILED[@]} == 0 ))
+(( check_ok ))
