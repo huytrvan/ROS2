@@ -3,7 +3,8 @@
 <robot name="rmitbot"
     xmlns:xacro="http://ros.org/wiki/xacro">
 
-    <xacro:arg name="use_sim" default="false" /> <!-- ED3 (Duy): true = Gazebo (lift is prismatic), false = real robot / fixed lift -->
+    <!-- [NOTE] One platform file for sim and real: true = prismatic lift (Gazebo), false = fixed lift (real robot). See 'rmitbot_platform.xacro' for more explanation -->
+    <xacro:arg name="use_sim" default="false" />
 
     <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_platform.xacro" />
     <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_gazebo.xacro" />
