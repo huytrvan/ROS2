@@ -60,6 +60,7 @@ def generate_launch_description():
         display,
         # controller,
         teleopkeyboard,
+        # [NOTE] Keyboard and Xbox both publish '/cmd_vel' to run one at a time (twist_mux picks between them in lesson 5).
         # localization,
         # rplidar, 
         # slamtoolbox, 
