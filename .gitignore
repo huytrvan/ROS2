@@ -9,3 +9,7 @@ __pycache__/
 .vscode/
 .pio/
 
+
+# Logs, measurements and plots from setup_ros2_ubuntu.sh and test_ros2_packages.sh
+logs/
+archive/

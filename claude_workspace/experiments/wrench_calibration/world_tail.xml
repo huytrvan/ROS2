@@ -1,0 +1,1 @@
+<plugin filename="gz-sim-apply-link-wrench-system" name="gz::sim::systems::ApplyLinkWrench"/><gravity>0 0 0</gravity><model name="cal"><pose>0 0 2 0 0 0</pose><link name="link"><inertial><pose>0 0 0 0 0 0</pose><mass>2</mass><inertia><ixx>0.1</ixx><iyy>0.1</iyy><izz>0.1</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial></link></model></world>

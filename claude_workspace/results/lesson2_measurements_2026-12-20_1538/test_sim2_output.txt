@@ -1,0 +1,447 @@
+[INFO] [launch]: All log files can be found below /home/s4114645@RMIT.EDU.VN/.ros/log/2026-12-20-15-36-52-069820-SGD-4C4M0Z3-103597
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [rviz2-1]: process started with pid [103642]
+[INFO] [gazebo-2]: process started with pid [103644]
+[INFO] [create-3]: process started with pid [103646]
+[INFO] [parameter_bridge-4]: process started with pid [103649]
+[INFO] [xterm-5]: process started with pid [103651]
+[create-3] [INFO] [1797755812.266846307] [ros_gz_sim]: Requesting list of world names.
+[parameter_bridge-4] [INFO] [1797755812.268904095] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/clock (gz.msgs.Clock) -> /clock (rosgraph_msgs/msg/Clock)] (Lazy 0)
+[gazebo-2] [1;36m[Dbg] [gz.cc:166] [0m[1;36mSubscribing to [[0m[1;36m/gazebo/starting_world[0m[1;36m].[0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [gz.cc:168] [0m[1;36mWaiting for a world to be set from the GUI...[0m[1;36m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mReceived world [[0m[1;32mempty.sdf[0m[1;32m] from the GUI.[0m[1;32m[0m
+[gazebo-2] [1;36m[Dbg] [gz.cc:172] [0m[1;36mUnsubscribing from [[0m[1;36m/gazebo/starting_world[0m[1;36m].[0m[1;36m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mGazebo Sim Server v[0m[1;32m8.10.0[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mLoading SDF world file[[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/share/gz/gz-sim8/worlds/empty.sdf[0m[1;32m].[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mServing entity system service on [[0m[1;32m/[0m[1;32mentity/system/add[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[Dbg] [Physics.cc:899] [0m[1;36mLoaded [[0m[1;36mgz::physics::dartsim::Plugin[0m[1;36m] from library [[0m[1;36m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-physics-7/engine-plugins/libgz-physics-dartsim-plugin.so[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [SystemManager.cc:80] [0m[1;36mLoaded system [[0m[1;36mgz::sim::systems::Physics[0m[1;36m] for entity [[0m[1;36m1[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mCreate[0m[1;32m service on [[0m[1;32m/world/empty/create_multiple[0m[1;32m] (async)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mCreate[0m[1;32m service on [[0m[1;32m/world/empty/create_multiple/blocking[0m[1;32m] (blocking)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mRemove[0m[1;32m service on [[0m[1;32m/world/empty/remove[0m[1;32m] (async)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mRemove[0m[1;32m service on [[0m[1;32m/world/empty/remove/blocking[0m[1;32m] (blocking)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mPose[0m[1;32m service on [[0m[1;32m/world/empty/set_pose[0m[1;32m] (async)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mPose[0m[1;32m service on [[0m[1;32m/world/empty/set_pose/blocking[0m[1;32m] (blocking)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mPose[0m[1;32m service on [[0m[1;32m/world/empty/set_pose_vector[0m[1;32m] (async)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mPose[0m[1;32m service on [[0m[1;32m/world/empty/set_pose_vector/blocking[0m[1;32m] (blocking)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mLight configuration[0m[1;32m service on [[0m[1;32m/world/empty/light_config[0m[1;32m] (async)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mLight configuration[0m[1;32m service on [[0m[1;32m/world/empty/light_config/blocking[0m[1;32m] (blocking)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mPhysics[0m[1;32m service on [[0m[1;32m/world/empty/set_physics[0m[1;32m] (async)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mPhysics[0m[1;32m service on [[0m[1;32m/world/empty/set_physics/blocking[0m[1;32m] (blocking)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mSphericalCoordinates[0m[1;32m service on [[0m[1;32m/world/empty/set_spherical_coordinates[0m[1;32m] (async)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mSphericalCoordinates[0m[1;32m service on [[0m[1;32m/world/empty/set_spherical_coordinates/blocking[0m[1;32m] (blocking)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mEnable collision[0m[1;32m service on [[0m[1;32m/world/empty/enable_collision[0m[1;32m] (async)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mEnable collision[0m[1;32m service on [[0m[1;32m/world/empty/enable_collision/blocking[0m[1;32m] (blocking)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mDisable collision[0m[1;32m service on [[0m[1;32m/world/empty/disable_collision[0m[1;32m] (async)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mDisable collision[0m[1;32m service on [[0m[1;32m/world/empty/disable_collision/blocking[0m[1;32m] (blocking)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mMaterial[0m[1;32m service on [[0m[1;32m/world/empty/visual_config[0m[1;32m] (async)[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mMaterial[0m[1;32m service on [[0m[1;32m/world/empty/visual_config/blocking[0m[1;32m] (blocking)[0m[1;32m[0m
+[create-3] [INFO] [1797755812.747893753] [ros_gz_sim]: Waiting messages on topic [robot_description].
+[rviz2-1] [INFO] [1797755813.290571108] [rviz2]: Stereo is NOT SUPPORTED
+[rviz2-1] [INFO] [1797755813.290618307] [rviz2]: OpenGl version: 4.6 (GLSL 4.6)
+[gazebo-2] [1;32m[Msg] [0m[1;32mMaterial[0m[1;32m service on [[0m[1;32m/world/empty/wheel_slip[0m[1;32m] (async)[1;32m[Msg] [0m[1;32mGazebo Sim GUI    v[0m[1;32m8.10.0[0m[1;32m[0m
+[gazebo-2] [1;36m[Dbg] [Gui.cc:275] [0m[1;36mWaiting for subscribers to [[0m[1;36m/gazebo/starting_world[0m[1;36m]...[0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [Application.cc:96] [0m[1;36mInitializing application.[0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [Application.cc:170] [0m[1;36mQt using OpenGL graphics interface[0m[1;36m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:657] [0m[1;36mCreate main window[0m[1;36m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [PathManager.cc:68] [0m[1;36mRequesting resource paths through [[0m[1;36m/gazebo/resource_paths/get[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Gui.cc:355] [0m[1;36mGUI requesting list of world names. The server may be busy [0m[1;36mdownloading resources. Please be patient.[0m[1;36m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [PathManager.cc:57] [0m[1;36mReceived resource paths.[0m[1;36m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Gui.cc:413] [0m[1;36mRequesting GUI from [[0m[1;36m/world/empty/gui/info[0m[1;36m]...[0m[1;36m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [GuiRunner.cc:149] [0m[1;36mRequesting initial state from [[0m[1;36m/world/empty/state[0m[1;36m]...[0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoading config [[0m[1;32m/home/s4114645@RMIT.EDU.VN/.gz/sim/8/gui.config[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mMinimalScene[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [MinimalScene.cc:802] [0m[1;36mCreating gz-rendering interface for OpenGL[0m[1;36m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [MinimalScene.cc:802] [0m[1;36mCreating gz-rendering interface for OpenGL[0m[1;36m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [MinimalScene.cc:986] [0m[1;36mCreating render thread interface for OpenGL[0m[1;36m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [MinimalScene.cc:802] [0m[1;36mCreating gz-rendering interface for OpenGL[0m[1;36m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [MinimalScene.cc:986] [0m[1;36mCreating render thread interface for OpenGL[0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32m3D View[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mMinimalScene[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-gui-8/plugins/libMinimalScene.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mEntityContextMenuPlugin[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mCurrently tracking topic on [[0m[1;32m/gui/currently_tracked[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mEntity Context Menu[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mEntityContextMenuPlugin[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-sim-8/plugins/gui/libEntityContextMenuPlugin.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mGzSceneManager[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mScene Manager[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mGzSceneManager[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-sim-8/plugins/gui/libGzSceneManager.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mInteractiveViewControl[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mCamera view controller topic advertised on [[0m[1;32m/gui/camera/view_control[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mCamera reference visual topic advertised on [[0m[1;32m/gui/camera/view_control/reference_visual[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mCamera view control sensitivity advertised on [[0m[1;32m/gui/camera/view_control/sensitivity[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mInteractive view control[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mInteractiveViewControl[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-gui-8/plugins/libInteractiveViewControl.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mCameraTracking[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mCamera tracking[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mCameraTracking[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-gui-8/plugins/libCameraTracking.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mMarkerManager[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mListening to stats on [[0m[1;32m/world/empty/stats[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mMarker Manager[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mMarkerManager[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-gui-8/plugins/libMarkerManager.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mSelectEntities[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mSelect entities[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mSelectEntities[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-sim-8/plugins/gui/libSelectEntities.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mSpawn[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mSpawn[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mSpawn[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-sim-8/plugins/gui/libSpawn.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mVisualizationCapabilities[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mView as transparent service on [[0m[1;32m/gui/view/transparent[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mView as wireframes service on [[0m[1;32m/gui/view/wireframes[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mView center of mass service on [[0m[1;32m/gui/view/com[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mView inertia service on [[0m[1;32m/gui/view/inertia[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mView collisions service on [[0m[1;32m/gui/view/collisions[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mView joints service on [[0m[1;32m/gui/view/joints[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mView frames service on [[0m[1;32m/gui/view/frames[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mVisualization capabilities[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mVisualizationCapabilities[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-sim-8/plugins/gui/libVisualizationCapabilities.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mWorldControl[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mUsing world control service [[0m[1;32m/world/empty/control[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mListening to stats on [[0m[1;32m/world/empty/stats[0m[1;32m][0m[1;32m[0m
+[rviz2-1] [INFO] [1797755813.499904117] [rviz2]: Stereo is NOT SUPPORTED
+[gazebo-2] [1;36m[GUI] [Dbg] [WorldControl.cc:237] [0m[1;36mUsing an event to share WorldControl msgs with the server[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mWorld control[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mWorldControl[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-gui-8/plugins/libWorldControl.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mWorldStats[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mListening to stats on [[0m[1;32m/world/empty/stats[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mWorld stats[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mWorldStats[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-gui-8/plugins/libWorldStats.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mShapes[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mShapes[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mShapes[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-sim-8/plugins/gui/libShapes.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mLights[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mLights[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mLights[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-sim-8/plugins/gui/libLights.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mTransformControl[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mTransform control[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mTransformControl[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-sim-8/plugins/gui/libTransformControl.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mScreenshot[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mScreenshot service on [[0m[1;32m/gui/screenshot[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mScreenshot[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mScreenshot[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-gui-8/plugins/libScreenshot.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mCopyPaste[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mCopy/Paste[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mCopyPaste[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-sim-8/plugins/gui/libCopyPaste.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mComponentInspector[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mAdded plugin [[0m[1;32mComponent inspector[0m[1;32m] to main window[0m[1;32m[0m
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;32mLoaded plugin [[0m[1;32mComponentInspector[0m[1;32m] from path [[0m[1;32m/home/s4114645@RMIT.EDU.VN/ros2_env/envs/jazzy/lib/gz-sim-8/plugins/gui/libComponentInspector.so[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[GUI] [Dbg] [Application.cc:528] [0m[1;36mLoading plugin [[0m[1;36mEntityTree[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;33m[GUI] [Wrn] [Application.cc:908] [0m[1;33m[QT] file::/WorldStats/WorldStats.qml:53:3: QML RowLayout: Binding loop detected for property "x"[0m[1;33m[0m
+[create-3] [INFO] [1797755813.748125993] [ros_gz_sim]: Waiting messages on topic [robot_description].
+[gazebo-2] [1;31m[GUI] [Err] [RenderEngineManager.cc:495] [0m[1;31mFailed to load plugin [[0m[1;31mgz-rendering-ogre[0m[1;31m] : couldn't find shared library.[0m[1;31m[0m
+[gazebo-2] [1;31m[GUI] [Err] [RenderEngineManager.cc:500] [0m[1;31mIn conda-forge, the ogre (Ogre 1.x) render engine is [0m[1;31mpackaged separately. Install it with the [0m[1;31mgz-rendering8-ogre package.[0m[1;31m[0m
+[gazebo-2] [1;31m[GUI] [Err] [RenderEngineManager.cc:495] [0m[1;31mFailed to load plugin [[0m[1;31mgz-rendering-ogre[0m[1;31m] : couldn't find shared library.[0m[1;31m[0m
+[gazebo-2] [1;31m[GUI] [Err] [RenderEngineManager.cc:500] [0m[1;31mIn conda-forge, the ogre (Ogre 1.x) render engine is [0m[1;31mpackaged separately. Install it with the [0m[1;31mgz-rendering8-ogre package.[0m[1;31m[0m
+[create-3] [INFO] [1797755814.748248693] [ros_gz_sim]: Waiting messages on topic [robot_description].
+[INFO] [robot_state_publisher-6]: process started with pid [103769]
+[INFO] [spawner-7]: process started with pid [103771]
+[robot_state_publisher-6] [INFO] [1797755815.311354709] [robot_state_publisher]: Robot initialized
+[spawner-7] [INFO] [1797755815.412559215] [spawner_joint_state_broadcaster]: waiting for service /controller_manager/list_controllers to become available...
+[create-3] [INFO] [1797755815.748363944] [ros_gz_sim]: Waiting messages on topic [robot_description].
+[create-3] [INFO] [1797755815.761161843] [ros_gz_sim]: Entity creation successful.
+[gazebo-2] [INFO] [1797755815.848649559] [gz_ros_control]: Loading controller_manager
+[gazebo-2] [INFO] [1797755815.854007816] [controller_manager]: Using ROS clock for triggering controller manager cycles.
+[gazebo-2] [WARN] [1797755815.854018157] [controller_manager]: The resource manager is not yet initialized, will wait for the robot description to initialize it..
+[gazebo-2] [INFO] [1797755815.857367237] [controller_manager]: Subscribing to '/robot_description' topic for robot description.
+[gazebo-2] [WARN] [1797755815.857378676] [gz_ros_control]: Waiting RM to load and initialize hardware...
+[INFO] [create-3]: process has finished cleanly [pid 103646]
+[gazebo-2] [INFO] [1797755816.034601990] [controller_manager]: Received robot description from topic.
+[gazebo-2] [INFO] [1797755816.034647877] [controller_manager]: Enforcing command limits is disabled. Command limits from URDF will be ignored.
+[gazebo-2] [INFO] [1797755816.038026763] [gz_ros_control]: The position_proportional_gain has been set to: 0.1
+[gazebo-2] [INFO] [1797755816.038061851] [gz_ros_control]: Loading joint: front_left_wheel_joint
+[gazebo-2] [INFO] [1797755816.038066262] [gz_ros_control]: 	State:
+[gazebo-2] [INFO] [1797755816.038068111] [gz_ros_control]: 		 position
+[gazebo-2] [INFO] [1797755816.038070306] [gz_ros_control]: 		 velocity
+[gazebo-2] [INFO] [1797755816.038072614] [gz_ros_control]: 	Command:
+[gazebo-2] [INFO] [1797755816.038073955] [gz_ros_control]: 		 velocity
+[gazebo-2] [INFO] [1797755816.038085192] [gz_ros_control]: Loading joint: front_right_wheel_joint
+[gazebo-2] [INFO] [1797755816.038086895] [gz_ros_control]: 	State:
+[gazebo-2] [INFO] [1797755816.038088349] [gz_ros_control]: 		 position
+[gazebo-2] [INFO] [1797755816.038089970] [gz_ros_control]: 		 velocity
+[gazebo-2] [INFO] [1797755816.038091400] [gz_ros_control]: 	Command:
+[gazebo-2] [INFO] [1797755816.038092698] [gz_ros_control]: 		 velocity
+[gazebo-2] [INFO] [1797755816.038100632] [gz_ros_control]: Loading joint: rear_left_wheel_joint
+[gazebo-2] [INFO] [1797755816.038103033] [gz_ros_control]: 	State:
+[gazebo-2] [INFO] [1797755816.038104515] [gz_ros_control]: 		 position
+[gazebo-2] [INFO] [1797755816.038106211] [gz_ros_control]: 		 velocity
+[gazebo-2] [INFO] [1797755816.038107608] [gz_ros_control]: 	Command:
+[gazebo-2] [INFO] [1797755816.038108841] [gz_ros_control]: 		 velocity
+[gazebo-2] [INFO] [1797755816.038115195] [gz_ros_control]: Loading joint: rear_right_wheel_joint
+[gazebo-2] [INFO] [1797755816.038117537] [gz_ros_control]: 	State:
+[gazebo-2] [INFO] [1797755816.038118948] [gz_ros_control]: 		 position
+[gazebo-2] [INFO] [1797755816.038120386] [gz_ros_control]: 		 velocity
+[gazebo-2] [INFO] [1797755816.038121803] [gz_ros_control]: 	Command:
+[gazebo-2] [INFO] [1797755816.038123011] [gz_ros_control]: 		 velocity
+[gazebo-2] [INFO] [1797755816.038128682] [gz_ros_control]: Loading joint: lift_carriage_joint
+[gazebo-2] [INFO] [1797755816.038130181] [gz_ros_control]: 	State:
+[gazebo-2] [INFO] [1797755816.038131455] [gz_ros_control]: 		 position
+[gazebo-2] [INFO] [1797755816.038133272] [gz_ros_control]: 		 velocity
+[gazebo-2] [INFO] [1797755816.038134657] [gz_ros_control]: 	Command:
+[gazebo-2] [INFO] [1797755816.038135876] [gz_ros_control]: 		 position
+[gazebo-2] [INFO] [1797755816.038174099] [controller_manager]: Initialize hardware 'GazeboSimSystem' 
+[gazebo-2] [WARN] [1797755816.038180758] [controller_manager.hardware_component.system.GazeboSimSystem]: Executor is not available during hardware component initialization for 'GazeboSimSystem'. Skipping node creation!
+[gazebo-2] [INFO] [1797755816.038194873] [controller_manager]: Successful initialization of hardware 'GazeboSimSystem'
+[gazebo-2] [INFO] [1797755816.038241878] [controller_manager]: Activating component 'GazeboSimSystem'.
+[gazebo-2] [INFO] [1797755816.038244773] [resource_manager]: 'configure' hardware 'GazeboSimSystem' 
+[gazebo-2] [INFO] [1797755816.038247760] [gz_ros_control]: System Successfully configured!
+[gazebo-2] [INFO] [1797755816.038251292] [resource_manager]: Successful 'configure' of hardware 'GazeboSimSystem'
+[gazebo-2] [INFO] [1797755816.038253431] [resource_manager]: 'activate' hardware 'GazeboSimSystem' 
+[gazebo-2] [INFO] [1797755816.038255421] [resource_manager]: Successful 'activate' of hardware 'GazeboSimSystem'
+[gazebo-2] [WARN] [1797755816.038265063] [controller_manager]: Component 'GazeboSimSystem' does not have read or write statistics initialized, skipping registration.
+[gazebo-2] [INFO] [1797755816.038267834] [controller_manager]: Resource Manager has been successfully initialized. Starting Controller Manager services...
+[gazebo-2] [INFO] [1797755816.164006547] [controller_manager]: Loading controller : 'joint_state_broadcaster' of type 'joint_state_broadcaster/JointStateBroadcaster'
+[gazebo-2] [INFO] [1797755816.164070080] [controller_manager]: Loading controller 'joint_state_broadcaster'
+[gazebo-2] [WARN] [1797755816.172165077] [controller_manager]: The use of remapping arguments to the controller_manager node is deprecated. Please use the '--controller-ros-args' argument of the spawner to pass remapping arguments to the controller node.
+[gazebo-2] [INFO] [1797755816.172182711] [controller_manager]: Controller 'joint_state_broadcaster' node arguments: --ros-args --params-file /home/s4114645@RMIT.EDU.VN/Downloads/ROS2/lesson2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --ros-args --remap /mecanum_drive_controller/odom:=/odom -p use_sim_time:=true --param use_sim_time:=true 
+[spawner-7] [INFO] [1797755816.177516988] [spawner_joint_state_broadcaster]: Loaded joint_state_broadcaster
+[gazebo-2] [INFO] [1797755816.177903369] [controller_manager]: Configuring controller: 'joint_state_broadcaster'
+[gazebo-2] [INFO] [1797755816.177928783] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published
+[gazebo-2] [INFO] [1797755816.184911071] [controller_manager]: Activating controllers: [ joint_state_broadcaster ]
+[gazebo-2] [1;32m[GUI] [0m[1;32m[Msg] [0m[1;3[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mMaterial[0m[1;32m service on [[0m[1;32m/world/empty/wheel_slip/blocking[0m[1;32m] (blocking)[0m[1;32m[0m
+[gazebo-2] [1;36m[Dbg] [SystemManager.cc:80] [0m[1;36mLoaded system [[0m[1;36mgz::sim::systems::UserCommands[0m[1;36m] for entity [[0m[1;36m1[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [SystemManager.cc:80] [0m[1;36mLoaded system [[0m[1;36mgz::sim::systems::SceneBroadcaster[0m[1;36m] for entity [[0m[1;36m1[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [SystemManager.cc:80] [0m[1;36mLoaded system [[0m[1;36mgz::sim::systems::Contact[0m[1;36m] for entity [[0m[1;36m1[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mLoaded level [[0m[1;32mdefault[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mServing world controls on [[0m[1;32m/world/empty[0m[1;32m/control], [[0m[1;32m/world/empty[0m[1;32m/control/state] and [[0m[1;32m/world/empty[0m[1;32m/playback/control][0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mServing GUI information on [[0m[1;32m/world/empty[0m[1;32m/[0m[1;32mgui/info[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mWorld [[0m[1;32mempty[0m[1;32m] initialized with [[0m[1;32m1ms[0m[1;32m] physics profile.[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mServing world SDF generation service on [[0m[1;32m/world/empty[0m[1;32m/[0m[1;32mgenerate_world_sdf[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mServing world names on [[0m[1;32m/gazebo/worlds[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mResource path add service on [[0m[1;32m/gazebo/resource_paths/add[0m[1;32m].[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mResource path get service on [[0m[1;32m/gazebo/resource_paths/get[0m[1;32m].[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mResource path resolve service on [[0m[1;32m/gazebo/resource_paths/resolve[0m[1;32m].[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mResource paths published on [[0m[1;32m/gazebo/resource_paths[0m[1;32m].[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mServer control service on [[0m[1;32m/server_control[0m[1;32m].[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mFound no publishers on /stats, adding root stats topic[0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mFound no publishers on /clock, adding root clock topic[0m[1;32m[0m
+[gazebo-2] [1;36m[Dbg] [SimulationRunner.cc:533] [0m[1;36mCreating PostUpdate worker threads: [0m[1;36m3[0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [SimulationRunner.cc:544] [0m[1;36mCreating postupdate worker thread ([0m[1;36m0[0m[1;36m)[0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [SimulationRunner.cc:544] [0m[1;36mCreating postupdate worker thread ([0m[1;36m1[0m[1;36m)[0m[1;36m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mServing scene information on [[0m[1;32m/world/empty[0m[1;32m/[0m[1;32mscene/info[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mServing graph information on [[0m[1;32m/world/empty[0m[1;32m/[0m[1;32mscene/graph[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mServing full state on [[0m[1;32m/world/empty[0m[1;32m/[0m[1;32mstate[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mServing full state (async) on [[0m[1;32m/world/empty[0m[1;32m/[0m[1;32mstate_async[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mPublishing scene information on [[0m[1;32m/world/empty/scene/info[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mPublishing entity deletions on [[0m[1;32m/world/empty/scene/deletion[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mPublishing state changes on [[0m[1;32m/world/empty/state[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mPublishing pose messages on [[0m[1;32m/world/empty[0m[1;32m/[0m[1;32mpose/info[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;32m[Msg] [0m[1;32mPublishing dynamic pose messages on [[0m[1;32m/world/empty[0m[1;32m/[0m[1;32mdynamic_pose/info[0m[1;32m][0m[1;32m[0m
+[gazebo-2] [1;36m[Dbg] [EntityComponentManager.cc:1656] [0m[1;36mUpdated state thread iterators: [0m[1;36m9[0m[1;36m threads processing around [0m[1;36m1[0m[1;36m entities each.[0m[1;36m[0m
+[gazebo-2] [WARN] [1797755817.863167288] [gz_ros_control]:  Desired controller update period (0.01 s) is slower than the gazebo simulation period (0.001 s).
+[gazebo-2] [INFO] [1797755817.863413303] [controller_manager]: Successfully switched controllers!
+[spawner-7] [INFO] [1797755817.873962804] [spawner_joint_state_broadcaster]: Configured and activated joint_state_broadcaster
+[INFO] [spawner-7]: process has finished cleanly [pid 103771]
+[INFO] [spawner-8]: process started with pid [103859]
+[INFO] [spawner-9]: process started with pid [103861]
+[INFO] [lift_ramp.py-10]: process started with pid [103863]
+[lift_ramp.py-10] [INFO] [1797755818.111890442] [lift_ramp]: lift ramp: /lift_goal -> /lift_controller/commands, 0.022 m/s, 0.100 m/s^2
+[spawner-8] [INFO] [1797755818.128419673] [spawner_mecanum_drive_controller]: waiting for service /controller_manager/list_controllers to become available...
+[spawner-8] [INFO] [1797755818.631095404] [spawner_mecanum_drive_controller]: Setting controller param "node_options_args" to "['-r', 'mecanum_drive_controller/tf_odometry:=tf', '-r', 'mecanum_drive_controller/reference:=cmd_vel', '-r', 'mecanum_drive_controller/odometry:=odom', '-r', 'mecanum_drive_controller/controller_state:=controller_state']" for mecanum_drive_controller
+[spawner-8] [INFO] [1797755818.634373125] [spawner_mecanum_drive_controller]: Setting controller param "params_file" to "['/home/s4114645@RMIT.EDU.VN/Downloads/ROS2/lesson2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml']" for mecanum_drive_controller
+[gazebo-2] [INFO] [1797755818.638014617] [controller_manager]: Loading controller : 'mecanum_drive_controller' of type 'mecanum_drive_controller/MecanumDriveController'
+[gazebo-2] [INFO] [1797755818.638040708] [controller_manager]: Loading controller 'mecanum_drive_controller'
+[gazebo-2] [WARN] [1797755818.641947802] [controller_manager]: The use of remapping arguments to the controller_manager node is deprecated. Please use the '--controller-ros-args' argument of the spawner to pass remapping arguments to the controller node.
+[gazebo-2] [INFO] [1797755818.641961288] [controller_manager]: Controller 'mecanum_drive_controller' node arguments: --ros-args --params-file /home/s4114645@RMIT.EDU.VN/Downloads/ROS2/lesson2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --ros-args --remap /mecanum_drive_controller/odom:=/odom -p use_sim_time:=true --params-file /home/s4114645@RMIT.EDU.VN/Downloads/ROS2/lesson2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --param use_sim_time:=true --ros-args -r mecanum_drive_controller/tf_odometry:=tf -r mecanum_drive_controller/reference:=cmd_vel -r mecanum_drive_controller/odometry:=odom -r mecanum_drive_controller/controller_state:=controller_state 
+[spawner-8] [INFO] [1797755818.650037972] [spawner_mecanum_drive_controller]: Loaded mecanum_drive_controller
+[gazebo-2] [INFO] [1797755818.650480861] [controller_manager]: Configuring controller: 'mecanum_drive_controller'
+[gazebo-2] [INFO] [1797755818.654647120] [mecanum_drive_controller]: MecanumDriveController configured successfully
+[gazebo-2] [INFO] [1797755818.660218960] [controller_manager]: Activating controllers: [ mecanum_drive_controller ]
+[gazebo-2] [INFO] [1797755818.669720005] [controller_manager]: Successfully switched controllers!
+[spawner-8] [INFO] [1797755818.680763428] [spawner_mecanum_drive_controller]: Configured and activated mecanum_drive_controller
+[spawner-9] [INFO] [1797755818.738367318] [spawner_lift_controller]: waiting for service /controller_manager/list_controllers to become available...
+[INFO] [spawner-8]: process has finished cleanly [pid 103859]
+[spawner-9] [INFO] [1797755819.742623348] [spawner_lift_controller]: Setting controller param "params_file" to "['/home/s4114645@RMIT.EDU.VN/Downloads/ROS2/lesson2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml']" for lift_controller
+[gazebo-2] [INFO] [1797755819.746088966] [controller_manager]: Loading controller : 'lift_controller' of type 'position_controllers/JointGroupPositionController'
+[gazebo-2] [INFO] [1797755819.746108359] [controller_manager]: Loading controller 'lift_controller'
+[gazebo-2] [WARN] [1797755819.747855293] [controller_manager]: The use of remapping arguments to the controller_manager node is deprecated. Please use the '--controller-ros-args' argument of the spawner to pass remapping arguments to the controller node.
+[gazebo-2] [INFO] [1797755819.747867200] [controller_manager]: Controller 'lift_controller' node arguments: --ros-args --params-file /home/s4114645@RMIT.EDU.VN/Downloads/ROS2/lesson2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --ros-args --remap /mecanum_drive_controller/odom:=/odom -p use_sim_time:=true --params-file /home/s4114645@RMIT.EDU.VN/Downloads/ROS2/lesson2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --param use_sim_time:=true 
+[spawner-9] [INFO] [1797755819.757837930] [spawner_lift_controller]: Loaded lift_controller
+[gazebo-2] [INFO] [1797755819.758236044] [controller_manager]: Configuring controller: 'lift_controller'
+[gazebo-2] [INFO] [1797755819.758601818] [lift_controller]: configure successful
+[gazebo-2] [INFO] [1797755819.768253822] [controller_manager]: Activating controllers: [ lift_controller ]
+[gazebo-2] [INFO] [1797755819.777909613] [lift_controller]: activate successful
+[gazebo-2] [INFO] [1797755819.777944769] [controller_manager]: Successfully switched controllers!
+[spawner-9] [INFO] [1797755819.788794519] [spawner_lift_controller]: Configured and activated lift_controller
+[INFO] [spawner-9]: process has finished cleanly [pid 103861]
+[gazebo-2] [1;36m[Dbg] [SystemManager.cc:80] [0m[1;36mLoaded system [[0m[1;36mgz_ros2_control::GazeboSimROS2ControlPlugin[0m[1;36m] for entity [[0m[1;36m10[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [UserCommands.cc:1094] [0m[1;36mCreated entity [[0m[1;36m10[0m[1;36m] named [[0m[1;36mrmitbot[0m[1;36m][0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [SimulationRunner.cc:560] [0m[1;36mExiting postupdate worker thread ([0m[1;36m0[0m[1;36m)[0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [SimulationRunner.cc:560] [0m[1;36mExiting postupdate worker thread ([0m[1;36m1[0m[1;36m)[0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [SimulationRunner.cc:533] [0m[1;36mCreating PostUpdate worker threads: [0m[1;36m4[0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [SimulationRunner.cc:544] [0m[1;36mCreating postupdate worker thread ([0m[1;36m0[0m[1;36m)[0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [SimulationRunner.cc:544] [0m[1;36mCreating postupdate worker thread ([0m[1;36m1[0m[1;36m)[0m[1;36m[0m
+[gazebo-2] [1;36m[Dbg] [SimulationRunner.cc:544] [0m[1;36mCreating postupdate worker thread ([0m[1;36m2[0m[1;36m)[0m[1;36m[0m
+[gazebo-2] [WARN] [1797755840.108091508] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755840.208303256] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755840.308660816] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755840.408598529] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755840.508587011] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755840.608545542] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755840.708518978] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755840.808501676] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755840.908741669] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755841.008664830] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755841.108511404] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755841.208590807] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755841.308551023] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755841.408604855] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755841.508527543] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755841.608685172] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755841.708674741] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755841.808683420] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755841.908496404] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755842.008393332] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755842.108614242] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755842.208451976] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755842.308566939] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755842.408596545] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755842.508296293] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755842.608501438] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755842.708560249] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755842.808490675] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755842.908514628] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755843.008571655] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755843.108415860] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755843.208361859] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755843.308578539] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755843.408543276] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755843.508534029] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755843.608467926] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755843.708476230] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755843.808607051] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755843.908565703] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755844.008563518] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755844.108649430] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755844.208550207] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755844.308664920] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755844.408609396] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755844.508537244] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755844.608615713] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755844.708348877] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755844.808559913] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755844.908700193] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755845.008574351] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755845.108385277] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755845.208509467] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755845.308398547] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755845.408580796] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755847.423309593] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755847.473804636] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755847.523642035] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755847.573648893] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755847.623679171] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755847.673605900] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755847.723622481] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755847.773744380] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755847.823665102] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755847.873705535] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755847.923654053] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755847.973564237] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.023763089] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.073667750] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.123637640] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.173687352] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.223653702] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.273728700] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.323760858] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.373671942] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.423553411] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.473684736] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.523599837] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.573714849] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.623716936] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.673635218] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.723618378] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.773625841] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.823567229] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.873595852] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.923686617] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755848.973817832] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755849.023815260] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755849.073760113] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755849.123697864] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755849.173632314] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755849.223721764] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755849.273781386] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755849.323748543] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755849.373688692] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755852.779953181] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755852.830525667] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755852.880496745] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755852.930257293] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755852.980249692] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.030508101] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.080520184] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.130428491] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.180370754] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.230427509] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.280401969] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.330476363] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.380406939] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.430548055] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.480454837] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.530497058] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.580649514] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.630540921] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.680276536] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.730284136] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.780293024] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.830329292] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.880245223] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.930294795] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755853.980280888] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.030400377] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.080459084] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.130373820] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.180412296] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.230330562] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.280335342] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.330273388] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.380199828] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.430291828] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.480278635] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.530581303] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.580467630] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.630654093] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.680546375] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755854.730510834] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.003979597] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.054489175] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.104291965] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.154419689] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.204672480] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.254489318] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.304444052] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.354472387] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.404508916] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.454524205] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.504497919] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.554646612] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.604554474] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.654426880] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.704464362] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.754556920] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.804445205] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.854369784] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.904435997] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755858.954371572] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.004489746] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.054414341] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.104275659] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.154464581] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.204338564] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.254483669] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.304402587] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.354465278] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.404485965] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.454467524] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.504566010] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.554415967] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.604546449] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.654490695] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.704389108] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.754451679] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.804539540] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.854529415] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.904602806] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.
+[gazebo-2] [WARN] [1797755859.954502306] [mecanum_drive_controller]: Timestamp in header is missing, using current time as command timestamp.

@@ -132,6 +132,14 @@ Packages: `rmitbot_description`, `rmitbot_controller`, `rmitbot_bringup`.
   rebuild only when first added.
 - **G8 (tooling):** do not use `pkill -f "<pattern>"` from an agent shell when the pattern also appears in your
   own command line (it kills your own shell). `run_colcon.bash` kills every `gz sim`, including the user's.
+- **G9 (20 Dec 2026): named wheel collisions kill the mecanum friction.** `rmitbot_gazebo.xacro`'s unnamed
+  `<gazebo reference="..._wheel"><collision>` (mu2 0, fdir1) merges only into a collision with the default name;
+  Duy's platform has `<collision name="wheel">`, so `gz sdf -p` drops it silently (no `fdir1` in the SDF) and the
+  robot cannot strafe in Gazebo (odom 0.79 m sideways, Gazebo 0.00 m; turns 35% too fast). Fix: unnamed wheel
+  collisions (verified: odom = Gazebo within 1.5 cm). In all 12 workspaces since the 17 Dec cascade; the test checks it offline.
+- **G10 (20 Dec 2026): RoboStack solver drift.** Naming the core list stops removals, not upgrades: an extra moved
+  libabseil 20260526 -> 20260817 and `ros_gz_bridge`/`gz_ros2_control` stopped loading (`libabsl_hash.so.2605.0.0`
+  not found). Repaired by installing the core list plus `libabseil=20260526.0`; extras now use `--freeze-installed`.
 - Wheel `joint_states` showed about +/-6.3 rad of rotation right after spawn and the model sat about 11 cm /
   6 deg off the origin: the spawn kick from G1. Re-check idle `/odom` drift after the fix.
 
@@ -388,3 +396,14 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
 4. Still from earlier sections: lessons L7-1/L7-2 firmware, L8-1 EKF topics, L8-3, L9-1/L9-2 udev and bringup, L10-1 SLAM
    in the PC bringup, L5-1 MPPI (optional), Xbox lift buttons (L2-1, optional); the exact edits are in the study project
    `_Claude/outputs/ROS2 lessons 2-11 checklist and changes (20 Dec 2026).md`.
+
+## 10. Huy's standing instructions (20 Dec 2026, saved as he asked)
+- Keep a **Claude workspace folder** in this repo, `claude_workspace/` (structure is Claude's choice; index in its
+  `README.md`): context, work, findings, bugs, methodology, so future sessions know where everything came from and the
+  final report can justify it. The lecturer wants the **exact steps to rebuild** what we did, and the team wants to know
+  **how every parameter was derived**: save every script made for headless Gazebo / RViz testing there, with its results.
+- Huy makes the ROS 2 lesson code changes himself from Claude's instructions (`claude_workspace/instructions/`: find /
+  replace with / why). Claude edits `test_ros2_packages.sh`, `setup_ros2_ubuntu.sh`, CLAUDE.md and `claude_workspace/`.
+- No old-code comments any more (git is the history). Commit when a task is done; push only when asked.
+- `archive/` is no longer tracked (git history keeps the files); `logs/` is git-ignored.
+- Latest state: `claude_workspace/findings/bugs_and_fixes.md` (F1-F10) and `instructions/lessons_2-11_checklist.md`.

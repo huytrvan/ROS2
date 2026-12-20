@@ -1,0 +1,416 @@
+# ROS 2 lessons 2 to 11: purpose, done checklist, changes to make
+
+First written 20 Dec 2026 on the Windows PC from the Canvas PDFs (`ED3/Canvas Content/02 - Resources and Materials/files`)
+and the code. **Updated 20 Dec 2026 on the school Mint PC** after the first real runs (`--env`, `--sim 2`, `--tip`).
+Paths are relative to the repo `~/Downloads/ROS2/`.
+
+**House style (changed 20 Dec 2026):** no more "old line commented, new line below". Each change says *find* / *replace
+with* and a short why-comment (`[NOTE]` why, `[BUG]` trap). Git keeps the old version (`git diff`, `git log -p <file>`).
+You (Huy) make the lesson code changes; Claude edits the test/setup scripts and does the cascade.
+
+---
+
+## The whole course in a few lines
+- **Lessons 2 to 6 run in Gazebo:** motors (2) -> better pose (3) -> map (4) -> drives itself (5) -> sees tags (6).
+- **Lessons 7 to 11 repeat the layers on the real robot:** ESP32 motors (7) -> real IMU (8) -> real lidar (9) -> real
+  navigation (10) -> real camera (11).
+- Each lesson adds one package `rmitbot_<layer>` plus a line in `rmitbot_bringup/launch/rmitbot.launch.py`.
+  Ask: **which package is new, which topic does it publish, and who reads that topic?**
+
+## Suggested order
+| # | Do | Why | State |
+|---|---|---|---|
+| 1 | Lesson 2 steps A to E (`lesson2_steps_for_huy.md`) | payload argument for tipping, Xbox lift, stale comments | to do |
+| 2 | Tell Claude "lesson 2 done" -> cascade to lessons 1, 3-10, rmit, ed3_lab | wheel collision fix (G9) is missing everywhere else | waits on 1 |
+| 3 | `bash test_ros2_packages.sh --sim 3` .. `--sim 6` | lessons 3-6 never run in Gazebo since the cascade | waits on 2 |
+| 4 | L8-1 EKF topic fix | real bug: EKF gets no data | to do (5 min) |
+| 5 | L7-1, L7-2 firmware (tell Harry) | accuracy and safety on the real robot | to do |
+| 6 | L10-1 PC / Pi launch files | lessons 9, 10 need them | to do |
+| 7 | Hardware checks 7 to 11 | needs the robot and the Pi | later |
+| opt | L5-1 MPPI | team promise (ASM1 DI10), not a lesson task | agree with Harry |
+
+Build loop for every lesson (from inside `lessonN_ws`):
+```bash
+source ../run_colcon.bash
+```
+```bash
+source install/setup.bash && ros2 launch rmitbot_bringup rmitbot.launch.py
+```
+Automated checks (from `~/Downloads/ROS2`): `bash test_ros2_packages.sh N` (offline), `--sim N` (Gazebo, headless,
+lessons 2-6), `--tip` (lesson 2 tipping), `--env` (install + builds). Logs: `logs/` (git-ignored).
+Before blaming the config: `ros2 node list | sort | uniq -c` (every count 1; two Gazebos give duplicate nodes).
+
+---
+
+## Lesson 2: Robot Controller (sim)
+**Purpose:** make the robot move. `ros2_control` reads the wheel joints (`joint_state_broadcaster`);
+`mecanum_drive_controller` turns `/cmd_vel` into four wheel speeds (inverse kinematics) and wheel speeds back into
+`/odom` (forward kinematics).
+**Key idea:** `rmitbot_ros2_control.xacro` = hardware side (joints, interfaces); `rmitbot_controller.yaml` = software
+side (which controller claims them).
+
+Done checklist (✔ = passed in `--sim 2` on Mint, 20 Dec 2026, 15:36; see `claude_workspace/results/`):
+- [x] ✔ `list_controllers`: `joint_state_broadcaster`, `mecanum_drive_controller`, `lift_controller` active
+- [x] ✔ drives forward (0.79 m), strafes (0.79 m), turns (1.35 rad); `/odom` = Gazebo true pose within 1.2 cm / 0.002 rad
+      (after the unnamed-wheel-collision fix, gotcha G9; before it the robot could not strafe in Gazebo)
+- [x] ✔ lift follows `/lift_goal`; `r` / `f` in the GUI (checked by hand earlier)
+- [x] ✔ `/cmd_vel` is TwistStamped with `mecanum_drive_controller` subscribed (the PDF's `/rmitbot_controller/cmd_vel`
+      is remapped to `/cmd_vel` and `/odom` on purpose)
+- [x] ✔ real masses load (9.90 kg), robot stands still 8 s (no sinking, no drift)
+- [x] ✔ Xbox drive with a simulated `/joy`: no motion without LB, 0.87 m with LB held
+- [x] ✔ measurements (the PDF's "Future works"): steady 0.500 m/s, 95 % in 0.97 s, stop 0.253 m, lift 0 to 0.5 m in 22.7 s
+- [ ] **decision: stop distance** 0.253 m + 0.05 m reaction = 0.303 m vs the ASM1 0.3 m (DI6). ASM1 DI5 caps acceleration
+      at 0.5 m/s^2 and its own appendix gets exactly 0.30 m with these numbers, so braking harder contradicts ASM1.
+      Recommendation: keep -0.5 and state the 0.30 m as the design value in the report (no margin; the real reaction time decides).
+- [x] tipping runs (`--tip`), see "Lesson 2 tipping results" below
+- [ ] steps A to E in `lesson2_steps_for_huy.md` (payload argument, Xbox lift buttons L2-1, stale comments, payload_z)
+- [ ] rqt_graph screenshot and PlotJuggler screenshots for the report (how: next section)
+- [ ] real Xbox pad: drive with LB, lift with LB + Y / LB + A
+- [ ] path tests (square, circle, MATLAB WP1 trajectories): planned, see `../log.md` "Next"
+
+### Making the report figures: PlotJuggler, rqt_graph, plots
+`--sim 2` saves everything to `logs/lesson2_measurements/<date>/`: `drive.csv`, `lift.csv`, `drive.png`, `lift.png`,
+`graph.txt` (node and topic list), `graph.png` (node/topic graph like rqt_graph). PNGs of an older run:
+`python3 claude_workspace/experiments/plots/plot_lesson2_csv.py logs/lesson2_measurements/<date>`.
+
+**PlotJuggler from the CSV (no sim needed):**
+```bash
+ros2 run plotjuggler plotjuggler
+```
+File -> Load Data -> `drive.csv` -> "use column as X axis": `t_s` -> OK. Drag `cmd_vx` and `odom_vx` onto one plot,
+the four `wheel_*_rad_s` onto a second (right-click -> Split horizontally). Same for `lift.csv` (`goal_m`, `lift_pos_m`,
+`lift_vel_m_s`). File -> Save layout, and screenshot the window for the report.
+
+**PlotJuggler live:** start the sim, then PlotJuggler -> Streaming: "ROS2 Topic Subscriber" -> Start -> tick `/cmd_vel`,
+`/odom`, `/joint_states`, `/lift_goal`. Drive with the keyboard; drag `/odom/twist/twist/linear/x` etc. onto the plot.
+
+How to read them:
+- `cmd_vx` is a step (0 -> 0.5 m/s); `odom_vx` is a ramp with slope 0.5 m/s^2 (the limiter), so 0 -> 0.5 takes 1 s.
+  A steeper ramp means the limiter is off; a slower one means the wheels can't follow (clamp, torque).
+- Plateau = 0.500 m/s: wheel radius and clamp are right. Wheel speed at the plateau = 0.5 / 0.0485 = 10.3 rad/s.
+- Driving straight, all four wheels are equal. Strafing, FL and RR turn one way and FR and RL the other.
+  Turning, left and right wheels are opposite. A wheel that differs is wired or ordered wrong (wheel order FL, FR, RL, RR).
+- Stop distance = area under `odom_vx` after `cmd_vx` drops to 0 (v^2 / 2a = 0.25 m), plus 0.05 m reaction (0.1 s at 0.5 m/s).
+- Lift: `lift_pos_m` is a trapezoid in speed: accelerate at 0.1 m/s^2, cruise 0.0225 m/s, brake. 0.5 m takes ~22.7 s.
+
+**rqt_graph (live, for the report):** with the sim running,
+```bash
+ros2 run rqt_graph rqt_graph
+```
+Top-left choose "Nodes/Topics (all)", untick "Hide: Debug" only if you want `/rosout`. Expected chain:
+keyboard (`rmitbot_teleop_keyboard`) -> `/cmd_vel` -> `mecanum_drive_controller` -> `/odom`;
+keyboard -> `/lift_goal` -> `lift_ramp` -> `/lift_controller/commands` -> `lift_controller`;
+`joint_state_broadcaster` -> `/joint_states` -> `robot_state_publisher` -> `/tf`, `/robot_description`;
+`ros_gz_bridge` -> `/clock`. A node with no arrow in or out is not connected (wrong topic name or remap).
+
+### Lesson 2 tipping results (`--tip`, 20 Dec 2026, scratch copy with the payload argument from step A)
+Gazebo, true pose, lift at 0 and 0.5 m, 0.5 m/s braking and strafe reversal through the 0.5 m/s^2 limiters, then
+15 N pushes at the tray (0.91 m above the floor, lift top) and a slow ramp (+1 N every 0.5 s) in the weakest direction.
+Full output and plots: `claude_workspace/results/tipping_2026-12-20/`.
+
+| Payload | Mass | CoM low / top | Driving (lift low and top) | 15 N sudden push, lift top | Slow ramp: tips at (hand calc) |
+|---|---|---|---|---|---|
+| 0.001 kg | 9.90 kg | 0.372 / 0.516 m | 0.00 deg tilt (limits 2.1-4.1 m/s^2) | rocks up to 3.2 deg | **14 N** backwards (11.9 N) ✘ |
+| 1.0 kg | 10.90 kg | 0.380 / 0.557 m | 0.00 deg (limits 2.0-4.0) | rocks up to 3.0 deg | 15 N backwards (13.6 N), marginal |
+| 2.5 kg | 12.40 kg | 0.390 / 0.606 m | 0.00 deg (limits 1.9-3.9) | 0.00 deg | 18 N forwards (15.9 N) ✔ |
+
+What it means:
+- Driving within the ASM1 limits never lifts a wheel: the limiters (0.5 m/s^2) are 4-8x below the tipping accelerations.
+- **The ASM1 15 N push at the tray (DI5, test U18) fails with the lift at the top and an empty or 1 kg tray**, pushing
+  backwards. The empty robot's CoM is ~8 mm behind the centre (chassis CoM x -0.027, carriage +0.031), so the rear wheel
+  line is the short lever. The payload sits in front (x +0.038), so more payload helps, until at 2.5 kg the front becomes
+  the weak side. Options for the report / design: ballast low at the front of the base,
+  limit the push test to the lowered tray, or a wider wheelbase. The real U18 push test remains the proof.
+- Gazebo needs 10-20 % more force than the hand calculation (14 vs 11.9 N, 15 vs 13.6, 18 vs 15.9): the hand calculation
+  is a little conservative, so it is fine for the report.
+- A sudden 15 N push makes the robot rock (±3 deg, damped over ~10 s) even below the static limit: a step load gives up to
+  2x the static response. The slow ramp is the one to compare with the real push test.
+
+### L2-1 (optional): Xbox lift buttons
+Moved to `lesson2_steps_for_huy.md`, step B. Changed from the first plan (one 2 cm step per press) to **hold-to-run**
+(hold LB + Y raise, LB + A lower, release stops): crushing hazard, ASM1 DI6. The why is there.
+
+### Lesson 2 why-comments
+Done (your `[NOTE]` / `[BUG]` comments, commit `fb8f31e` and the 20 Dec clean-up). Nothing left from the old list.
+
+---
+
+## Lesson 3: Robot Localization (sim)
+**Purpose:** wheel odometry drifts. Add an IMU and fuse wheels + IMU with an EKF (`robot_localization`). The EKF now
+publishes `odom -> base_footprint`, so the controller must not (`enable_odom_tf: false`).
+**Key idea:** exactly one node may publish each transform.
+
+Code: already correct (`enable_odom_tf: false`; EKF reads `/odom` and `/imu`; output `/odom_ekf`; IMU bridged).
+**Needs the lesson 2 cascade first** (wheel collision fix G9, otherwise strafing and turning are wrong in Gazebo).
+
+Done checklist:
+- [ ] Builds (`--env` built it on 20 Dec), `bash test_ros2_packages.sh --sim 3` passes
+- [ ] `ros2 topic hz /imu` shows data; `ros2 topic echo /odom_ekf --once` shows data
+- [ ] `ros2 run tf2_tools view_frames`: `odom -> base_footprint` from **ekf_filter_node**. Save the PDF for the report.
+- [ ] Lift `r` / `f` still works
+- [ ] Future works: path tests (square, spin 10 turns) comparing `/odom` and `/odom_ekf` yaw with the Gazebo truth (planned
+      as a test mode, same as lesson 2 but with the EKF).
+
+---
+
+## Lesson 4: Robot Mapping (sim)
+**Purpose:** lidar + `slam_toolbox`. SLAM publishes `map -> odom`, which corrects the drift the EKF cannot.
+**Key idea:** `map` fixed, `odom` drifts, `base_footprint` = robot now.
+Code: `slam.yaml` comments fixed, `slam_params_file` key, default world `ed3_room.sdf`. Correct.
+
+Done checklist:
+- [ ] `--sim 4`; `ros2 topic hz /scan` ~10 Hz, 301 ranges
+- [ ] RViz LaserScan on `/scan` (Reliability: Best Effort) lines up with the walls
+- [ ] drive around: `/map` grows; TF has `map -> odom -> base_footprint`
+- [ ] save the map: `ros2 run nav2_map_server map_saver_cli -f ~/ed3_room_map`
+- [ ] lidar sees past the lift carriage at its lowest position (no ring of hits around the robot)
+
+---
+
+## Lesson 5: Robot Navigation (sim)
+**Purpose:** Nav2 plans and follows a path through costmaps. `twist_mux`: keyboard/joystick high priority, Nav2 low.
+**Key idea:** Nav2 or keyboard -> `twist_mux` -> `twist_stamper` -> `/cmd_vel` -> controller.
+
+Done checklist:
+- [ ] `--sim 5`; RViz "2D Goal Pose": robot drives there
+- [ ] box inserted on the path: costmap shows it, robot goes around
+- [ ] key press overrides Nav2; blocked goal -> recoveries move the wheels
+- [ ] Nav2 limits (0.5 m/s, 0.5 m/s^2) = controller limiters = tipping-safe limits
+
+### L5-1 (optional, team promise): MPPI in Omni mode
+ASM1 (DI10) promises MPPI so the robot can strafe to line up with a door. Agree with Harry (Nav2 owner) first.
+Same change in `lesson6_ws` and `lesson10_ws`. File `lesson5_ws/src/rmitbot_navigation/config/nav2_params.yaml`:
+1. Find `    FollowPath:` (line 64, the DWB block) and rename it to `    FollowPathDWB:` (kept to compare; it is no
+   longer used because `controller_plugins` lists only `FollowPath`).
+2. Find `    controller_frequency: 30. #20.` and replace with `    controller_frequency: 20.0` (MPPI is designed for ~20 Hz, `model_dt` = 1 / frequency).
+3. Add above the renamed block (same indentation):
+```yaml
+    # [NOTE] MPPI, Omni = mecanum can strafe (see ASM1 Proposal, DI10). Speeds = ASM1 corridor 0.5 m/s, accel = limiter 0.5 m/s^2.
+    FollowPath:
+      plugin: "nav2_mppi_controller::MPPIController"
+      time_steps: 56                # 56 x 0.05 s = 2.8 s look-ahead
+      model_dt: 0.05                # = 1 / controller_frequency
+      batch_size: 1000              # lower than the 2000 default, lighter for a VM / Pi
+      iteration_count: 1
+      temperature: 0.3
+      gamma: 0.015
+      motion_model: "Omni"
+      vx_std: 0.2
+      vy_std: 0.2
+      wz_std: 0.4
+      vx_max: 0.5
+      vx_min: -0.35
+      vy_max: 0.5
+      wz_max: 1.5
+      ax_max: 0.5
+      ax_min: -0.5
+      ay_max: 0.5
+      az_max: 1.0
+      prune_distance: 1.7
+      transform_tolerance: 0.1
+      critics: ["ConstraintCritic", "CostCritic", "GoalCritic", "GoalAngleCritic",
+                "PathAlignCritic", "PathFollowCritic", "PathAngleCritic", "TwirlingCritic"]
+      ConstraintCritic: {enabled: true, cost_power: 1, cost_weight: 4.0}
+      CostCritic: {enabled: true, cost_power: 1, cost_weight: 3.81, critical_cost: 300.0,
+                   consider_footprint: false, collision_cost: 1000000.0,
+                   near_goal_distance: 1.0, trajectory_point_step: 2}
+      GoalCritic: {enabled: true, cost_power: 1, cost_weight: 5.0, threshold_to_consider: 1.4}
+      GoalAngleCritic: {enabled: true, cost_power: 1, cost_weight: 3.0, threshold_to_consider: 0.5}
+      PathAlignCritic: {enabled: true, cost_power: 1, cost_weight: 14.0, max_path_occupancy_ratio: 0.05,
+                        trajectory_point_step: 4, threshold_to_consider: 0.5,
+                        offset_from_furthest: 20, use_path_orientations: false}
+      PathFollowCritic: {enabled: true, cost_power: 1, cost_weight: 5.0,
+                         offset_from_furthest: 5, threshold_to_consider: 1.4}
+      PathAngleCritic: {enabled: true, cost_power: 1, cost_weight: 2.0, offset_from_furthest: 4,
+                        threshold_to_consider: 0.5, max_angle_to_furthest: 1.0, mode: 0}
+      TwirlingCritic: {enabled: true, cost_power: 1, cost_weight: 10.0}   # stops needless spinning (Omni)
+```
+`PreferForwardCritic` is left out on purpose (it would stop strafing). The critic weights are the Nav2 documentation
+defaults (not tuned for ExcelBot). Check: the log says `Created controller : FollowPath of type nav2_mppi_controller::MPPIController`;
+a goal to the side makes it strafe instead of turning first. Not yet tested (MPPI is in the RoboStack env? check
+`ros2 pkg list | grep mppi` first).
+
+---
+
+## Lesson 6: Robot Vision (sim)
+**Purpose:** camera + AprilTag. A tag at a known place gives an absolute position (docking, drift reset).
+**Key idea:** tag size = black square only = 6/8 x 0.162 = **0.1215 m** (set in `apriltag_params.yaml`).
+apriltag_ros is built from source on the no-sudo PC (OpenCV 5 patch, gotcha in `claude_workspace/findings/bugs_and_fixes.md`).
+
+Done checklist:
+- [ ] `--sim 6`; `/camera/image` and `/camera/camera_info` publish; RViz Image shows the world
+- [ ] tag in view: `ros2 topic echo /detections` lists id 0, TF has `tag36h11:0` near the world position (PDF [3.8, 0, 0.2])
+- [ ] decide whether the camera rides the tray (child of `base_link` now; re-parent to `lift_carriage_1` if needed)
+
+---
+
+## Lesson 7: Robot Controller with ESP32 (real)
+**Purpose:** swap Gazebo for the real robot. `RmitbotInterface` sends 4 wheel targets over serial and reads 4 speeds + IMU.
+**Key idea:** packet order FL, FR, RL, RR on both sides (agreed 17 Dec). Flash **Harry's firmware**
+(`Team-KISS-ED3/DC Motor Control`), not the starter in `lesson7_ws/src/rmitbot_firmware/`.
+
+Done checklist:
+- [ ] firmware builds and flashes (PlatformIO)
+- [ ] lifted-wheel test: roll each wheel forward by hand, its `/joint_states` speed is positive and has the right name
+- [ ] ESP32 on the PC (`/dev/ttyUSB0`): bringup, active controllers, keyboard drives, RViz agrees
+- [ ] then the Pi: `controller.launch.py` on the Pi (the PDF's `rmit_controller` is a typo), display + keyboard on the PC
+- [ ] `ping` ~10 ms; `chrony` on both; same `ROS_DOMAIN_ID`
+- [ ] unplug USB while driving: wheels stop (needs L7-2)
+
+### L7-1: encoder integer division (accuracy)
+`Team-KISS-ED3/DC Motor Control/src/MyEncoder.cpp`, line 25. Find:
+```cpp
+    th = _encoder.getCount() / 4 * 2 * PI / _ENC_RES; // motor angular position in radians
+```
+Replace with:
+```cpp
+    th = _encoder.getCount() / 4.0 * 2 * PI / _ENC_RES; // [BUG] 4.0, not 4: integer division dropped counts
+```
+(The starter firmware in `lesson7_ws` to `lesson10_ws` has the same line.)
+
+### L7-2: watchdog (safety; ASM1 promises one)
+`Team-KISS-ED3/DC Motor Control/src/MySerial.cpp`:
+1. After `unsigned long Serial_time = 0;` add `unsigned long lastPacketMs = 0; // [NOTE] watchdog: time of the last valid wheel packet`
+2. In `applyPacket`, after `rearRight.setTarget(targets[3]);` add `    lastPacketMs = millis();`
+3. At the end of the file:
+```cpp
+// [NOTE] Watchdog: no valid packet for 0.5 s (about 50 missed packets at 100 Hz) -> all wheel targets 0.
+void SerialWatchdog(MotorChannel &frontLeft, MotorChannel &frontRight,
+                    MotorChannel &rearLeft, MotorChannel &rearRight)
+{
+    const unsigned long WATCHDOG_MS = 500;
+    if (millis() - lastPacketMs > WATCHDOG_MS)
+    {
+        frontLeft.setTarget(0.0);
+        frontRight.setTarget(0.0);
+        rearLeft.setTarget(0.0);
+        rearRight.setTarget(0.0);
+    }
+}
+```
+`include/MySerial.h`, after the `SerialDataWrite` line:
+`void SerialWatchdog(MotorChannel &frontLeft, MotorChannel &frontRight, MotorChannel &rearLeft, MotorChannel &rearRight);`
+`src/main.cpp`, in `loop()` after `SerialDataWrite(...)`: `  SerialWatchdog(frontLeftMotor, frontRightMotor, rearLeftMotor, rearRightMotor);`
+Caution: a hard stop skips the 0.5 m/s^2 limiter; test with the lift **low** first. Tell Harry (his repo).
+
+---
+
+## Lesson 8: Localization with ICM-20948 (real)
+**Purpose:** lesson 3 with the real IMU (ESP32 packet -> `imu_sensor_broadcaster` -> `/imu` -> EKF).
+**Key idea:** carry the robot and turn it by hand: wheel odometry stays still, the fused pose turns.
+
+### L8-1: EKF listens to topics that do not exist (real bug, fix first)
+`controller.launch.py` remaps the topics to `/imu` and `/odom`, but `ekf.yaml` still uses the old names, so `/odom_ekf`
+stays empty. File `lesson8_ws/src/rmitbot_localization/config/ekf.yaml`. Find `      imu0 : /imu_sensor_broadcaster/imu`, replace with:
+```yaml
+      imu0 : /imu    # [BUG] controller.launch.py remaps imu_sensor_broadcaster/imu:=imu
+```
+Find `      odom0: /mecanum_drive_controller/odometry`, replace with:
+```yaml
+      odom0: /odom   # [BUG] controller.launch.py remaps mecanum_drive_controller/odometry:=odom
+```
+(The offline test flags this as L8-1.)
+
+### L8-2: serial port until the udev rule exists
+`lesson8_ws/src/rmitbot_description/urdf/rmitbot_ros2_control.xacro`, lines 7 and 8: swap which line is commented, so
+`/dev/ttyUSB0` is active and `/dev/esp32` commented. Swap back once `/dev/esp32` exists (L9-1). (This pair is a
+configuration toggle, not old code, so keeping both lines is fine.)
+
+### L8-3: bringup with the ESP32 on the PC
+`lesson8_ws/src/rmitbot_bringup/launch/rmitbot.launch.py`: in the return list, `# controller,` and `# localization,`
+-> uncomment both for the "ESP32 on the computer" test (PDF 2.1). On the Pi (PDF 2.2) run `controller.launch.py` and
+`localization.launch.py` there instead. One copy only, never both.
+
+Done checklist:
+- [ ] `/imu` ~10 Hz, `/odom_ekf` publishes; still robot: no drift over 1 min
+- [ ] carry-and-yaw test (90 deg by hand); axes: nose down and roll left match x fwd, y left, z up
+- [ ] `view_frames`: `odom -> base_footprint` from `ekf_filter_node`
+
+---
+
+## Lesson 9: Mapping with RPLIDAR (real)
+**Key idea:** launch file uses `frame_id: laser_link` (the PDF's `lidar_link` would break the TF) and `/dev/rplidar`.
+
+### L9-1: udev rule (Pi and PC; needs sudo, so not on the school PC)
+1. One device at a time: `lsusb`, note `ID vvvv:pppp`.
+2. `sudo nano /etc/udev/rules.d/99-serial-aliases.rules`:
+```
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", SYMLINK+="esp32"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", SYMLINK+="rplidar"
+```
+   (your IDs; these are the PDF's examples)
+3. `sudo udevadm control --reload-rules && sudo udevadm trigger`, then `ls -l /dev/esp32 /dev/rplidar`.
+Trap: ESP32 boards often use the same CP2102 chip as the RPLIDAR adapter (`10c4:ea60`); add `ATTRS{serial}=="..."`
+from `udevadm info -a -n /dev/ttyUSB0 | grep '{serial}' | head -1`, or use `/dev/serial/by-id/`.
+
+### L9-2: bringup
+`lesson9_ws/src/rmitbot_bringup/launch/rmitbot.launch.py`: uncomment `controller`, `localization`, `rplidar`, `slamtoolbox`
+for a first all-on-PC test. Until udev exists, apply the L8-2 port swap here too.
+
+Done checklist:
+- [ ] `ros2 run rplidar_ros rplidar_composition --ros-args -p serial_port:=/dev/ttyUSB0 -p frame_id:=laser_link -p angle_compensate:=true -p scan_mode:=Standard`, RViz (fixed frame `laser_link`) shows the room
+- [ ] same on the Pi over SSH; `/dev/esp32` and `/dev/rplidar` survive swapping USB ports
+- [ ] box in front shows in front in RViz (else `laser_joint` yaw needs pi); build and save a lab map
+
+---
+
+## Lesson 10: Navigation on the real robot
+**PDF split:** PC = RViz, SLAM, Nav2; Pi = controller, rplidar.
+
+### L10-1: one launch file per machine
+`lesson10_ws/src/rmitbot_bringup/launch/rmitbot.launch.py` leaves out `mapping` (Nav2 gets no map) and has no Pi side.
+1. Copy it to `pc.launch.py` and `rpi.launch.py` in the same folder (rebuild once).
+2. `pc.launch.py` return list:
+```python
+    return LaunchDescription([
+        DeclareLaunchArgument('joy', default_value='false'),  # true = Xbox controller
+        display,
+        twistmux,
+        mapping,            # [NOTE] SLAM on the PC (PDF lesson 10)
+        navigation_delayed,
+    ])
+```
+3. `rpi.launch.py` return list:
+```python
+    return LaunchDescription([
+        DeclareLaunchArgument('joy', default_value='false'),
+        controller,         # [NOTE] Pi = hardware side
+        localization,       # [NOTE] EKF next to the sensors (30 Hz, less Wi-Fi lag)
+        rplidar,
+    ])
+```
+4. Pi: `ros2 launch rmitbot_bringup rpi.launch.py`; PC: `ros2 launch rmitbot_bringup pc.launch.py`.
+`rmit_ros2_ws` has the same split but nobody starts the lidar or SLAM there; fix it the same way if the team uses it.
+
+Done checklist:
+- [ ] robot not tethered; same Wi-Fi, `ROS_DOMAIN_ID`, chrony
+- [ ] PC sees the Pi's nodes; `/scan`, `/odom_ekf`, `/map` arrive
+- [ ] 2D Goal Pose: real robot gets there around a box; keyboard / Xbox overrides Nav2
+- [ ] `htop` on the Pi while navigating (ASM1 U24)
+
+---
+
+## Lesson 11: Vision with the camera (real)
+The team uses a **USB webcam** (`usb_cam`), not Camera Module 3 / `camera_ros`. There is no `lesson11_ws`; the package
+is `rmit_ros2_ws/src/rmitbot_vision`.
+1. Pi: `sudo apt install ros-jazzy-usb-cam ros-jazzy-image-transport-plugins v4l-utils`
+2. `v4l2-ctl --list-devices`; set `video_device` in `rmit_ros2_ws/src/rmitbot_vision/config/camera_param.yaml`
+   (now `/dev/video2`; often `/dev/video0` on the Pi).
+3. Find `      image_width: 640` / `      image_height: 480`, replace with `320` / `240`
+   (`# [NOTE] less lag over Wi-Fi (PDF lesson 11)`).
+4. Pi: `ros2 launch rmitbot_vision vision.launch.py`; PC: RViz -> Image, `/image_raw` (or `/image_raw/compressed`).
+
+Done checklist:
+- [ ] `ros2 topic hz /image_raw` >= 10 Hz on the PC (ASM1 U9)
+- [ ] calibration matches your camera (`ostwebcam.yaml` is the past team's): `ros2 run camera_calibration cameracalibrator --size 8x6 --square <m> --ros-args -r image:=/image_raw`
+- [ ] AprilTag on the real camera (tag 0.1215 if printed at 0.162); door tag from 2 m (ASM1 U9)
+- [ ] ASM1 text: D4.2 and Table 33 say Camera Module 3 / `camera_ros` -> change to USB webcam / `usb_cam`
+
+---
+
+## After the lessons
+- **Wheel track:** URDF 0.1605 vs Fusion 0.1807 (k 0.2805 vs 0.3007). Measure before changing; the lesson 3 yaw test shows the error.
+- **Lift bottom height:** measure (rule: carriage bottom at least ~0.227 m above the floor), then set the carriage joint z.
+- **payload_z:** measure (lesson 2 step D).
+- Commit after each session: `git add <files>` (never `logs/`, `_v1/`), `git commit`. Push from Mint with the GitHub
+  token (`git config credential.helper 'cache --timeout=28800'`, then `git push origin main`). `credential.helper=manager` is Windows only.

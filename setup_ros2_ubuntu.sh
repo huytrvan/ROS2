@@ -26,6 +26,8 @@
 #     ROS2_HOME=...      nosudo only: where ROS goes    (default: $HOME/ros2_env)
 #     SKIP_VSCODE=1      do not set up VS Code and PlatformIO (always skipped on the Pi)
 #     UPGRADE=1          nosudo only: also update the packages already in the environment
+#     SKIP_SELF_UPDATE=1 run this copy even if GitHub has a newer one (normally it pulls and restarts,
+#                        or stops if your uncommitted edits block the pull)
 # Undo: apt:    sudo apt remove 'ros-jazzy-*'
 #       nosudo: delete $ROS2_HOME
 #       both:   delete the "ros2 lessons" block at the end of ~/.bashrc
@@ -36,7 +38,12 @@ set -Eeuo pipefail
 
 REPO_URL="${REPO_URL:-https://github.com/huytrvan/ROS2.git}"
 REPO_DIR="${REPO_DIR:-$HOME/Downloads/ROS2}"
-LOG="${LOG:-$HOME/ros2_setup.log}"
+# Logs go in the repo's logs/ folder (git-ignored). On the very first run the repo is not cloned yet,
+# so they go in your home folder instead.
+if [[ -d $REPO_DIR/.git ]]; then LOG_DIR="$REPO_DIR/logs"; else LOG_DIR="$HOME"; fi
+mkdir -p "$LOG_DIR"
+LOG="${LOG:-$LOG_DIR/ros2_setup.log}"
+XLOG="$LOG_DIR/ros2_setup_extras.log"       # package-solver and apriltag build output
 ROS2_HOME="${ROS2_HOME:-$HOME/ros2_env}"     # nosudo only
 MM="$ROS2_HOME/bin/micromamba"
 ENV_DIR="$ROS2_HOME/envs/jazzy"
@@ -78,6 +85,31 @@ if [[ -z ${MODE:-} ]]; then
 fi
 [[ $MODE == apt || $MODE == nosudo ]] || die "MODE must be apt or nosudo."
 [[ $MODE == apt || $ROLE == pc ]] || die "On the Pi use the apt route (MODE=apt); RoboStack is set up here for PCs only."
+
+# ---------------------------------------------------------------- self-update
+# Run the newest copy of this script. The repo is pulled only in step 3, after the installs, so an
+# out-of-date copy would install with old fixes (20 Dec 2026: the apriltag_ros OpenCV 5 fix was on
+# GitHub, but the old local copy ran and failed). If this script sits in a git checkout that is
+# behind GitHub: pull, then restart with the new copy. If the pull is not possible, stop instead of
+# running old code. Offline: carry on with a warning. SKIP_SELF_UPDATE=1 turns the check off.
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+SELF_REPO="$(git -C "$(dirname "$SELF")" rev-parse --show-toplevel 2>/dev/null || true)"
+if [[ -n $SELF_REPO && ${SKIP_SELF_UPDATE:-0} != 1 && ${SETUP_SELF_UPDATED:-0} != 1 ]]; then
+  upstream="$(git -C "$SELF_REPO" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || echo origin/main)"
+  if ! timeout 30 git -C "$SELF_REPO" fetch --quiet "${upstream%%/*}" 2>/dev/null; then
+    warn "Could not reach GitHub to check for a newer setup script; running this copy."
+  elif behind=$(git -C "$SELF_REPO" rev-list --count "HEAD..$upstream" 2>/dev/null) && (( behind > 0 )); then
+    echo "This setup script's repo is $behind commit(s) behind $upstream: updating it first."
+    changed=$(git -C "$SELF_REPO" -c core.fileMode=false status --porcelain --untracked-files=no)
+    if [[ -n $changed ]] || ! git -C "$SELF_REPO" -c core.fileMode=false merge --ff-only --quiet "$upstream"; then
+      die "Could not update $SELF_REPO to $upstream (uncommitted edits, or local commits that differ from GitHub).
+       Commit or stash your edits, then: git -C \"$SELF_REPO\" -c core.fileMode=false pull --ff-only
+       To run this older copy anyway: SKIP_SELF_UPDATE=1 bash $SELF"
+    fi
+    echo "Updated. Restarting with the new copy of the script."
+    SETUP_SELF_UPDATED=1 exec bash "$SELF" "$@"
+  fi
+fi
 
 free_gb=$(df -BG --output=avail "$HOME" | tail -n 1 | tr -dc '0-9')
 (( free_gb >= 15 )) || warn "Only ${free_gb} GB free in your home folder. Aim for at least 15 GB."
@@ -255,14 +287,18 @@ install_nosudo() {
   # The solver's output goes to its own log: a clash prints hundreds of lines of dependency tree.
   # apriltag_ros clashes for certain (20 Dec 2026): its RoboStack builds exist only for release sets
   # 0.16, 0.20 and 0.21, and this environment is pinned to 0.19. It is still tried, in case a build appears.
-  local p xlog="$HOME/ros2_setup_extras.log"
+  # --freeze-installed: an extra may add packages but never change installed ones. Naming the core list
+  # stops removals but not upgrades: on 20 Dec 2026 the apriltag_ros attempt moved libabseil from
+  # 20260526 to 20260817, and ros_gz_bridge and gz_ros2_control (built against the old one) stopped
+  # loading ("libabsl_hash.so.2605.0.0: cannot open shared object file"). Now such an extra is skipped.
+  local p xlog="$XLOG"
   for p in ros-jazzy-joy ros-jazzy-teleop-twist-joy urdfdom ros-jazzy-plotjuggler-ros \
            ros-jazzy-camera-calibration ros-jazzy-image-transport-plugins ros-jazzy-apriltag-ros; do
     grep -qxF "$p" <<<"$installed" && continue
     # Already built from source (see "apriltag_ros from source" below): no need to ask the solver again.
     [[ $p == ros-jazzy-apriltag-ros && -f $AWS/install/apriltag_ros/share/apriltag_ros/package.xml ]] && continue
     printf -- '--- extra: %s ... ' "$p"
-    if "$MM" install -y -p "$ENV_DIR" "${CH[@]}" "${PACKAGES[@]}" "$p" >>"$xlog" 2>&1; then
+    if "$MM" install -y --freeze-installed -p "$ENV_DIR" "${CH[@]}" "${PACKAGES[@]}" "$p" >>"$xlog" 2>&1; then
       echo "installed"
     else
       echo "skipped: clashes with the core packages (details: $xlog)"
@@ -309,9 +345,9 @@ command -v ros2 >/dev/null 2>&1 || die "ROS did not activate. See $LOG."
 # versions RoboStack ships for Jazzy from source, into their own workspace next to the environment:
 #   AprilRobotics/apriltag v3.4.5 (C library), apriltag_msgs 2.0.2, apriltag_ros 3.4.0.
 # camera_ros (Pi Camera Module 3) is left out on purpose: the team uses a USB webcam (usb_cam).
-# No package solver involved, so nothing in the environment can change. Output: ~/ros2_setup_extras.log
+# No package solver involved, so nothing in the environment can change. Output: $XLOG
 build_apriltag_source() {
-  local xlog="$HOME/ros2_setup_extras.log" r repo tag name
+  local xlog="$XLOG" r repo tag name
   mkdir -p "$AWS/src"
   for r in "AprilRobotics/apriltag v3.4.5" "christianrauch/apriltag_msgs 2.0.2" "christianrauch/apriltag_ros 3.4.0"; do
     read -r repo tag <<<"$r"; name=${repo#*/}
@@ -346,8 +382,8 @@ if [[ $MODE == nosudo ]]; then
       echo "apriltag_ros built from source."
     else
       warn "apriltag_ros source build failed. Lesson 6 needs an apt machine until it builds. First errors:"
-      grep -E "CMake Error|Could NOT|error:|undefined reference" "$HOME/ros2_setup_extras.log" | tail -n 5 | sed 's/^/         /'
-      echo "         Full log: ~/ros2_setup_extras.log (send the end of it to fix the build)"
+      grep -E "CMake Error|Could NOT|error:|undefined reference" "$XLOG" | tail -n 5 | sed 's/^/         /'
+      echo "         Full log: $XLOG (send the end of it to fix the build)"
     fi
   fi
   # The extras step listed the RoboStack package as not installed; drop it if the source build covers it.

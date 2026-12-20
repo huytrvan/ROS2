@@ -1,0 +1,35 @@
+Lesson 2 tipping runs in Gazebo (headless)
+    Each payload: ~3 min with no windows (drive, brake and strafe at lift low and top, then push the parked tray)
+    Payload 0.001 kg: robot 9.896 kg, centre of mass 0.372 m high (lift low) / 0.516 m (lift top)
+  ✔ 0.001 kg, lift 0.00 m, 0.5 m/s with the 0.5 m/s^2 limiter: max tilt: brake fwd 0.00 deg (tips above 2.9 m/s^2), brake back 0.00 deg (tips above 2.9 m/s^2), strafe reversal 0.00 deg (tips above 4.1 m/s^2)
+  ✔ 0.001 kg, lift 0.50 m, 0.5 m/s with the 0.5 m/s^2 limiter: max tilt: brake fwd 0.00 deg (tips above 2.1 m/s^2), brake back 0.00 deg (tips above 2.1 m/s^2), strafe reversal 0.00 deg (tips above 3.0 m/s^2)
+  ✘ 0.001 kg, lift top: the 15 N push tilts it 3.202 deg (still 3.043 deg after release): +x 2.74 deg (tips at 14 N), -x 2.22 deg (tips at 12 N), +y 3.20 deg (tips at 17 N), -y 3.16 deg (tips at 18 N)
+      fix: see ASM1 DI5: lower the tray or add ballast
+  ✘ 0.001 kg: tips at only 14.0 N pushing -x (ASM1 needs 15 N; hand calculation 11.9 N)
+      fix: see ASM1 DI5: ballast or a lower tray
+    Payload 1.0 kg: robot 10.895 kg, centre of mass 0.380 m high (lift low) / 0.557 m (lift top)
+  ✔ 1.0 kg, lift 0.00 m, 0.5 m/s with the 0.5 m/s^2 limiter: max tilt: brake fwd 0.00 deg (tips above 3.0 m/s^2), brake back 0.00 deg (tips above 3.0 m/s^2), strafe reversal 0.00 deg (tips above 4.0 m/s^2)
+  ✔ 1.0 kg, lift 0.50 m, 0.5 m/s with the 0.5 m/s^2 limiter: max tilt: brake fwd 0.00 deg (tips above 2.0 m/s^2), brake back 0.00 deg (tips above 2.0 m/s^2), strafe reversal 0.00 deg (tips above 2.8 m/s^2)
+  ✘ 1.0 kg, lift top: the 15 N push tilts it 2.974 deg (still 2.476 deg after release): +x 2.33 deg (tips at 15 N), -x 2.97 deg (tips at 14 N), +y 2.08 deg (tips at 18 N), -y 2.18 deg (tips at 19 N)
+      fix: see ASM1 DI5: lower the tray or add ballast
+  ✔ 1.0 kg: starts to tip at 15.0 N pushing -x at the tray (hand calculation m g d / H = 13.6 N; ASM1 needs at least 15 N)
+    Payload 2.5 kg: robot 12.395 kg, centre of mass 0.390 m high (lift low) / 0.606 m (lift top)
+  ✔ 2.5 kg, lift 0.00 m, 0.5 m/s with the 0.5 m/s^2 limiter: max tilt: brake fwd 0.00 deg (tips above 3.0 m/s^2), brake back 0.00 deg (tips above 3.0 m/s^2), strafe reversal 0.00 deg (tips above 3.9 m/s^2)
+  ✔ 2.5 kg, lift 0.50 m, 0.5 m/s with the 0.5 m/s^2 limiter: max tilt: brake fwd 0.00 deg (tips above 1.9 m/s^2), brake back 0.00 deg (tips above 1.9 m/s^2), strafe reversal 0.00 deg (tips above 2.5 m/s^2)
+  ✔ 2.5 kg, lift top, parked: 15 N push at the tray (0.910 m) in 4 directions, upright after each: +x 0.00 deg (tips at 16 N), -x 0.00 deg (tips at 16 N), +y 0.00 deg (tips at 21 N), -y 0.00 deg (tips at 22 N)
+  ✔ 2.5 kg: starts to tip at 18.0 N pushing +x at the tray (hand calculation m g d / H = 15.9 N; ASM1 needs at least 15 N)
+  ✔ Saved: /tmp/claude-1520596519/s/649640374871/scratchpad/repo/logs/tipping/2026-12-20_1609 (per payload: timeseries.csv, tipping.png, launch.log)
+
+Summary
+  Lesson 2 tipping runs in Gazebo (headless)        10     3      0     0     0        0
+
+3 problem(s), fix these first:
+  1. Lesson 2 tipping runs in Gazebo (headless): 0.001 kg, lift top: the 15 N push tilts it 3.202 deg (still 3.043 deg after release): +x 2.74 deg (tips at 14 N), -x 2.22 deg (tips at 12 N), +y 3.20 deg (tips at 17 N), -y 3.16 deg (tips at 18 N)
+        fix: see ASM1 DI5: lower the tray or add ballast
+  2. Lesson 2 tipping runs in Gazebo (headless): 0.001 kg: tips at only 14.0 N pushing -x (ASM1 needs 15 N; hand calculation 11.9 N)
+        fix: see ASM1 DI5: ballast or a lower tray
+  3. Lesson 2 tipping runs in Gazebo (headless): 1.0 kg, lift top: the 15 N push tilts it 2.974 deg (still 2.476 deg after release): +x 2.33 deg (tips at 15 N), -x 2.97 deg (tips at 14 N), +y 2.08 deg (tips at 18 N), -y 2.18 deg (tips at 19 N)
+        fix: see ASM1 DI5: lower the tray or add ballast
+
+Live tests in Gazebo (lessons 2 to 6): bash /tmp/claude-1520596519/s/649640374871/scratchpad/repo/test_ros2_packages.sh --sim 2
+"Yourself" items need your eyes or the real robot: tick them off in the lesson checklist.

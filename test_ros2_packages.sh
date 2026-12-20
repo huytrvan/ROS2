@@ -8,8 +8,12 @@
 #     bash test_ros2_packages.sh --sim 2       lesson 2 offline + starts it in Gazebo and tests it live (~4 min):
 #                                              stands still, /cmd_vel wiring, drives, RViz = Gazebo, simulated Xbox pad,
 #                                              lift, and measures speed / stop distance / lift time into CSV files
-#                                              (~/ros2_lesson2_measurements/<date>/, open them in PlotJuggler)
+#                                              (logs/lesson2_measurements/<date>/ in the repo, open them in PlotJuggler)
 #     bash test_ros2_packages.sh --sim 2 3 4   several live tests, one after another (lessons 2 to 6 only)
+#     bash test_ros2_packages.sh --tip         lesson 2 tipping runs, no windows (~10 min): payload 0.001, 1, 2.5 kg
+#                                              (TIP_PAYLOADS="1.0" for one), lift low/top, brake, strafe reversal,
+#                                              15 N push at the tray, push until it tips; vs the hand calculation
+#                                              (logs/tipping/<date>/: timeseries.csv, tipping.png per payload)
 #
 # Each line starts with one mark:
 #     ✔ passed     ✘ problem: fix it     ○ to do: a checklist change you have not made yet
@@ -27,20 +31,27 @@
 #     FIRMWARE_DIR=...   Harry's "DC Motor Control" folder, for the lesson 7 firmware checks
 
 set -uo pipefail
+# awk and printf read "6.438" as 6 under a decimal-comma locale (this PC: LC_NUMERIC=vi_VN),
+# which made the mass check report 8,00 kg instead of 9.90. Numbers in this script use a dot.
+export LC_NUMERIC=C
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="${REPO_DIR:-$HERE}"
 ROS2_HOME="${ROS2_HOME:-$HOME/ros2_env}"
-LOG="${TEST_LOG:-$HOME/ros2_test.log}"
+# Everything this script writes (its output, launch logs, measurements, plots) goes in the repo's
+# logs/ folder, which git ignores.
+LOGS="$REPO/logs"; mkdir -p "$LOGS"
+LOG="${TEST_LOG:-$LOGS/ros2_test.log}"
 TMP="$(mktemp -d)"
 SIM_PID=""; JOY_PID=""
 
 # ---------------------------------------------------------------- arguments
-ENV_ONLY=0; SIM_MODE=0; LESSONS=(); SIM=()
+ENV_ONLY=0; SIM_MODE=0; TIP_MODE=0; LESSONS=(); SIM=()
 for a in "$@"; do
   case $a in
     --env) ENV_ONLY=1 ;;
     --sim) SIM_MODE=1 ;;
+    --tip) TIP_MODE=1 ;;
     -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
     [1-9]|10|11) LESSONS+=("$a"); (( SIM_MODE )) && SIM+=("$a") ;;
     *) echo "Unknown option '$a'. Try: bash $0 --help"; exit 2 ;;
@@ -48,6 +59,7 @@ for a in "$@"; do
 done
 (( SIM_MODE && ${#SIM[@]} == 0 )) && { echo "--sim needs lesson numbers, e.g. --sim 2"; exit 2; }
 (( ENV_ONLY )) && LESSONS=()
+(( TIP_MODE && ${#LESSONS[@]} == 0 )) && LESSONS=(2)
 (( ! ENV_ONLY && ${#LESSONS[@]} == 0 )) && LESSONS=(1 2 3 4 5 6 7 8 9 10 11)
 
 # ---------------------------------------------------------------- output helpers
@@ -178,7 +190,7 @@ if (( HAVE_ROS )); then
       # RoboStack has no apriltag_ros for this environment (release set 0.19), so the installer builds it
       # from source in $ROS2_HOME/apriltag_ws. Missing here = that build did not run or failed.
       bad "AprilTag detector (apriltag_ros) missing: lessons $lessons cannot run" \
-          "rerun the installer, it builds apriltag_ros from source (2 to 5 min); if that fails, see the end of ~/ros2_setup_extras.log"
+          "rerun the installer, it builds apriltag_ros from source (2 to 5 min); if that fails, see the end of logs/ros2_setup_extras.log"
     elif [[ $optional == optional ]]; then opt "$what not installed ($p): only for lesson $lessons"
     else bad "$what is missing ($p): lessons $lessons cannot run" "$FIX_INSTALL"; fi
     [[ $optional == optional ]] || total=$(( total + 1 ))
@@ -286,6 +298,16 @@ check_model() {   # check_model N WSDIR
   else
     ok "Robot model loads (check_urdf)"
     todo "Starter masses: $mass kg (lesson 2 has the Fusion masses, 9.89 kg)" "the mass cascade: tell Claude once lesson 2 is done"
+  fi
+  # Mecanum wheels in Gazebo: rmitbot_gazebo.xacro gives each wheel mu2 = 0 and fdir1 (grip in one
+  # direction only). That block only merges into a wheel collision with the default name, so a named
+  # <collision name="wheel"> drops it without a warning and the robot cannot strafe in Gazebo
+  # (20 Dec 2026: odometry said 0.79 m sideways, Gazebo 0.00 m). Lessons 1 to 6 run Gazebo.
+  if (( n <= 6 )) && command -v gz >/dev/null 2>&1; then
+    local nf; nf=$(gz sdf -p "$urdf" 2>/dev/null | grep -c '<fdir1')
+    if (( nf >= 4 )); then ok "Mecanum wheel friction reaches Gazebo (fdir1 on all 4 wheels)"
+    else bad "Mecanum wheel friction missing in Gazebo (fdir1 on $nf of 4 wheels): the robot cannot strafe" \
+             "rmitbot_platform.xacro: wheel collisions must be unnamed, <collision> not <collision name=\"wheel\"> (gz sdf -p merges rmitbot_gazebo.xacro only into the default name)"; fi
   fi
   # The other use_sim mode (real robot <-> Gazebo) must also give a valid model: one platform file
   # holds both lift joints, and losing one leaves the carriage unattached (2 root links).
@@ -395,7 +417,7 @@ lesson_checks() {   # lesson_checks N
     case $have in
       3) ok "L2-1 Xbox lift buttons added (script, CMakeLists, teleopjoy.launch.py)" ;;
       0) opt "L2-1 Xbox lift buttons (optional): not added" ;;
-      *) bad "L2-1 is half done ($have of 3 parts: script, CMakeLists install, teleopjoy.launch.py)" "see L2-1 in the checklist" ;;
+      *) bad "L2-1 is half done ($have of 3 parts: script, CMakeLists install, teleopjoy.launch.py)" "see claude_workspace/instructions/lesson2_steps_for_huy.md, step B" ;;
     esac
     local cl="$dir/src/rmitbot_controller/launch/controller.launch.py" xy="$dir/src/rmitbot_controller/config/xbox_teleop.yaml"
     if grep -qE "^[^#]*reference:=/?cmd_vel" "$cl" && grep -qE "^[^#]*odometry:=/?odom" "$cl"; then
@@ -462,7 +484,7 @@ lesson_checks() {   # lesson_checks N
         l=$(launch_list "$lp/rpi.launch.py")
         grep -qE '^\s*controller\s*,' <<<"$l" && grep -qE '^\s*rplidar\s*,' <<<"$l" &&
           ok "L10-1 rpi.launch.py starts the controller and the lidar" ||
-          bad "L10-1 rpi.launch.py does not start controller and rplidar" "see L10-1 in the checklist"
+          bad "L10-1 rpi.launch.py does not start controller and rplidar" "see L10-1 in claude_workspace/instructions/lessons_2-11_checklist.md"
       else
         todo "L10-1 pc.launch.py and rpi.launch.py do not exist yet" "copy rmitbot.launch.py to both, see L10-1"
       fi
@@ -482,7 +504,7 @@ lesson_checks() {   # lesson_checks N
       if grep -qE '^\s*[^/[:space:]].*getCount\(\)\s*/\s*4\.0' "$fw/src/MyEncoder.cpp"; then ok "L7-1 encoder uses / 4.0 (no counts lost)"
       else todo "L7-1 encoder still divides by 4 (whole numbers): counts are lost" "MyEncoder.cpp line 25: / 4.0"; fi
       if grep -qE '^\s*SerialWatchdog\s*\(' "$fw/src/main.cpp"; then ok "L7-2 watchdog is called in loop()"
-      else todo "L7-2 no watchdog: the wheels keep going if ROS or the cable dies" "see L7-2 in the checklist"; fi
+      else todo "L7-2 no watchdog: the wheels keep going if ROS or the cable dies" "see L7-2 in claude_workspace/instructions/lessons_2-11_checklist.md"; fi
     else
       skip "L7-1 / L7-2 firmware: Harry's 'DC Motor Control' folder not found (set FIRMWARE_DIR=...)"
     fi
@@ -684,6 +706,27 @@ def main():
             for r in n.lrows: w.writerow([round(r[0] - tz, 4)] + [round(v, 5) for v in r[1:]])
     for _ in range(4):
         n.lift_pub.publish(Float64(data=0.0)); rclpy.spin_once(n, timeout_sec=0.2)   # lower it again
+    try:   # the same plots as PlotJuggler would show, as PNG files for the report
+        import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+        tz = rows[0][0]; T = [r[0] - tz for r in rows]
+        fig, ax = plt.subplots(2, 1, figsize=(10, 6.5), sharex=True)
+        ax[0].plot(T, [r[1] for r in rows], '--', label='command vx'); ax[0].plot(T, [r[2] for r in rows], label='odom vx')
+        ax[0].axhline(V, color='grey', lw=.6); ax[0].set_ylabel('m/s'); ax[0].legend(); ax[0].grid(alpha=.3)
+        ax[0].set_title('0.5 m/s step and stop: steady %.3f m/s, 95%% in %.2f s, stop %.3f m' % (res['steady'], res['t95'], res['stop']))
+        for k, lab in zip(range(7, 11), ('FL', 'FR', 'RL', 'RR')): ax[1].plot(T, [r[k] for r in rows], label=lab)
+        ax[1].set_ylabel('wheel rad/s'); ax[1].set_xlabel('sim time (s)'); ax[1].legend(); ax[1].grid(alpha=.3)
+        fig.tight_layout(); fig.savefig(os.path.join(out, 'drive.png'), dpi=110); plt.close(fig)
+        if n.lrows:
+            tz = n.lrows[0][0]; T = [r[0] - tz for r in n.lrows]
+            fig, ax = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
+            ax[0].plot(T, [r[1] for r in n.lrows], '--', label='goal (/lift_goal)'); ax[0].plot(T, [r[2] for r in n.lrows], label='measured')
+            ax[0].set_ylabel('lift m'); ax[0].legend(); ax[0].grid(alpha=.3)
+            ax[0].set_title('Lift 0 to 0.5 m: %.1f s, cruise %.4f m/s' % (res['lift_t'], res['lift_v']))
+            ax[1].plot(T, [r[3] for r in n.lrows]); ax[1].axhline(0.0225, color='grey', lw=.6)
+            ax[1].set_ylabel('lift m/s'); ax[1].set_xlabel('sim time (s)'); ax[1].grid(alpha=.3)
+            fig.tight_layout(); fig.savefig(os.path.join(out, 'lift.png'), dpi=110); plt.close(fig)
+    except Exception as e:
+        print('NOPLOT=%s' % e)
     for k, v in res.items(): print(f'{k}={v:.3f}')
 
 main()
@@ -691,7 +734,7 @@ PYEOF
 }
 
 measure_l2() {   # measure_l2 -> speed / stop / lift numbers, CSV for PlotJuggler
-  local mdir="$HOME/ros2_lesson2_measurements/$(date +%Y-%m-%d_%H%M)" res
+  local mdir="$LOGS/lesson2_measurements/$(date +%Y-%m-%d_%H%M)" res
   mkdir -p "$mdir"; write_measure_py
   info "Measuring: 0.5 m/s for 5 s, stop, then the lift 0 to 0.5 m (about 40 s; the robot drives ~2.5 m)"
   res=$(timeout 300 python3 "$TMP/measure.py" "$mdir" 2>"$TMP/measure.err")
@@ -715,8 +758,43 @@ measure_l2() {   # measure_l2 -> speed / stop / lift numbers, CSV for PlotJuggle
   elif awk -v t="$lt" 'BEGIN {exit !(t > 20 && t < 26)}'; then ok "Lift 0 to 0.5 m in $lt s (ASM1 22.5 mm/s: ~22.4 s), cruise $lv m/s"
   else bad "Lift 0 to 0.5 m took $lt s (expect ~22.4 s at 22.5 mm/s)" "lift_speed / lift_accel in the lift_ramp block"; fi
   { echo "# ros2 node list"; timeout 10 ros2 node list 2>/dev/null; echo; echo "# ros2 topic list -t"; timeout 10 ros2 topic list -t 2>/dev/null; } >"$mdir/graph.txt"
-  ok "Saved for the report: $mdir (drive.csv, lift.csv, graph.txt = nodes and topics)"
+  write_graph_py; timeout 60 python3 "$TMP/graph.py" "$mdir/graph.dot" >/dev/null 2>&1 &&
+    command -v dot >/dev/null 2>&1 && dot -Tpng "$mdir/graph.dot" -o "$mdir/graph.png" 2>/dev/null
+  ok "Saved for the report: $mdir (drive.csv/.png, lift.csv/.png, graph.png = nodes and topics like rqt_graph)"
   info "PlotJuggler: Data > Load CSV > drive.csv, use t_s as the time column"
+}
+
+# Node/topic graph like rqt_graph ("Nodes/Topics (all)"), as a Graphviz file: ellipse = node, box = topic,
+# arrow = publishes / subscribes. Leaves out ROS's own housekeeping (rosout, parameter events) and this test.
+write_graph_py() { cat >"$TMP/graph.py" <<'PYEOF'
+import sys, time, rclpy
+from rclpy.node import Node
+SKIP_T = ('/rosout', '/parameter_events')
+rclpy.init(); n = Node('_graph_probe'); t = time.time()
+while time.time() - t < 3: rclpy.spin_once(n, timeout_sec=0.1)
+edges, nodes, topics = [], set(), {}
+for name, ns in n.get_node_names_and_namespaces():
+    full = (ns.rstrip('/') + '/' + name)
+    if name.startswith('_') or 'ros2cli' in name or name in ('lesson2_measure', 'tip_test', 'launch_ros'): continue
+    try:
+        pubs = n.get_publisher_names_and_types_by_node(name, ns); subs = n.get_subscriber_names_and_types_by_node(name, ns)
+    except Exception: continue
+    nodes.add(full)
+    for tp, ty in pubs:
+        if tp in SKIP_T or tp.endswith('/transition_event'): continue
+        topics[tp] = ty[0]; edges.append((full, tp))
+    for tp, ty in subs:
+        if tp in SKIP_T or tp.endswith('/transition_event'): continue
+        topics[tp] = ty[0]; edges.append((tp, full))
+used = {a for a, b in edges} | {b for a, b in edges}
+with open(sys.argv[1], 'w') as f:
+    f.write('digraph ros { rankdir=LR; node [fontname="Helvetica", fontsize=11];\n')
+    for x in sorted(nodes & used): f.write('  "%s" [shape=ellipse, style=filled, fillcolor="#dbe9f6"];\n' % x)
+    for x in sorted(topics):
+        if x in used: f.write('  "%s" [shape=box, label="%s\\n(%s)"];\n' % (x, x, topics[x].split('/')[-1]))
+    for a, b in edges: f.write('  "%s" -> "%s";\n' % (a, b))
+    f.write('}\n')
+PYEOF
 }
 
 joy_test() {   # joy_test WSDIR: teleopjoy.launch.py with a simulated pad on /joy
@@ -748,6 +826,30 @@ joy_test() {   # joy_test WSDIR: teleopjoy.launch.py with a simulated pad on /jo
   sleep 1.5; b=$(read_odom); d=$(dist "$a" "$b")
   awk -v d="$d" 'BEGIN {exit !(d > 0.25)}' && ok "Simulated pad, LB + stick forward: drove $d m (joy -> teleop_twist_joy -> twist_stamper -> /cmd_vel)" ||
     bad "Simulated pad with LB held did not drive (moved $d m)" "teleopjoy.launch.py remaps: cmd_vel_joystick_unstamped -> twist_stamper -> cmd_vel"
+  # L2-1 lift buttons (hold LB + Y raise, LB + A lower, release = stop), if the lift node is in the launch file
+  if grep -qE '^[^#]*rmitbot_teleop_joy_lift' "$dir/src/rmitbot_controller/launch/teleopjoy.launch.py" 2>/dev/null; then
+    local zero='[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]' p0 p1 p2 up down
+    local yonly='[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]' lby='[0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]'
+    local lba='[1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]'
+    pad() { timeout 15 ros2 topic pub -r 20 -t "$2" /joy sensor_msgs/msg/Joy "{axes: $zero, buttons: $1}" >/dev/null 2>&1; }
+    sleep 2   # let the base stop after the drive above (the lift refuses to move while it rolls)
+    p0=$(lift_pos); pad "$yonly" 40; sleep 1; p1=$(lift_pos)
+    awk -v a="$p0" -v b="$p1" 'BEGIN {d=b-a; if (d<0) d=-d; exit !(d < 0.005)}' &&
+      ok "Simulated pad, Y without LB: the lift stays put" ||
+      bad "Simulated pad moved the lift with Y alone ($p0 -> $p1 m)" "xbox_teleop.yaml rmitbot_teleop_joy_lift: enable_button 6"
+    pad "$lby" 80; p1=$(lift_pos); pad "$none" 20; sleep 3; p2=$(lift_pos)
+    up=$(awk -v a="$p0" -v b="$p1" 'BEGIN {printf "%.3f", b-a}')
+    awk -v u="$up" 'BEGIN {exit !(u > 0.04)}' && ok "Simulated pad, hold LB + Y for 4 s: lift rose $up m (~0.08 at 22.5 mm/s)" ||
+      bad "Simulated pad, LB + Y held 4 s: lift moved only $up m" "rmitbot_teleop_joy_lift running? raise_button 4, lift_ramp running?"
+    awk -v a="$p1" -v b="$p2" 'BEGIN {d=b-a; if (d<0) d=-d; exit !(d < 0.006)}' &&
+      ok "Simulated pad, release: the lift stops ($(awk -v a="$p1" -v b="$p2" 'BEGIN {printf "%.4f", b-a}') m after release)" ||
+      bad "Lift kept moving after the buttons were released ($p1 -> $p2 m)" "stop() in rmitbot_teleop_joy_lift.py"
+    pad "$lba" 80; pad "$none" 20; sleep 3; p0=$(lift_pos)
+    down=$(awk -v a="$p2" -v b="$p0" 'BEGIN {printf "%.3f", a-b}')
+    awk -v u="$down" 'BEGIN {exit !(u > 0.04)}' && ok "Simulated pad, hold LB + A for 4 s: lift lowered $down m" ||
+      bad "Simulated pad, LB + A held 4 s: lift lowered only $down m" "lower_button 0 in xbox_teleop.yaml"
+    timeout 5 ros2 topic pub --once /lift_goal std_msgs/msg/Float64 "{data: 0.0}" >/dev/null 2>&1
+  fi
   stop_joy
 }
 
@@ -830,7 +932,7 @@ sim_test() {   # sim_test N
   else
     drive "{linear: {x: 0.3}}";  b=$(read_odom)
     awk -v a="$a" -v b="$b" 'BEGIN {split(a,p," "); split(b,q," "); d=q[1]-p[1]; printf "%.2f\n", d; exit !(d > 0.25)}' >"$TMP/d" &&
-      ok "Drives forward: $(cat "$TMP/d") m in 2 s at 0.3 m/s (expect ~0.5)" ||
+      ok "Drives forward: $(cat "$TMP/d") m from 2 s of 0.3 m/s (expect ~0.8: the controller keeps the last command for reference_timeout 1 s)" ||
       bad "Did not drive forward (odom x changed $(cat "$TMP/d") m)" "controller log, wheel joints, max_deceleration negative"
     a=$b; drive "{linear: {y: 0.3}}"; b=$(read_odom)
     awk -v a="$a" -v b="$b" 'BEGIN {split(a,p," "); split(b,q," "); d=q[2]-p[2]; printf "%.2f\n", d; exit !(d > 0.25)}' >"$TMP/d" &&
@@ -838,7 +940,7 @@ sim_test() {   # sim_test N
       bad "Did not strafe (odom y changed $(cat "$TMP/d") m)" "wheel order / roller directions in the URDF"
     a=$b; drive "{angular: {z: 0.5}}"; b=$(read_odom)
     awk -v a="$a" -v b="$b" 'BEGIN {split(a,p," "); split(b,q," "); d=q[3]-p[3]; printf "%.2f\n", d; exit !(d > 0.4)}' >"$TMP/d" &&
-      ok "Turns left: $(cat "$TMP/d") rad (expect ~0.75)" ||
+      ok "Turns left: $(cat "$TMP/d") rad (expect ~1.35: 2 s of 0.5 rad/s plus the 1 s reference_timeout)" ||
       bad "Did not turn (yaw changed $(cat "$TMP/d") rad)" "check k (sum_of_robot_center_projection_on_X_Y_axis)"
     # RViz draws the robot from /odom (wheel odometry); Gazebo shows where it really is. They must agree.
     ge=$(gz_pose "$world")
@@ -850,7 +952,7 @@ sim_test() {   # sim_test N
           e = sqrt(ex*ex + ey*ey); y = (b[3]-a[3]) - (d[6]-c[6]); if (y<0) y=-y
           printf "%.3f m, %.3f rad", e, y; exit !(e < 0.15 && y < 0.15) }' >"$TMP/d" &&
         ok "RViz and Gazebo agree after driving (odometry vs true pose: $(cat "$TMP/d"))" ||
-        bad "Odometry and Gazebo disagree after driving ($(cat "$TMP/d"))" "wheels_radius, k, wheel order; slip shows as a growing difference"
+        bad "Odometry and Gazebo disagree after driving ($(cat "$TMP/d"))" "if strafing moved odom but not Gazebo: the wheel friction (mu2, fdir1) is not in the model; check gz sdf -p for fdir1 (a named <collision> in the platform blocks rmitbot_gazebo.xacro). Else wheels_radius, k, wheel order"
     fi
   fi
   (( n == 2 )) && joy_test "$dir"
@@ -930,6 +1032,301 @@ sim_test() {   # sim_test N
 
 for n in "${SIM[@]}"; do sim_test "$n"; done
 
+# ================================================================ tipping runs (--tip), headless
+# The dynamic tipping checks of the lesson 2 plan, for each payload (empty 0.001, rated 1, proof 2.5 kg):
+#   lift low and lift top: 0.5 m/s step and brake, forward and backward, and a strafe reversal +0.5 -> -0.5 m/s,
+#   all through the controller's 0.5 m/s^2 limiters, as the robot will really drive;
+#   lift top, parked: the ASM1 15 N push at the tray in 4 directions (see ASM1 Proposal, DI5), then the push
+#   is raised step by step in the weakest direction until the robot starts to tip.
+# Each result is compared with the hand calculation a = g d / h and F = m g d / H (CoM from the URDF).
+# Gazebo runs without windows (server only), in its own ROS domain and partition.
+write_tip_py() { cat >"$TMP/tip.py" <<'PYEOF'
+import sys, time, math, csv, os, threading
+import xml.etree.ElementTree as ET
+import rclpy
+from rclpy.node import Node
+from rclpy.parameter import Parameter
+from geometry_msgs.msg import TwistStamped
+from nav_msgs.msg import Odometry
+from sensor_msgs.msg import JointState
+from std_msgs.msg import Float64
+from gz.transport13 import Node as GzNode
+from gz.msgs10.pose_v_pb2 import Pose_V
+from gz.msgs10.entity_wrench_pb2 import EntityWrench
+from gz.msgs10.entity_pb2 import Entity
+
+G, V, PUSH, TOP = 9.81, 0.5, 15.0, 0.5
+CARRIAGE = 'lift_carriage_1'
+TRAY = (0.102, -0.0121, 0.01)     # push point: middle of the tray floor top, in the carriage frame
+TILT_LIMIT = 2.0                  # deg: a wheel has clearly left the floor
+
+def xyz(e):
+    return [float(v) for v in (e.get('xyz') if e is not None and e.get('xyz') else '0 0 0').split()]
+
+class Model:   # centre of mass and tipping edges from the URDF (all joints have rpy 0 in this robot)
+    def __init__(self, urdf):
+        r = ET.parse(urdf).getroot()
+        self.parent, self.origin, self.links = {}, {}, []
+        for j in r.findall('joint'):
+            c = j.find('child').get('link'); self.parent[c] = j.find('parent').get('link')
+            self.origin[c] = xyz(j.find('origin'))
+            if j.get('name') == 'lift_carriage_joint': self.lift_child = c
+        for l in r.findall('link'):
+            i = l.find('inertial')
+            if i is not None:
+                self.links.append((l.get('name'), float(i.find('mass').get('value')), xyz(i.find('origin'))))
+        self.mass = sum(m for _, m, _ in self.links)
+        w = [self.frame(n, 0) for n in ('front_left_wheel', 'front_right_wheel', 'rear_left_wheel', 'rear_right_wheel')]
+        self.front, self.back = max(p[0] for p in w), min(p[0] for p in w)
+        self.left, self.right = max(p[1] for p in w), min(p[1] for p in w)
+    def frame(self, link, q):
+        p = [0.0, 0.0, 0.0]
+        while link in self.parent:
+            o = list(self.origin[link])
+            if link == self.lift_child: o[2] += q
+            p = [a + b for a, b in zip(p, o)]; link = self.parent[link]
+        return p
+    def com(self, q):
+        s = [0.0, 0.0, 0.0]
+        for n, m, off in self.links:
+            f = self.frame(n, q); s = [a + m * (b + c) for a, b, c in zip(s, f, off)]
+        return [a / self.mass for a in s]
+    def limits(self, q):   # d to each edge, a_max = g d / h, push height H and F_tip = m g d / H
+        c = self.com(q); h = c[2]; H = self.frame(CARRIAGE, q)[2] + TRAY[2]
+        d = {'+x': self.front - c[0], '-x': c[0] - self.back, '+y': self.left - c[1], '-y': c[1] - self.right}
+        return c, H, {k: G * v / h for k, v in d.items()}, {k: self.mass * G * v / H for k, v in d.items()}
+
+def euler(o):
+    r = math.atan2(2 * (o.w * o.x + o.y * o.z), 1 - 2 * (o.x * o.x + o.y * o.y))
+    p = math.asin(max(-1.0, min(1.0, 2 * (o.w * o.y - o.z * o.x))))
+    y = math.atan2(2 * (o.w * o.z + o.x * o.y), 1 - 2 * (o.y * o.y + o.z * o.z))
+    return r, p, y
+
+class Tip(Node):
+    def __init__(self, world):
+        super().__init__('tip_test', parameter_overrides=[Parameter('use_sim_time', Parameter.Type.BOOL, True)])
+        self.cmd_pub = self.create_publisher(TwistStamped, '/cmd_vel', 10)
+        self.lift_pub = self.create_publisher(Float64, '/lift_goal', 10)
+        self.create_subscription(JointState, '/joint_states', self.on_js, 20)
+        self.create_subscription(Odometry, '/odom', self.on_odom, 20)
+        self.lift = None; self.vx = self.vy = 0.0; self.pose = None; self.lock = threading.Lock()
+        self.gz = GzNode()
+        self.gz.subscribe(Pose_V, '/world/%s/pose/info' % world, self.on_pose)
+        self.wpub = self.gz.advertise('/world/%s/wrench/persistent' % world, EntityWrench)
+        self.cpub = self.gz.advertise('/world/%s/wrench/clear' % world, Entity)
+        self.rows = []; self.phase = ''; self.cmd = (0.0, 0.0); self.force = (0.0, 0.0)
+    def on_js(self, m):
+        if 'lift_carriage_joint' in m.name: self.lift = m.position[m.name.index('lift_carriage_joint')]
+    def on_odom(self, m): self.vx, self.vy = m.twist.twist.linear.x, m.twist.twist.linear.y
+    def on_pose(self, msg):
+        for p in msg.pose:
+            if p.name == 'rmitbot':
+                r, pt, y = euler(p.orientation)
+                with self.lock: self.pose = (p.position.x, p.position.y, p.position.z, r, pt, y)
+                return
+    def now(self): return self.get_clock().now().nanoseconds * 1e-9
+    def get_pose(self):
+        with self.lock: return self.pose
+    def send_cmd(self):
+        m = TwistStamped(); m.header.stamp = self.get_clock().now().to_msg(); m.header.frame_id = 'base_footprint'
+        m.twist.linear.x, m.twist.linear.y = self.cmd; self.cmd_pub.publish(m)
+    def entity(self):
+        e = Entity(); e.name = 'rmitbot::' + CARRIAGE; e.type = Entity.LINK; return e
+    def clear(self):
+        self.cpub.publish(self.entity()); self.force = (0.0, 0.0)
+    def add(self, fx, fy):
+        # Adds a push (robot frame, N) at the tray; pushes add up until clear(). Never clear and add at the same
+        # moment: if both reach Gazebo in one step it can apply the clear last and drop the push (20 Dec 2026).
+        # The plugin applies the force at the carriage origin, so the torque r x F moves it to the tray.
+        self.force = (self.force[0] + fx, self.force[1] + fy)
+        yaw = self.get_pose()[5]; c, s = math.cos(yaw), math.sin(yaw)
+        F = (c * fx - s * fy, s * fx + c * fy, 0.0)
+        r = (c * TRAY[0] - s * TRAY[1], s * TRAY[0] + c * TRAY[1], TRAY[2])
+        T = (r[1] * F[2] - r[2] * F[1], r[2] * F[0] - r[0] * F[2], r[0] * F[1] - r[1] * F[0])
+        w = EntityWrench(); w.entity.CopyFrom(self.entity())
+        w.wrench.force.x, w.wrench.force.y, w.wrench.force.z = F
+        w.wrench.torque.x, w.wrench.torque.y, w.wrench.torque.z = T
+        self.wpub.publish(w)
+    def record(self):
+        p = self.get_pose()
+        if p is None or self.lift is None: return
+        self.rows.append([self.now(), self.phase, self.lift, self.cmd[0], self.cmd[1], self.force[0], self.force[1],
+                          self.vx, self.vy, p[0], p[1], p[2], math.degrees(p[3]), math.degrees(p[4])])
+    def run(self, seconds, every=0.02):
+        t0, w0, last = self.now(), time.time(), -1.0
+        while self.now() - t0 < seconds and time.time() - w0 < seconds * 6 + 20:
+            if self.now() - last >= every: self.send_cmd(); self.record(); last = self.now()
+            rclpy.spin_once(self, timeout_sec=0.005)
+
+def main():
+    out, urdf, payload, world = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4]
+    model = Model(urdf); rclpy.init(); n = Tip(world)
+    t = time.time()
+    while (n.lift is None or n.get_pose() is None or n.now() <= 0) and time.time() - t < 30:
+        rclpy.spin_once(n, timeout_sec=0.05)
+    if n.lift is None or n.get_pose() is None:
+        print('ERROR=no /joint_states, /clock or Gazebo pose'); return
+    print('mass=%.3f' % model.mass)
+    res = []
+    def window(t0, t1):
+        return [r for r in n.rows if t0 <= r[0] <= t1]
+    def tilt(rows, base):
+        return max((math.hypot(r[12] - base[0], r[13] - base[1]) for r in rows), default=float('nan'))
+    def baseline(rows):
+        k = max(len(rows), 1)
+        return (sum(r[12] for r in rows) / k, sum(r[13] for r in rows) / k, sum(r[11] for r in rows) / k)
+    for q in (0.0, TOP):
+        n.phase = 'lift'; n.cmd = (0.0, 0.0); t0 = n.now()
+        while abs(n.lift - q) > 0.003 and n.now() - t0 < 45:
+            n.lift_pub.publish(Float64(data=q)); n.run(0.5)
+        c, H, amax, ftip = model.limits(q)
+        print('com_%s=%.3f %.3f %.3f' % ('low' if q == 0 else 'top', *c))
+        n.phase = 'settle'; t0 = n.now(); n.run(1.5); base = baseline(window(t0 + 0.5, n.now()))
+        for name, steps, edge in (('brake_fwd', [((V, 0), 3.0), ((0, 0), 3.0)], ('+x', '-x')),
+                                  ('brake_back', [((-V, 0), 3.0), ((0, 0), 3.0)], ('-x', '+x')),
+                                  ('strafe_rev', [((0, V), 2.5), ((0, -V), 3.0), ((0, 0), 3.0)], ('+y', '-y'))):
+            n.phase = name; t0 = n.now()
+            for cmd, dur in steps: n.cmd = cmd; n.run(dur)
+            rows = window(t0, n.now())
+            zr = max((r[11] - base[2] for r in rows), default=float('nan')) * 1000
+            res.append((q, name, tilt(rows, base), zr, min(amax[e] for e in edge)))
+            print('R|%s|%.2f|%.3f|%.1f|%.2f' % (name, q, res[-1][2], zr, res[-1][4]))
+    # parked at the top: 15 N push at the tray, 4 directions
+    q = TOP; c, H, amax, ftip = model.limits(q); n.cmd = (0.0, 0.0)
+    print('push_height=%.3f' % H)
+    fallen = False
+    for d, (fx, fy) in (('+x', (PUSH, 0)), ('-x', (-PUSH, 0)), ('+y', (0, PUSH)), ('-y', (0, -PUSH))):
+        n.phase = 'settle'; t0 = n.now(); n.run(1.0); base = baseline(window(t0 + 0.3, n.now()))
+        p0 = n.get_pose(); n.phase = 'push' + d; t0 = n.now(); n.add(fx, fy)
+        while n.now() - t0 < 3.0:                 # let go at once if it starts to tip, like a person would
+            t2 = n.now(); n.run(0.1)
+            if tilt(window(t2, n.now()), base) > TILT_LIMIT: break
+        n.clear(); n.phase = 'release'; t1 = n.now(); n.run(2.0)
+        p1 = n.get_pose(); after = window(n.now() - 0.5, n.now())
+        slide = math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * 1000
+        print('P|%s|%.3f|%.3f|%.1f|%.1f' % (d, tilt(window(t0, t1), base), tilt(after, base), slide, ftip[d]))
+        if tilt(after, base) > 10.0: fallen = True; break
+    if fallen:
+        print('T|%s|fell|%.1f' % (d, ftip[d]))
+    # push raised step by step in the weakest direction until the robot starts to tip
+    if fallen: d = None
+    if d is not None: d = min(ftip, key=ftip.get); ux, uy = {'+x': (1, 0), '-x': (-1, 0), '+y': (0, 1), '-y': (0, -1)}[d]
+    if d is not None:
+        n.phase = 'settle'; t0 = n.now(); n.run(1.0); base = baseline(window(t0 + 0.3, n.now()))
+        f, found, fmax = 5.0, float('nan'), 3.0 * ftip[d]
+        n.phase = 'ramp'; n.add(ux * f, uy * f)
+        while f <= fmax:
+            t0 = n.now(); n.run(0.5)
+            if tilt(window(t0, n.now()), base) > TILT_LIMIT: found = f; break
+            n.add(ux * 1.0, uy * 1.0); f += 1.0       # +1 N every 0.5 s
+        n.clear(); n.phase = 'release'; n.run(3.0)
+        print('T|%s|%.1f|%.1f' % (d, found, ftip[d]))
+    n.lift_pub.publish(Float64(data=0.0))
+    with open(os.path.join(out, 'timeseries.csv'), 'w', newline='') as fh:
+        w = csv.writer(fh); tz = n.rows[0][0]
+        w.writerow(['t_s', 'phase', 'lift_m', 'cmd_vx', 'cmd_vy', 'push_fx_N', 'push_fy_N', 'odom_vx', 'odom_vy',
+                    'x_m', 'y_m', 'z_m', 'roll_deg', 'pitch_deg'])
+        for r in n.rows: w.writerow([round(r[0] - tz, 4), r[1]] + [round(v, 5) for v in r[2:]])
+    try:
+        import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+        tz = n.rows[0][0]; T = [r[0] - tz for r in n.rows]
+        fig, ax = plt.subplots(3, 1, figsize=(11, 7.5), sharex=True)
+        ax[0].plot(T, [r[12] for r in n.rows], label='roll'); ax[0].plot(T, [r[13] for r in n.rows], label='pitch')
+        ax[0].set_ylabel('tilt (deg)'); ax[0].legend(loc='upper right'); ax[0].grid(alpha=.3)
+        ax[0].set_title('Tipping runs, payload %.3g kg (Gazebo true pose)' % payload)
+        ax[1].plot(T, [r[3] for r in n.rows], label='cmd vx'); ax[1].plot(T, [r[4] for r in n.rows], label='cmd vy')
+        ax[1].plot(T, [r[2] for r in n.rows], label='lift (m)'); ax[1].set_ylabel('m/s, m'); ax[1].legend(loc='upper right'); ax[1].grid(alpha=.3)
+        ax[2].plot(T, [math.hypot(r[5], r[6]) for r in n.rows], label='push at tray'); ax[2].set_ylabel('N')
+        ax[2].set_xlabel('sim time (s)'); ax[2].legend(loc='upper right'); ax[2].grid(alpha=.3)
+        fig.tight_layout(); fig.savefig(os.path.join(out, 'tipping.png'), dpi=110)
+    except Exception as e:
+        print('NOPLOT=%s' % e)
+
+main()
+PYEOF
+}
+
+tip_one() {   # tip_one PAYLOAD_KG WORLD_SDF OUTDIR
+  local p=$1 world=$2 out=$3 dir="$REPO/lesson2_ws" tlog="$TMP/tip_$1.log" urdf="$TMP/tip_$1.urdf"
+  local res t=0 ctl
+  mkdir -p "$out"
+  [[ -n ${ROS_DOMAIN_ID+x} ]] && OLD_DOMAIN=$ROS_DOMAIN_ID
+  export ROS_DOMAIN_ID=$(( 80 + RANDOM % 20 )) GZ_PARTITION="rostip_$$_${p//./_}"
+  ( set +u; cd "$dir" && source install/setup.bash >/dev/null 2>&1
+    export GZ_SIM_RESOURCE_PATH="$dir/install/rmitbot_description/share"
+    exec setsid bash -c 'gz sim -s -r -v 2 "$0" &
+      ros2 run ros_gz_bridge parameter_bridge "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock" &
+      ros2 launch rmitbot_controller controller.launch.py payload_mass:="$1" &
+      sleep 6; ros2 run ros_gz_sim create -topic robot_description -name rmitbot; wait' "$world" "$p" ) >"$tlog" 2>&1 &
+  SIM_PID=$!
+  while (( t < 90 )); do
+    ctl=$(timeout 8 ros2 control list_controllers 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
+    [[ $(grep -cE '\bactive\b' <<<"$ctl") -ge 3 ]] && break
+    sleep 3; t=$(( t + 10 ))
+  done
+  if [[ $(grep -cE '\bactive\b' <<<"$ctl") -lt 3 ]]; then
+    bad "Payload $p kg: controllers not active after 90 s" "see $LOGS/tipping_$p.log"; cp "$tlog" "$LOGS/tipping_$p.log"; stop_sim; return
+  fi
+  sleep 3
+  ( set +u; cd "$dir" && source install/setup.bash >/dev/null 2>&1
+    xacro src/rmitbot_description/urdf/rmitbot.urdf.xacro payload_mass:="$p" >"$urdf" )
+  res=$(timeout 600 python3 "$TMP/tip.py" "$out" "$urdf" "$p" "$(basename "$world" .sdf)" 2>"$TMP/tip.err")
+  cp "$tlog" "$out/launch.log"
+  stop_sim
+  if grep -q '^ERROR=' <<<"$res" || ! grep -q '^T|' <<<"$res"; then
+    bad "Payload $p kg: tipping run failed: $(sed -n 's/^ERROR=//p' <<<"$res")$(tail -n1 "$TMP/tip.err" | cut -c1-120)" "see $out/launch.log"
+    return
+  fi
+  local m clo ctop H
+  m=$(sed -n 's/^mass=//p' <<<"$res"); clo=$(sed -n 's/^com_low=//p' <<<"$res" | awk '{print $3}')
+  ctop=$(sed -n 's/^com_top=//p' <<<"$res" | awk '{print $3}'); H=$(sed -n 's/^push_height=//p' <<<"$res")
+  info "Payload $p kg: robot $m kg, centre of mass ${clo} m high (lift low) / ${ctop} m (lift top)"
+  local q line worst
+  for q in 0.00 0.50; do
+    line=$(awk -F'|' -v q="$q" '$1=="R" && $3==q {printf "%s%s %.2f deg (tips above %.1f m/s^2)", (n++?", ":""), $2, $4, $6}' <<<"$res" | sed 's/brake_fwd/brake fwd/; s/brake_back/brake back/; s/strafe_rev/strafe reversal/')
+    worst=$(awk -F'|' -v q="$q" '$1=="R" && $3==q && $4>m {m=$4} END {print m+0}' <<<"$res")
+    if awk -v w="$worst" 'BEGIN {exit !(w < 2.0)}'; then ok "$p kg, lift $q m, 0.5 m/s with the 0.5 m/s^2 limiter: max tilt: $line"
+    else bad "$p kg, lift $q m: tilts $worst deg while driving (a wheel lifts): $line" "lower acceleration limits, or less payload / lower tray"; fi
+  done
+  line=$(awk -F'|' '$1=="P" {printf "%s%s %.2f deg (tips at %.0f N)", (n++?", ":""), $2, $3, $6}' <<<"$res")
+  worst=$(awk -F'|' '$1=="P" && $3>m {m=$3} END {print m+0}' <<<"$res")
+  local back; back=$(awk -F'|' '$1=="P" && $4>m {m=$4} END {print m+0}' <<<"$res")
+  if awk -v w="$worst" -v b="$back" 'BEGIN {exit !(w < 2.0 && b < 0.5)}'; then
+    ok "$p kg, lift top, parked: 15 N push at the tray (${H} m) in 4 directions, upright after each: $line"
+  else bad "$p kg, lift top: the 15 N push tilts it $worst deg (still $back deg after release): $line" "see ASM1 DI5: lower the tray or add ballast"; fi
+  local d f th
+  IFS='|' read -r _ d f th <<<"$(grep '^T|' <<<"$res")"
+  if [[ $f == fell ]]; then
+    bad "$p kg: falls over when pushed $d with 15 N at the tray (hand calculation: tips at $th N; ASM1 DI5 needs 15 N in every direction)" "see ASM1 DI5: ballast low on the base, wheels further apart, or a lower tray"
+  elif [[ $f == nan ]]; then
+    todo "$p kg: no tipping found up to $(awk -v t="$th" 'BEGIN {printf "%.0f", 3*t}') N pushing $d (hand calculation $th N): the wheels may slide first" "look at tipping.png"
+  elif awk -v f="$f" 'BEGIN {exit !(f >= 15)}'; then
+    ok "$p kg: starts to tip at $f N pushing $d at the tray (hand calculation m g d / H = $th N; ASM1 needs at least 15 N)"
+  else bad "$p kg: tips at only $f N pushing $d (ASM1 needs 15 N; hand calculation $th N)" "see ASM1 DI5: ballast or a lower tray"; fi
+}
+
+tip_test() {   # tip_test: all payloads, headless
+  local dir="$REPO/lesson2_ws" out="$LOGS/tipping/$(date +%Y-%m-%d_%H%M)" world p sdf=""
+  section "TIP" "Lesson 2 tipping runs in Gazebo (headless)"
+  (( HAVE_ROS )) || { skip "ROS not found"; return; }
+  [[ ${BUILD_OK[lesson2_ws]:-0} == 1 ]] || { skip "lesson2_ws does not build, see Builds"; return; }
+  python3 -c 'import gz.transport13, gz.msgs10' 2>/dev/null || { skip "Gazebo Python bindings (gz.transport13) not found"; return; }
+  grep -q 'payload_mass' "$dir/src/rmitbot_controller/launch/controller.launch.py" ||
+    { bad "payload_mass is not a launch argument of controller.launch.py, so the payload cannot be set per run" "see claude_workspace/instructions/lesson2_steps_for_huy.md, step A"; return; }
+  for world in "${CONDA_PREFIX:-/nonexistent}/share/gz/gz-sim8/worlds/empty.sdf" /opt/ros/jazzy/opt/gz_sim_vendor/share/gz/gz-sim8/worlds/empty.sdf /usr/share/gz/gz-sim8/worlds/empty.sdf; do
+    [[ -f $world ]] && { sdf=$world; break; }
+  done
+  [[ -n $sdf ]] || { skip "empty.sdf not found"; return; }
+  # The lessons' empty world, plus Gazebo's ApplyLinkWrench system (pushes a link from outside).
+  sed 's|</world>|<plugin filename="gz-sim-apply-link-wrench-system" name="gz::sim::systems::ApplyLinkWrench"/></world>|' "$sdf" >"$TMP/empty.sdf"
+  write_tip_py; mkdir -p "$out"
+  info "Each payload: ~3 min with no windows (drive, brake and strafe at lift low and top, then push the parked tray)"
+  for p in ${TIP_PAYLOADS:-0.001 1.0 2.5}; do tip_one "$p" "$TMP/empty.sdf" "$out/payload_${p}kg"; done
+  ok "Saved: $out (per payload: timeseries.csv, tipping.png, launch.log)"
+}
+
+(( TIP_MODE )) && tip_test
+
 # ================================================================ summary
 printf '\n%sSummary%s\n' "$B" "$N"
 printf '  %-46s %5s %5s %6s %5s %5s %8s\n' "" "pass" "fail" "to do" "opt." "skip" "yourself"
@@ -950,6 +1347,6 @@ if (( ${#TODOS[@]} )); then
   for p in "${TODOS[@]}"; do printf '  ○ %s\n' "$p"; done
 fi
 (( ${#SIM[@]} )) || (( ENV_ONLY )) || printf '\nLive tests in Gazebo (lessons 2 to 6): bash %s --sim 2\n' "$0"
-printf '"Yourself" items need your eyes or the real robot: tick them off in the lesson checklist.\n'
+printf '"Yourself" items need your eyes or the real robot: tick them off in claude_workspace/instructions/lessons_2-11_checklist.md.\n'
 printf 'Full output: %s\n' "$LOG"
 (( tf == 0 ))

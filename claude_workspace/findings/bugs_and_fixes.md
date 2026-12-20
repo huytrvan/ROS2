@@ -1,0 +1,95 @@
+# Bugs found and how they were fixed (with evidence)
+
+One entry per problem: symptom, how it was found, root cause, fix, evidence (a file in this folder or a commit).
+Newest at the bottom. Short ids (G1, G9, ...) match the gotchas in `../../CLAUDE.md` section 5.
+
+---
+
+## 20 Dec 2026, school Mint PC (first real runs of the scripts)
+
+### F1. apriltag_ros does not build: OpenCV 5 moved `solvePnP` (setup, nosudo route)
+- **Symptom:** `setup_ros2_ubuntu.sh` failed building apriltag_ros from source: `calib3d` not found / `cv::solvePnP` undefined.
+- **Cause:** RoboStack ships OpenCV 5.0, where `calib3d` was split; `solvePnP` now lives in the `geometry` module. The
+  upstream package also builds with `-Werror`, so new deprecation warnings stop the build.
+- **Fix (in the setup script, commit `ac741c2`):** sed apriltag_ros to `COMPONENTS core geometry`, `opencv_geometry`,
+  `<opencv2/geometry.hpp>`, drop `-Werror`. Built into `~/ros2_env/apriltag_ws`; `ldd` clean.
+
+### F2. The setup run used an old copy of the script (the F1 fix "did not work")
+- **Symptom:** the 14:20 setup run failed the same way after F1 was fixed.
+- **Cause:** the script built apriltag *before* it pulled the repo, so it ran the stale local copy.
+- **Fix:** self-update block at the top of `setup_ros2_ubuntu.sh`: fetch (30 s timeout); if behind and the tree is
+  clean, `merge --ff-only` and re-`exec` itself; uncommitted edits or a failed merge stop with instructions; offline
+  only warns; `SKIP_SELF_UPDATE=1` skips. Tested in throw-away git repos (behind+clean, up to date, behind+dirty,
+  skip flag, offline): all behaved as intended (`../methods/testing_methods.md`, "Self-update test").
+
+### F3. Mass printed as "8,00 kg": locale (`LC_NUMERIC=vi_VN`)
+- **Cause:** with a Vietnamese numeric locale, awk/mawk read "6.438" as 6 (comma decimal separator).
+- **Fix:** `export LC_NUMERIC=C` at the top of `test_ros2_packages.sh` (after `set -uo pipefail`).
+
+### F4 (= G10). `--sim 2`: "controllers not active after 2 minutes"; ros_gz_bridge and gz_ros2_control do not load
+- **Symptom:** `libabsl_hash.so.2605.0.0` not found in the launch log.
+- **Cause:** an extra-package install (the apriltag attempt at 12:38) let the micromamba solver *upgrade* libabseil
+  20260526 -> 20260817. Naming the core list prevents removals, not upgrades.
+- **Fix:** reinstall the core list plus `libabseil=20260526.0` (41 packages changed, none removed; an `ldd` scan of the
+  whole env found no missing libraries); rebuilt apriltag; extras now install with `--freeze-installed`.
+
+### F5 (= G9). Robot cannot strafe in Gazebo; `/odom` and Gazebo disagree (0.73 m, 0.465 rad)
+- **Symptom:** in `--sim 2`, odometry vs Gazebo true pose differed after driving.
+- **How found:** `experiments/odom_vs_gazebo/odomcheck.sh` drives forward, strafe, turn, back in an isolated sim and
+  prints `/odom` and the Gazebo pose after each move.
+  - `result_2_named_wheel_collisions_BAD.txt`: strafe 0.3 m/s -> odom y 0.793, Gazebo y 0.000; turn -> odom 1.347 rad,
+    Gazebo 1.815 rad (35 % too fast).
+  - `result_3_unnamed_wheel_collisions_GOOD.txt`: same moves, odom = Gazebo within 1.5 cm and 0.005 rad.
+  - (`result_1_stale_sim_ignore.txt` is a first attempt that hit a leftover sim; ignore.)
+- **Cause:** `rmitbot_gazebo.xacro` sets the mecanum friction (`mu2 0`, `fdir1`) with `<gazebo reference="..._wheel"><collision>`.
+  That block merges only into a collision with the *default* name. Duy's platform names it `<collision name="wheel">`,
+  so `gz sdf -p` silently drops the friction (no `fdir1` in the SDF): the wheels grip in every direction.
+- **Fix:** Huy changed the four wheel collisions to unnamed `<collision>` in lesson 2 (verified by `--sim 2`: 0.012 m,
+  0.002 rad). The offline test now checks `gz sdf -p <urdf> | grep -c '<fdir1'` >= 4 for lessons 1-6.
+  **Still to cascade** to the other 11 workspaces (all have `<collision name="wheel">` x4).
+
+### F6. Leftover simulators after a test
+- **Cause:** `setsid` from an agent shell with job control forks, so `kill -- -PGID` misses the children.
+- **Fix:** kill by an environment marker: every test sim gets a unique `GZ_PARTITION`; kill each PID whose
+  `/proc/<pid>/environ` contains it (`../methods/testing_methods.md`). The test script uses process groups (works from a
+  normal terminal); the marker method is for agent shells.
+
+### F7. `tip_test: command not found`
+- **Cause:** bash runs top to bottom; the `(( TIP_MODE )) && tip_test` call came before the function definition.
+- **Fix:** moved the call below the definitions.
+
+### F8. Tipping test needed ~2x the hand-calculated force (28 N vs 13.6 N)
+The longest debug of the day. Steps, each with its script in `experiments/`:
+1. **Is the force applied fully, and where?** `wrench_calibration/cal.py` in a zero-gravity world with a free 2 kg box
+   (`world_tail.xml`): one persistent 2 N for 1 s moved it 0.5 m (= full force, F = m a). `calt.py` with a 0.1 N m
+   torque gave 28.6 deg in 1 s (= full torque). The plugin applies the force **at the link origin**, not at the CoM,
+   so the tipping script adds the torque r x F to move it to the tray point. Persistent wrenches **add up** until cleared.
+2. **Is it the push height?** `tipping_debug/tq.py`: pure torque on `rmitbot::base_footprint` (SDF lumps `base_link`
+   into `base_footprint`, so that is the link name), lift 0, ramp +0.5 N m every 0.4 s: tipped at **22.5 N m**, hand
+   calculation m g d = 10.895 x 9.81 x 0.124 = 13.3 N m. Still 1.7x, so not a height problem.
+   `gz_model_links_payload1kg.txt` (`gz model -m rmitbot -l`) confirmed Gazebo loaded the URDF masses and CoMs.
+3. **Is it the wheel controllers?** `tq2.py` with ros2_control removed (free wheels): 38 N m. Worse, not better.
+4. **Is it the method?** Same `tq2.py` on a plain 10 kg box (`box_world_tail.xml`, 0.24 x 0.3 x 0.1): 45 N m vs
+   theory 10 x 9.81 x 0.12 = 11.8 N m. **The method was wrong.**
+5. **Cause:** each step sent `clear` and a new `persistent` wrench at the same moment. When both reach Gazebo in one
+   step it can apply the clear last, so the push is dropped for that step (or for good). `tq3.py` (only add +0.5 N m
+   increments, never clear while pushing): box tips at **12.0 N m vs 11.8**.
+6. **Fix in `test_ros2_packages.sh` (tip.py):** `add()` only adds; `clear()` only on release; the ramp adds +1 N every
+   0.5 s. Also: a push is released as soon as the tilt passes 2 deg (as a person would), and a payload run stops if the
+   robot has fallen (tilt > 10 deg after release).
+- **Result after the fix:** Gazebo tips at 14 / 15 / 18 N vs hand 11.9 / 13.6 / 15.9 N (payload 0.001 / 1 / 2.5 kg):
+  10-20 % above the hand calculation. `../results/tipping_2026-12-20/`.
+
+### F9. Pushed robot slides in Gazebo while `/odom` says it stands still (open)
+- In the tipping runs, a 15 N sideways push at the tray moved the parked robot ~0.5 m (Gazebo true pose) while `/odom`
+  stayed at 0: the wheels held still and the robot slid on the rollers.
+- Likely cause: the Gazebo mecanum model (sphere wheels, friction only along `fdir1`, `mu2 = 0`) lets the robot slide in
+  the zero-friction directions; real locked mecanum wheels resist sideways pushes better. Not investigated further.
+- Effect: the push results are a bit optimistic in y (sliding absorbs some of the push). The x results (the weak
+  direction) are less affected. Mention it as a simulation limit in the report.
+
+### F10. A sudden 15 N push makes the robot rock ±3 deg (expected, not a bug)
+- `results/tipping_2026-12-20/payload_1.0kg/tipping.png`: after each step push the pitch rocks ±3 deg and settles in
+  ~10 s, even in directions where 15 N is below the static limit. A step load gives up to 2x the static response
+  (dynamic overshoot), and the contacts are slightly soft. The slow ramp is the quasi-static number to compare with the
+  real push test (U18).

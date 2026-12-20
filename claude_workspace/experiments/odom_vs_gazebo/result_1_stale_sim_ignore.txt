@@ -1,0 +1,8 @@
+mecanum_drive_controller mecanum_drive_controller/MecanumDriveController    active
+lift_controller          position_controllers/JointGroupPositionController  active
+joint_state_broadcaster  joint_state_broadcaster/JointStateBroadcaster      active
+start odom=-0.000 0.000 -0.000 gz=0.000 -0.000 -0.000
+after {linear: {x: 0.3}}: odom=0.793 -0.000 -0.000 gz=0.795 -0.000 0.000
+after {linear: {y: 0.3}}: odom=0.793 0.793 0.000 gz=0.840 -0.000 0.000
+after {angular: {z: 0.5}}: odom=0.793 0.793 1.347 gz=0.748 0.064 1.815
+after {linear: {x: -0.3}}: odom=0.618 0.019 1.347 gz=0.938 -0.707 1.824

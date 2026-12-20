@@ -1,0 +1,6 @@
+No controllers are currently loaded!
+start odom=0.618 0.019 1.347 gz=0.000 -0.000 -0.000
+after {linear: {x: 0.3}}: odom=42290.181 12907.916 5.962 gz=0.000 -0.000 -0.000
+after {linear: {y: 0.3}}: odom=47565.157 15056.927 -2.806 gz=0.000 -0.000 -0.000
+after {angular: {z: 0.5}}: odom=62281.837 7650.408 1.026 gz=0.000 -0.000 -0.000
+after {linear: {x: -0.3}}: odom=59958.707 7083.853 -0.085 gz=0.000 -0.000 -0.000
