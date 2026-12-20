@@ -9,7 +9,7 @@ The lecturer wants the exact steps to rebuild what we did; this folder holds the
 | `findings/` | `bugs_and_fixes.md`: each problem with symptom, cause, fix and the evidence file |
 | `experiments/` | Every throw-away script used to find a bug or a number (headless Gazebo): `odom_vs_gazebo/` (G9 wheel friction), `wrench_calibration/` and `tipping_debug/` (F8), `plots/` (CSV -> PNG) |
 | `drafts/` | Tested versions of the lesson files the instructions describe (compare with `diff`) |
-| `results/` | Outputs worth keeping: tipping runs and lesson 2 measurements of 20 Dec 2026 (CSV, PNG, test output) |
+| `results/` | Outputs worth keeping (20 Dec 2026): tipping runs, lesson 2 measurements, WP1 path tests (CSV, PNG, test output) |
 | `methods/` | `testing_methods.md` (how each test works), `parameter_sources.md` (every parameter and its source), `rebuild_from_scratch.md` (exact steps for the report) |
 | `log.md` | Dated work log, the cascade list, what is next |
 
@@ -17,7 +17,7 @@ Scripts in `experiments/` were run from the scratch folder of the session that w
 that folder; each needs a built `lesson2_ws`, `source install/setup.bash`, and its own `ROS_DOMAIN_ID` / `GZ_PARTITION`
 (see `../CLAUDE.md` section 6). Kill a test sim by its partition marker (`findings/bugs_and_fixes.md` F6).
 
-The main test and install scripts are at the repo root: `test_ros2_packages.sh` (offline, `--sim N`, `--tip`, `--env`)
+The main test and install scripts are at the repo root: `test_ros2_packages.sh` (offline, `--sim N`, `--tip`, `--path`, `--env`)
 and `setup_ros2_ubuntu.sh`. Their logs go to `../logs/` (git-ignored); copy a result here when it matters for the report.
 
 Open work is in `log.md`, "Next".

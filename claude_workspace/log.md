@@ -23,6 +23,12 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   reading too early, fixed in the test.
 - This folder created; `archive/` untracked. Commits `6bae08f`, `12394f2`, `5670714` and later.
 
+## 20 Dec 2026, later (Huy away, machine left running)
+- F11 resolved (test bug); all lesson 2 live checks pass with the draft Xbox lift node.
+- `methods/` written (testing methods, parameter sources, rebuild steps); this log.
+- New `--path` mode: the four MATLAB WP1 paths in Gazebo, plan vs `/odom` vs Gazebo: all within 7 mm
+  (`results/paths_2026-12-20/`).
+
 ## Cascade list (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
 1. Unnamed wheel `<collision>` x4 in `rmitbot_platform.xacro` (G9). All 11 other workspaces still have `name="wheel"`.
@@ -33,7 +39,6 @@ Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
 Then: offline test for all, `--sim 3` .. `--sim 6`.
 
 ## Next
-- Path tests (square, circle, MATLAB WP1 trajectories) as a `--path` test mode, comparing `/odom` with the Gazebo pose;
-  repeat in lesson 3 with `/odom_ekf`. MATLAB source: `ED3/Assessments/WP1 MATLAB v3 (Final)` (outside this repo).
+- Path tests in lesson 3: the same four paths with `/odom_ekf` (needs the EKF launch and the IMU bridge in `path_test`).
 - F9: why a pushed, parked robot slides in Gazebo.
 - Measure: payload_z, lift bottom height, wheel track.

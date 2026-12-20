@@ -53,6 +53,10 @@ Live test (~5 min): drive, odom vs Gazebo, simulated Xbox pad, lift, measurement
 bash test_ros2_packages.sh --tip
 ```
 Tipping runs (~10 min, needs the payload argument, lesson 2 step A) -> `logs/tipping/<date>/`.
+```bash
+bash test_ros2_packages.sh --path
+```
+The four MATLAB WP1 paths (~2 min) -> `logs/paths/<date>/` (paths.png, one CSV per path).
 Each line of the output is ✔ / ✘ (with a fix) / ○ to do / ◇ optional / – skipped / • check yourself; full log `logs/ros2_test.log`.
 
 ## 6. Figures for the report

@@ -63,13 +63,23 @@ ramp from 5 N, +1 N every 0.5 s, in the weakest direction until the tilt passes 
   Wrenches add up until `/world/<w>/wrench/clear`; never send clear and a new wrench together (F8).
 - Output per payload: `timeseries.csv` (time, phase, lift, command, push, odom, Gazebo x y z roll pitch), `tipping.png`.
 
-## 5. Offline checks (no Gazebo)
+## 5. Path tests (`--path`)
+The four paths of the MATLAB WP1 v3 model (`wp1Paths.m`, same speeds and 0.5 m/s^2 trapezoids): 1 m square at constant
+heading, 1 m circle at constant heading, 1 m circle facing the centre (strafes right at v while turning left at v / R),
+ward route (3 m at 0.5 m/s, then 0.6 m to the left at 0.2 m/s). The planned **body** velocity is computed analytically
+and streamed on `/cmd_vel` at 50 Hz (sim time), open loop, then 3 s of zero. The plan pose is the integral of that
+velocity from (0, 0, 0); `/odom` and the Gazebo pose are expressed in their own start frame, so all three start at the
+origin facing +x. Reported per path: end error Gazebo vs plan, odom vs plan, odom vs Gazebo (position and heading),
+and the largest distance of the Gazebo path from the planned path. Pass lines: odom vs Gazebo < 50 mm and < 3 deg
+(RViz shows the truth); Gazebo vs plan < 50 mm ("to do" otherwise, since open loop has no position correction).
+
+## 6. Offline checks (no Gazebo)
 Per lesson: `xacro` + `check_urdf` in both `use_sim` modes; total mass in range; one root link; lift joint type;
 `gz sdf -p` has >= 4 `<fdir1` (lessons 1-6, G9); controller yaml (negative deceleration, `enable_odom_tf` vs EKF);
 EKF topics vs launch remaps (L8-1); SLAM yaml; Nav2 speed cap; tag size; serial ports; firmware lines (L7-1, L7-2);
 lesson 2: remaps, Xbox LB required, turbo <= 0.5, L2-1 parts present.
 
-## 6. Self-update test of `setup_ros2_ubuntu.sh` (done once, by hand, 20 Dec 2026)
+## 7. Self-update test of `setup_ros2_ubuntu.sh` (done once, by hand, 20 Dec 2026)
 In a scratch folder: a bare repo `origin.git`, two clones `a` (the "PC") and `b` (pushes a newer script). Ran the
 self-update block from `a` in five cases: behind + clean (pulled and re-ran itself), up to date (ran on), behind +
 uncommitted edit (stopped with instructions), `SKIP_SELF_UPDATE=1` (ran the old copy), remote unreachable (warned, ran on).

@@ -14,6 +14,9 @@
 #                                              (TIP_PAYLOADS="1.0" for one), lift low/top, brake, strafe reversal,
 #                                              15 N push at the tray, push until it tips; vs the hand calculation
 #                                              (logs/tipping/<date>/: timeseries.csv, tipping.png per payload)
+#     bash test_ros2_packages.sh --path        lesson 2 path tests, no windows (~2 min): the four MATLAB WP1 paths (1 m square,
+#                                              1 m circle, circle facing the centre, ward route), plan vs /odom vs Gazebo
+#                                              (logs/paths/<date>/: paths.png, one CSV per path)
 #
 # Each line starts with one mark:
 #     ✔ passed     ✘ problem: fix it     ○ to do: a checklist change you have not made yet
@@ -46,20 +49,21 @@ TMP="$(mktemp -d)"
 SIM_PID=""; JOY_PID=""
 
 # ---------------------------------------------------------------- arguments
-ENV_ONLY=0; SIM_MODE=0; TIP_MODE=0; LESSONS=(); SIM=()
+ENV_ONLY=0; SIM_MODE=0; TIP_MODE=0; PATH_MODE=0; LESSONS=(); SIM=()
 for a in "$@"; do
   case $a in
     --env) ENV_ONLY=1 ;;
     --sim) SIM_MODE=1 ;;
     --tip) TIP_MODE=1 ;;
-    -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
+    --path) PATH_MODE=1 ;;
+    -h|--help) sed -n '2,34p' "$0"; exit 0 ;;
     [1-9]|10|11) LESSONS+=("$a"); (( SIM_MODE )) && SIM+=("$a") ;;
     *) echo "Unknown option '$a'. Try: bash $0 --help"; exit 2 ;;
   esac
 done
 (( SIM_MODE && ${#SIM[@]} == 0 )) && { echo "--sim needs lesson numbers, e.g. --sim 2"; exit 2; }
 (( ENV_ONLY )) && LESSONS=()
-(( TIP_MODE && ${#LESSONS[@]} == 0 )) && LESSONS=(2)
+(( (TIP_MODE || PATH_MODE) && ${#LESSONS[@]} == 0 )) && LESSONS=(2)
 (( ! ENV_ONLY && ${#LESSONS[@]} == 0 )) && LESSONS=(1 2 3 4 5 6 7 8 9 10 11)
 
 # ---------------------------------------------------------------- output helpers
@@ -1327,7 +1331,208 @@ tip_test() {   # tip_test: all payloads, headless
   ok "Saved: $out (per payload: timeseries.csv, tipping.png, launch.log)"
 }
 
+# ================================================================ path tests (--path), headless
+# The four WP1 paths of the MATLAB model (ED3 "WP1 MATLAB v3 (Final)", wp1Paths.m, see ASM1 Proposal D1.1):
+#   1 m square at constant heading (0.5 m/s), 1 m circle at constant heading (0.3 m/s), 1 m circle facing the centre
+#   (0.3 m/s, strafes right while turning left), ward route (3 m at 0.5 m/s, then 0.6 m sideways at 0.2 m/s).
+# Every leg is a rest-to-rest trapezoid at 0.5 m/s^2, as in MATLAB. The planned body velocity is sent open loop on
+# /cmd_vel (no position feedback: that is Nav2, lesson 5), then the plan, /odom (what RViz shows) and the Gazebo true
+# pose are compared in the robot's start frame. MATLAB's ideal model ends within 0.2 mm; here the controller limiters,
+# the 50 Hz command stream and the wheel contact add real-world-like error.
+write_path_py() { cat >"$TMP/path.py" <<'PYEOF'
+import sys, time, math, csv, os, threading
+import rclpy
+from rclpy.node import Node
+from rclpy.parameter import Parameter
+from geometry_msgs.msg import TwistStamped
+from nav_msgs.msg import Odometry
+from gz.transport13 import Node as GzNode
+from gz.msgs10.pose_v_pb2 import Pose_V
+
+A, V_CORR, V_BED, V_CIRC, R = 0.5, 0.5, 0.2, 0.3, 0.5     # wp1Params.m: aMax, vCorr, vBed, vCirc; circle radius
+
+def trap(L, v, a):
+    """Rest-to-rest move of length L (wp1Paths.m trapMove). Returns (T, speed(t))."""
+    v = min(v, math.sqrt(L * a)); ta = v / a; T = 2 * ta + (L - v * ta) / v
+    def sd(t):
+        if t < 0 or t > T: return 0.0
+        if t < ta: return a * t
+        if t < T - ta: return v
+        return a * (T - t)
+    def s(t):
+        t = min(max(t, 0.0), T)
+        if t < ta: return a * t * t / 2
+        if t < T - ta: return v * ta / 2 + v * (t - ta)
+        tr = T - t; return L - a * tr * tr / 2
+    return T, sd, s
+
+def legs(pts, speeds):
+    """Straight legs at constant heading: body velocity = world velocity."""
+    segs, t0 = [], 0.0
+    for (p, q), v in zip(zip(pts, pts[1:]), speeds):
+        dx, dy = q[0] - p[0], q[1] - p[1]; L = math.hypot(dx, dy); T, sd, _ = trap(L, v, A)
+        segs.append((t0, T, sd, dx / L, dy / L)); t0 += T
+    def body(t):
+        for s0, T, sd, ex, ey in segs:
+            if s0 <= t < s0 + T: u = sd(t - s0); return (u * ex, u * ey, 0.0)
+        return (0.0, 0.0, 0.0)
+    return t0, body
+
+def circle(facing):
+    T, sd, s = trap(2 * math.pi * R, V_CIRC, A)
+    def body(t):
+        u = sd(t); phi = s(t) / R
+        if facing: return (0.0, -u, u / R)                      # front at the centre: strafe right, turn left
+        return (u * math.cos(phi), u * math.sin(phi), 0.0)      # heading fixed: forward and sideways together
+    return T, body
+
+PATHS = [('square', '1 m square, constant heading, 0.5 m/s') + legs([(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)], [V_CORR] * 4),
+         ('circle', '1 m circle, constant heading, 0.3 m/s') + circle(False),
+         ('circle_facing', '1 m circle, facing the centre, 0.3 m/s') + circle(True),
+         ('ward', 'Ward route: 3 m at 0.5 m/s, then 0.6 m sideways at 0.2 m/s') + legs([(0, 0), (3, 0), (3, 0.6)], [V_CORR, V_BED])]
+
+def plan_pose(body, T, dt=0.001):
+    """Integrate the planned body velocity from (0, 0, 0): the plan in the robot's start frame."""
+    x = y = th = 0.0; out = [(0.0, 0.0, 0.0, 0.0)]; t = 0.0
+    while t < T + 1.0:
+        vx, vy, wz = body(t)
+        x += (vx * math.cos(th) - vy * math.sin(th)) * dt; y += (vx * math.sin(th) + vy * math.cos(th)) * dt; th += wz * dt
+        t += dt; out.append((t, x, y, th))
+    return out
+
+def rel(p, p0):   # pose p in the frame of p0
+    dx, dy = p[0] - p0[0], p[1] - p0[1]; c, s = math.cos(p0[2]), math.sin(p0[2])
+    return (c * dx + s * dy, -s * dx + c * dy, math.atan2(math.sin(p[2] - p0[2]), math.cos(p[2] - p0[2])))
+
+def yaw(o): return math.atan2(2 * (o.w * o.z + o.x * o.y), 1 - 2 * (o.y * o.y + o.z * o.z))
+
+class P(Node):
+    def __init__(self, world):
+        super().__init__('path_test', parameter_overrides=[Parameter('use_sim_time', Parameter.Type.BOOL, True)])
+        self.pub = self.create_publisher(TwistStamped, '/cmd_vel', 10)
+        self.create_subscription(Odometry, '/odom', self.on_odom, 20)
+        self.odom = None; self.gz = None; self.lock = threading.Lock()
+        self.g = GzNode(); self.g.subscribe(Pose_V, '/world/%s/pose/info' % world, self.on_pose)
+    def on_odom(self, m):
+        p = m.pose.pose; self.odom = (p.position.x, p.position.y, yaw(p.orientation))
+    def on_pose(self, msg):
+        for p in msg.pose:
+            if p.name == 'rmitbot':
+                with self.lock: self.gz = (p.position.x, p.position.y, yaw(p.orientation))
+                return
+    def gzp(self):
+        with self.lock: return self.gz
+    def now(self): return self.get_clock().now().nanoseconds * 1e-9
+    def send(self, v):
+        m = TwistStamped(); m.header.stamp = self.get_clock().now().to_msg(); m.header.frame_id = 'base_footprint'
+        m.twist.linear.x, m.twist.linear.y, m.twist.angular.z = v; self.pub.publish(m)
+
+def run(n, body, T, rows):
+    """Stream the plan at 50 Hz (sim time), then 3 s of zero so the robot comes to rest."""
+    t0, w0, last = n.now(), time.time(), -1.0
+    while time.time() - w0 < (T + 3.0) * 6 + 30:
+        t = n.now() - t0
+        if t > T + 3.0: break
+        if t - last >= 0.02:
+            v = body(t) if t <= T else (0.0, 0.0, 0.0); n.send(v); last = t
+            rows.append((t, v, n.odom, n.gzp()))
+        rclpy.spin_once(n, timeout_sec=0.002)
+
+def nearest(path, x, y):   # distance from (x, y) to the planned path (dense samples)
+    return min(math.hypot(px - x, py - y) for _, px, py, _ in path[::5])
+
+def main():
+    out, world = sys.argv[1], sys.argv[2]
+    rclpy.init(); n = P(world); t = time.time()
+    while (n.odom is None or n.gzp() is None or n.now() <= 0) and time.time() - t < 30: rclpy.spin_once(n, timeout_sec=0.05)
+    if n.odom is None or n.gzp() is None: print('ERROR=no /odom or Gazebo pose'); return
+    figs = []
+    for key, name, T, body in PATHS:
+        plan = plan_pose(body, T)
+        t1 = n.now()
+        while n.now() - t1 < 1.0: n.send((0.0, 0.0, 0.0)); rclpy.spin_once(n, timeout_sec=0.02)   # settle
+        o0, g0, rows = n.odom, n.gzp(), []
+        run(n, body, T, rows)
+        rows = [r for r in rows if r[2] is not None and r[3] is not None]
+        if not rows: print('ERROR=no samples on %s' % key); continue
+        O = [rel(r[2], o0) for r in rows]; Gz = [rel(r[3], g0) for r in rows]
+        pe = plan[-1]
+        def err(a, b): return math.hypot(a[0] - b[0], a[1] - b[1]), abs(math.degrees(math.atan2(math.sin(a[2] - b[2]), math.cos(a[2] - b[2]))))
+        e_go, h_go = err(Gz[-1], (pe[1], pe[2], pe[3]))       # Gazebo end vs plan end
+        e_oo, h_oo = err(O[-1], (pe[1], pe[2], pe[3]))        # odom end vs plan end
+        e_og, h_og = err(O[-1], Gz[-1])                       # odom vs Gazebo (RViz vs reality)
+        xt = max(nearest(plan, g[0], g[1]) for g in Gz[::5])  # largest distance of the true path from the plan
+        print('R|%s|%s|%.1f|%.4f|%.2f|%.4f|%.2f|%.4f|%.2f|%.4f' % (key, name, T, e_go, h_go, e_oo, h_oo, e_og, h_og, xt))
+        with open(os.path.join(out, key + '.csv'), 'w', newline='') as f:
+            w = csv.writer(f); w.writerow(['t_s', 'cmd_vx', 'cmd_vy', 'cmd_wz', 'odom_x', 'odom_y', 'odom_yaw', 'gz_x', 'gz_y', 'gz_yaw'])
+            for r, o, g in zip(rows, O, Gz): w.writerow([round(r[0], 3)] + [round(v, 4) for v in r[1]] + [round(v, 5) for v in o + g])
+        figs.append((name, plan, O, Gz))
+    try:
+        import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+        fig, ax = plt.subplots(2, 2, figsize=(11, 10))
+        for a, (name, plan, O, Gz) in zip(ax.flat, figs):
+            a.plot([p[1] for p in plan], [p[2] for p in plan], 'k--', lw=1, label='plan (MATLAB WP1)')
+            a.plot([o[0] for o in O], [o[1] for o in O], label='/odom (RViz)')
+            a.plot([g[0] for g in Gz], [g[1] for g in Gz], label='Gazebo true pose')
+            a.set_title(name, fontsize=10); a.set_aspect('equal'); a.grid(alpha=.3); a.set_xlabel('x (m)'); a.set_ylabel('y (m)')
+        ax.flat[0].legend(fontsize=8)
+        fig.suptitle('WP1 paths in Gazebo, open loop (start frame: x forward, y left)'); fig.tight_layout()
+        fig.savefig(os.path.join(out, 'paths.png'), dpi=110)
+    except Exception as e:
+        print('NOPLOT=%s' % e)
+
+main()
+PYEOF
+}
+
+path_test() {   # path_test: the four WP1 paths in lesson 2, headless
+  local dir="$REPO/lesson2_ws" out="$LOGS/paths/$(date +%Y-%m-%d_%H%M)" plog="$TMP/path.log" world res t=0 ctl sdf=""
+  section "PATH" "Lesson 2 path tests in Gazebo (MATLAB WP1 paths, headless)"
+  (( HAVE_ROS )) || { skip "ROS not found"; return; }
+  [[ ${BUILD_OK[lesson2_ws]:-0} == 1 ]] || { skip "lesson2_ws does not build, see Builds"; return; }
+  python3 -c 'import gz.transport13, gz.msgs10' 2>/dev/null || { skip "Gazebo Python bindings (gz.transport13) not found"; return; }
+  for world in "${CONDA_PREFIX:-/nonexistent}/share/gz/gz-sim8/worlds/empty.sdf" /opt/ros/jazzy/opt/gz_sim_vendor/share/gz/gz-sim8/worlds/empty.sdf /usr/share/gz/gz-sim8/worlds/empty.sdf; do
+    [[ -f $world ]] && { sdf=$world; break; }
+  done
+  [[ -n $sdf ]] || { skip "empty.sdf not found"; return; }
+  mkdir -p "$out"; write_path_py
+  info "About 2 min with no windows: square, circle, circle facing the centre, ward route"
+  export ROS_DOMAIN_ID=$(( 80 + RANDOM % 20 )) GZ_PARTITION="rospath_$$"
+  ( set +u; cd "$dir" && source install/setup.bash >/dev/null 2>&1
+    export GZ_SIM_RESOURCE_PATH="$dir/install/rmitbot_description/share"
+    exec setsid bash -c 'gz sim -s -r -v 2 "$0" &
+      ros2 run ros_gz_bridge parameter_bridge "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock" &
+      ros2 launch rmitbot_controller controller.launch.py &
+      sleep 6; ros2 run ros_gz_sim create -topic robot_description -name rmitbot; wait' "$sdf" ) >"$plog" 2>&1 &
+  SIM_PID=$!
+  while (( t < 90 )); do
+    ctl=$(timeout 8 ros2 control list_controllers 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
+    [[ $(grep -cE '\bactive\b' <<<"$ctl") -ge 3 ]] && break
+    sleep 3; t=$(( t + 10 ))
+  done
+  if [[ $(grep -cE '\bactive\b' <<<"$ctl") -lt 3 ]]; then
+    bad "Controllers not active after 90 s" "see $LOGS/paths.log"; cp "$plog" "$LOGS/paths.log"; stop_sim; return
+  fi
+  sleep 3
+  res=$(timeout 600 python3 "$TMP/path.py" "$out" empty 2>"$TMP/path.err")
+  cp "$plog" "$out/launch.log"; stop_sim
+  grep -q '^R|' <<<"$res" || { bad "Path run failed: $(sed -n 's/^ERROR=//p' <<<"$res")$(tail -n1 "$TMP/path.err" | cut -c1-120)" "see $out/launch.log"; return; }
+  local key name T ego hgo eoo hoo eog hog xt
+  while IFS='|' read -r _ key name T ego hgo eoo hoo eog hog xt; do
+    # RViz must show where the robot really is: odometry vs Gazebo after the whole path.
+    if awk -v e="$eog" -v h="$hog" 'BEGIN {exit !(e < 0.05 && h < 3)}'; then
+      ok "$name ($T s): RViz = Gazebo at the end ($(awk -v e="$eog" 'BEGIN {printf "%.0f", e*1000}') mm, $hog deg)"
+    else bad "$name: odometry and Gazebo disagree by $(awk -v e="$eog" 'BEGIN {printf "%.0f", e*1000}') mm, $hog deg" "wheel friction (G9), wheels_radius, k; see $out/paths.png"; fi
+    # The true path against the plan: open loop, so some error is expected (MATLAB ideal model: 0.2 mm).
+    if awk -v e="$ego" -v x="$xt" 'BEGIN {exit !(e < 0.05 && x < 0.05)}'; then
+      ok "$name: Gazebo follows the WP1 plan: end $(awk -v e="$ego" 'BEGIN {printf "%.0f", e*1000}') mm / $hgo deg off, at most $(awk -v e="$xt" 'BEGIN {printf "%.0f", e*1000}') mm from the path"
+    else todo "$name: Gazebo ends $(awk -v e="$ego" 'BEGIN {printf "%.0f", e*1000}') mm / $hgo deg from the WP1 plan, at most $(awk -v e="$xt" 'BEGIN {printf "%.0f", e*1000}') mm from the path (open loop, MATLAB ideal 0.2 mm)" "look at $out/paths.png; closing the loop is Nav2 (lesson 5)"; fi
+  done < <(grep '^R|' <<<"$res")
+  ok "Saved: $out (paths.png; square/circle/circle_facing/ward.csv: command, odom, Gazebo pose in the start frame)"
+}
+
 (( TIP_MODE )) && tip_test
+(( PATH_MODE )) && path_test
 
 # ================================================================ summary
 printf '\n%sSummary%s\n' "$B" "$N"

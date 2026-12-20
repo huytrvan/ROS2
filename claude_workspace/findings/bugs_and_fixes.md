@@ -94,8 +94,10 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   (dynamic overshoot), and the contacts are slightly soft. The slow ramp is the quasi-static number to compare with the
   real push test (U18).
 
-### F11. Xbox lift draft: keeps moving ~21 mm after release (open, found 20 Dec 16:18)
-- Scratch `--sim 2` with the draft node: Y alone no motion ✔, LB+Y raises ✔, LB+A lowers ✔, but after release the lift
-  went 0.104 -> 0.125 m. The braking distance at 22.5 mm/s and 0.1 m/s^2 is only ~2.5 mm, so the stop goal is late or
-  ignored (check: is `velocity` filled in `/joint_states` for the lift; does `lift_ramp` replan on a new goal while
-  cruising). Everything else in that run passed; the new drive/lift PNGs and `graph.png` were written.
+### F11. Xbox lift "kept moving ~21 mm after release": a test bug (resolved 20 Dec 16:44)
+- Scratch `--sim 2` with the draft node: after release the lift went 0.104 -> 0.125 m.
+- Cause: the test read the height right after the LB+Y publisher ended, *before* it published the release. Starting
+  `ros2 topic pub` takes ~1 s, and until the release arrives the last message (LB+Y held) still counts, so the lift kept
+  rising at 22.5 mm/s (~1 s x 22.5 mm/s = the 21 mm). The node itself was right.
+- Fix in `test_ros2_packages.sh`: publish the release first, then read. Re-run: stops with 0.0000 m after release; all
+  lesson 2 live checks pass with the draft node (`results/lesson2_measurements_2026-12-20_1644_scratch_with_xbox_lift/`).

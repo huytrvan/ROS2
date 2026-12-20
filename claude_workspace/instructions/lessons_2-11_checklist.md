@@ -66,7 +66,11 @@ Done checklist (✔ = passed in `--sim 2` on Mint, 20 Dec 2026, 15:36; see `clau
 - [ ] steps A to E in `lesson2_steps_for_huy.md` (payload argument, Xbox lift buttons L2-1, stale comments, payload_z)
 - [ ] rqt_graph screenshot and PlotJuggler screenshots for the report (how: next section)
 - [ ] real Xbox pad: drive with LB, lift with LB + Y / LB + A
-- [ ] path tests (square, circle, MATLAB WP1 trajectories): planned, see `../log.md` "Next"
+- [x] ✔ path tests (`--path`, 20 Dec 16:46): the four MATLAB WP1 paths (1 m square at 0.5 m/s, 1 m circle at constant
+      heading and facing the centre at 0.3 m/s, ward route 3 m + 0.6 m sideways), sent open loop on `/cmd_vel`.
+      Gazebo ends 0 / 1 / 7 / 6 mm from the plan (at most 6 mm off the path); `/odom` = Gazebo within 7 mm, 0.75 deg.
+      MATLAB's ideal model: 0.2 mm. `claude_workspace/results/paths_2026-12-20/paths.png` (figure F1 of the proposal, in Gazebo).
+      The real robot will drift more (slip, rollers): repeat on the floor in lesson 7, and with the EKF in lesson 3.
 
 ### Making the report figures: PlotJuggler, rqt_graph, plots
 `--sim 2` saves everything to `logs/lesson2_measurements/<date>/`: `drive.csv`, `lift.csv`, `drive.png`, `lift.png`,

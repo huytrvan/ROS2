@@ -1,0 +1,37 @@
+Lesson 2 live test in Gazebo
+    Starting lesson 2 (Gazebo and RViz open for 1 to 3 minutes and close by themselves; don't touch them)
+  ✔ Controllers active: joint_state_broadcaster mecanum_drive_controller lift_controller
+  ✔ Stands still for 8 s: odom drift 0.000 m, 0.000 rad
+  ✔ Gazebo: no sinking or tipping (height change 0.0000 m, roll -0.000, pitch -0.000 rad)
+  ✔ Lift holds its height with the carriage mass (moved 0.0000 m in 8 s)
+  ✔ /cmd_vel: TwistStamped, publisher count 1, subscriber mecanum_drive_controller
+  ✔ /odom published (renamed from mecanum_drive_controller/odometry)
+  ✔ Drives forward: 0.80 m from 2 s of 0.3 m/s (expect ~0.8: the controller keeps the last command for reference_timeout 1 s)
+  ✔ Strafes left: 0.79 m (mecanum sideways)
+  ✔ Turns left: 1.35 rad (expect ~1.35: 2 s of 0.5 rad/s plus the 1 s reference_timeout)
+  ✔ RViz and Gazebo agree after driving (odometry vs true pose: 0.012 m, 0.003 rad)
+  ✔ Simulated pad, stick forward without LB: the robot stays put (0.000 m)
+  ✔ Simulated pad, LB + stick forward: drove 0.794 m (joy -> teleop_twist_joy -> twist_stamper -> /cmd_vel)
+  ✔ Simulated pad, Y without LB: the lift stays put
+  ✔ Simulated pad, hold LB + Y for 4 s: lift rose 0.106 m (~0.08 at 22.5 mm/s)
+  ✔ Simulated pad, release: the lift stops (-0.0000 m after release)
+  ✔ Simulated pad, hold LB + A for 4 s: lift lowered 0.106 m
+  ✔ Lift follows /lift_goal: 0.10 m asked, 0.09999999999861564 m reached in ~9 s
+    Measuring: 0.5 m/s for 5 s, stop, then the lift 0 to 0.5 m (about 40 s; the robot drives ~2.5 m)
+  ✔ Steady speed 0.500 m/s at a 0.5 m/s command
+  ✔ Reaches 95% of 0.5 m/s in 0.990 s (0.5 m/s^2 limiter: ~0.95 s)
+  ○ Stops in 0.262 m (1.010 s); + 0.05 m reaction = 0.312 m, over the ASM1 0.3 m (DI6): no margin left
+      how: decide: brake harder (max_deceleration more negative, check tipping) or accept and note it in the report
+  ✔ Lift 0 to 0.5 m in 22.700 s (ASM1 22.5 mm/s: ~22.4 s), cruise 0.022 m/s
+  ✔ Saved for the report: /tmp/claude-1520596519/s/649640374871/scratchpad/repo/logs/lesson2_measurements/2026-12-20_1644 (drive.csv/.png, lift.csv/.png, graph.png = nodes and topics like rqt_graph)
+    PlotJuggler: Data > Load CSV > drive.csv, use t_s as the time column
+    Launch log: /tmp/claude-1520596519/s/649640374871/scratchpad/repo/logs/ros2_test.log.sim2
+
+Summary
+  Lesson 2 live test in Gazebo                      21     0      1     0     0        0
+
+✔ No problems in what can be tested automatically.
+
+Still to do from the checklist:
+  ○ Lesson 2 live test in Gazebo: Stops in 0.262 m (1.010 s); + 0.05 m reaction = 0.312 m, over the ASM1 0.3 m (DI6): no margin left
+"Yourself" items need your eyes or the real robot: tick them off in claude_workspace/instructions/lessons_2-11_checklist.md.
