@@ -21,11 +21,8 @@ mecanum_drive_controller:
     rear_left_wheel_command_joint_name:   "rear_left_wheel_joint"
     kinematics:
         base_frame_offset: { x: 0.0, y: 0.0, theta: 0.0 }
-        # wheels_radius: 0.05
         # [NOTE] 97 mm mecanum wheel from the kit (ASM1)
         wheels_radius: 0.0485
-        # sum_of_robot_center_projection_on_X_Y_axis: 0.29
-        # sum_of_robot_center_projection_on_X_Y_axis: 0.27   # k = l + w
         sum_of_robot_center_projection_on_X_Y_axis: 0.2805   # [NOTE] k = l + w = 0.12 + 0.1605, ED3 (Duy)
     base_frame_id: "base_footprint"
     odom_frame_id: "odom"
@@ -64,7 +61,6 @@ lift_ramp:
     use_sim_time: true
     lift_min: 0.0       # m
     lift_max: 0.5       # m
-    # lift_speed: 0.05  # m/s
     lift_speed: 0.0225  # m/s
     lift_accel: 0.1     # m/s^2
     lift_rate: 50.0     # Hz

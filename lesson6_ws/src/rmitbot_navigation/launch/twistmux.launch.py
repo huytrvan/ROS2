@@ -76,6 +76,16 @@ def generate_launch_description():
         condition=  IfCondition(LaunchConfiguration('joy')), # ED3 (Duy): joy:=true
     )
 
+    # [NOTE] Lift on the pad: hold LB + Y to raise, LB + A to lower, release to stop (from lesson 2). It goes to /lift_goal, not through twist_mux (that only mixes velocities).
+    joy_lift = Node(
+        package=    'rmitbot_controller',
+        executable= 'rmitbot_teleop_joy_lift.py',
+        name=       'rmitbot_teleop_joy_lift',
+        output=     'screen',
+        parameters=[config_teleop, {"use_sim_time": True}],
+        condition=  IfCondition(LaunchConfiguration('joy')),
+    )
+
     # twist_mux_node: mixing keyboard and navigation
     twistmux_params = os.path.join(get_package_share_directory("rmitbot_navigation"), "config", "twistmux.yaml") 
     twistmux_node = Node( 
@@ -100,4 +110,5 @@ def generate_launch_description():
         joy_node,
         teleop_joy,
         twist_stamper_joystick,
+        joy_lift,
     ]) 

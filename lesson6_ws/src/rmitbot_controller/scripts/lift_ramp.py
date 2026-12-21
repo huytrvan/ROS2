@@ -24,7 +24,6 @@ class LiftRamp(Node):
         self.joint = self.declare_parameter('lift_joint', 'lift_carriage_joint').value
         self.lift_min = self.declare_parameter('lift_min', 0.0).value      # m, floor of the command
         self.lift_max = self.declare_parameter('lift_max', 0.5).value      # m, top of the travel
-        # self.speed = self.declare_parameter('lift_speed', 0.05).value      # m/s cruise
         self.speed = self.declare_parameter('lift_speed', 0.0225).value    # m/s cruise = ASM1 22.5 mm/s
         self.accel = self.declare_parameter('lift_accel', 0.1).value       # m/s^2 ramp up and down
         rate = self.declare_parameter('lift_rate', 50.0).value             # Hz
