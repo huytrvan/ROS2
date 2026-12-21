@@ -6,13 +6,21 @@
     <!-- [NOTE] One platform file for sim and real: true = prismatic lift (Gazebo), false = fixed lift (real robot). See 'rmitbot_platform.xacro' for more explanation -->
     <xacro:arg name="use_sim" default="false" />
 
+    <!-- [NOTE] 
+    - We test payload on the tray, so set at launch so tipping tests doesn't need any file edit.
+    - payload_mass in kg (empty 0.001, rated 1, proof 2.5); payload_z = height of the payload's centre of mass in the carriage frame (tray floor top is at 0.01).  
+    - See 'rmitbot_platform.xacro'. 
+
+    [BUG] It should be noted that 'payload_mass' must be greater than 0 because Gazebo doesn't allow a zero-mass link.
+    -->
+    <xacro:arg name="payload_mass" default="0.001" />
+    <xacro:arg name="payload_z" default="0.06" />
+
     <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_platform.xacro" />
     <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_gazebo.xacro" />
     <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_ros2_control.xacro" /> 
     <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_imu.xacro" /> 
 
-    <!-- ED3 (Duy): lift carriage and electronics mass -->
-    <!-- <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_lift.xacro" /> -->
-    <!-- lift carriage and electronics are now in rmitbot_platform.xacro (Duy's CAD); rmitbot_lift.xacro moved to ROS2/archive/lesson7_ws/ -->
+    <!-- [NOTE] The lift carriage and the payload are in rmitbot_platform.xacro (Duy's CAD). -->
 
 </robot>
