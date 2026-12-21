@@ -14,7 +14,6 @@
           <ode>
             <mu>1.0</mu>
             <mu2>0.0</mu2>
-            <!-- <fdir1 gz:expressed_in="base_link">1 -1 0</fdir1> -->
             <fdir1 gz:expressed_in="base_footprint">1 -1 0</fdir1>
           </ode>
         </friction>
@@ -28,7 +27,6 @@
           <ode>
             <mu>1.0</mu>
             <mu2>0.0</mu2>
-            <!-- <fdir1 gz:expressed_in="base_link">1 1 0</fdir1> -->
             <fdir1 gz:expressed_in="base_footprint">1 1 0</fdir1>
           </ode>
         </friction>
@@ -42,7 +40,6 @@
           <ode>
             <mu>1.0</mu>
             <mu2>0.0</mu2>
-            <!-- <fdir1 gz:expressed_in="base_link">1 1 0</fdir1> -->
             <fdir1 gz:expressed_in="base_footprint">1 1 0</fdir1>
           </ode>
         </friction>
@@ -56,7 +53,6 @@
           <ode>
             <mu>1.0</mu>
             <mu2>0.0</mu2>
-            <!-- <fdir1 gz:expressed_in="base_link">1 -1 0</fdir1> -->
             <fdir1 gz:expressed_in="base_footprint">1 -1 0</fdir1>
           </ode>
         </friction>
