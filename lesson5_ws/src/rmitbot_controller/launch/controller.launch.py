@@ -22,7 +22,9 @@ def generate_launch_description():
     # Path to the package
     pkg_path_description = get_package_share_directory("rmitbot_description")
     urdf_path = os.path.join(pkg_path_description, 'urdf', 'rmitbot.urdf.xacro')
-    robot_description = ParameterValue(Command(['xacro ', urdf_path]), value_type=str)
+    # [NOTE] payload_mass / payload_z go to the xacro, so a tipping run is: ros2 launch ... payload_mass:=2.5
+    # [BUG] Command() glues its pieces together with no spaces, so 'xacro ' needs its trailing space.
+    robot_description = ParameterValue(Command(['xacro ', urdf_path, ' payload_mass:=', LaunchConfiguration('payload_mass'), ' payload_z:=', LaunchConfiguration('payload_z')]), value_type=str)
     # Publish the robot static TF from the urdf
     robot_state_publisher = Node(
         package=    'robot_state_publisher',
@@ -81,6 +83,8 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
+            DeclareLaunchArgument('payload_mass', default_value='0.001', description='Payload on the tray, in kg (must be greater than 0)'),
+            DeclareLaunchArgument('payload_z', default_value='0.06', description='Payload centre of mass in the carriage frame, in m'),
             robot_state_publisher, 
             joint_state_broadcaster_spawner,
             controller_spawner_after_jsb,

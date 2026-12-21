@@ -9,9 +9,11 @@ from launch.substitutions import LaunchConfiguration
 
 # ED3 (Duy): Xbox controller teleop, from ed3_mecanum_description (gazebo.launch.py joy:=true)
 # ros2 launch rmitbot_controller teleopjoy.launch.py
-# Left stick: forward/back and strafe, right stick: turn, hold RB for max speed
-# Settings and stick mapping: config/xbox_teleop.yaml
-# Controller number: ros2 run joy joy_enumerate_devices
+# - Left stick: forward/back and strafe, right stick: turn.
+# - Hold LB to drive, also RB for max speed.
+# - Lift: hold LB + Y to raise, LB + A to lower, release to stop.
+# - Settings and stick mapping: config/xbox_teleop.yaml
+# - Controller number: ros2 run joy joy_enumerate_devices
 
 def generate_launch_description():
 
@@ -57,11 +59,23 @@ def generate_launch_description():
             ('/cmd_vel_out','cmd_vel'), ],
     )
 
+    # [NOTE] Lift on the pad: hold LB + Y to raise, LB + A to lower, release to stop. teleop_twist_joy only makes a Twist, so this node turns the buttons into a /lift_goal (lift_ramp does the smooth motion).
+    joy_lift = Node(
+        package=    'rmitbot_controller',
+        executable= 'rmitbot_teleop_joy_lift.py',
+        name=       'rmitbot_teleop_joy_lift',
+        output=     'screen',
+        parameters=[
+            config_teleop,
+            {"use_sim_time": use_sim_time}],
+    )
+
     return LaunchDescription(
         [
             DeclareLaunchArgument('use_sim_time', default_value='True'),
             joy_node,
             teleop_joy,
             twist_stamper_node,
+            joy_lift,
         ]
     )
