@@ -3,7 +3,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription 
 from launch.actions import DeclareLaunchArgument, LogInfo 
 from launch_ros.actions import Node 
-from launch.substitutions import LaunchConfiguration 
+from launch.substitutions import LaunchConfiguration, AndSubstitution 
 from launch.conditions import IfCondition, UnlessCondition # ED3
 
 # ros2 launch rmitbot_controller twistmux.launch.py 
@@ -88,6 +88,17 @@ def generate_launch_description():
         condition=  IfCondition(LaunchConfiguration('joy')), 
     ) 
 
+    # [NOTE] Lift on the pad: hold LB + Y to raise, LB + A to lower, release to stop (from lesson 2). Only in the simulation:
+    # there lift_ramp drives the prismatic lift from /lift_goal; on the real robot the lift is on the second ESP32.
+    joy_lift_node = Node(
+        package=    'rmitbot_controller',
+        executable= 'rmitbot_teleop_joy_lift.py',
+        name=       'rmitbot_teleop_joy_lift',
+        output=     'screen',
+        parameters=[joystick_params, {"use_sim_time": LaunchConfiguration('use_sim_time')}],
+        condition=  IfCondition(AndSubstitution(LaunchConfiguration('joy'), LaunchConfiguration('use_sim_time'))),
+    )
+
     twistmux_params = os.path.join(get_package_share_directory("rmitbot_navigation"), "config", "twistmux.yaml") 
     twistmux_node = Node( 
         package=    'twist_mux', 
@@ -113,4 +124,5 @@ def generate_launch_description():
         joy_node, 
         teleop_joy_node, 
         joy_stamper_node, 
+        joy_lift_node,
     ]) 

@@ -27,7 +27,9 @@ def generate_launch_description():
     # gz_ros2_control, Gazebo runs the controller manager, and the IMU comes
     # from the Gazebo bridge. Default false = the real robot, as in lesson 10.
     use_sim_time = LaunchConfiguration('use_sim_time')
-    robot_description = ParameterValue(Command(['xacro ', urdf_path, ' use_sim:=', use_sim_time]), value_type=str)
+    # [NOTE] payload_mass / payload_z go to the xacro, so a tipping run is: ros2 launch ... payload_mass:=2.5
+    # [BUG] Command() glues its pieces together with no spaces, so each piece needs its leading or trailing space.
+    robot_description = ParameterValue(Command(['xacro ', urdf_path, ' use_sim:=', use_sim_time, ' payload_mass:=', LaunchConfiguration('payload_mass'), ' payload_z:=', LaunchConfiguration('payload_z')]), value_type=str)
     # Publish the robot static TF from the urdf
     robot_state_publisher = Node(
         package=    "robot_state_publisher",
@@ -117,6 +119,8 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument('use_sim_time', default_value='false'), # ED3
+            DeclareLaunchArgument('payload_mass', default_value='0.001', description='Payload on the tray, in kg (must be greater than 0)'),
+            DeclareLaunchArgument('payload_z', default_value='0.06', description='Payload centre of mass in the carriage frame, in m'),
             robot_state_publisher, 
             controller_manager, 
             joint_state_broadcaster_spawner,
