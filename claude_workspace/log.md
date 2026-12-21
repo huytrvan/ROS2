@@ -50,7 +50,7 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   (twistmux.launch.py, only with joy:=true and use_sim_time:=true; params in Duy's joystick.yaml, his drive set-up kept).
   Not 7-10 / rmit (fixed lift, lift on the second ESP32).
 - Checked: all 12 build; offline test: no cascade problem (fdir1 on 4 wheels and both use_sim modes everywhere);
-  the only failure is the old L8-1. **`--sim 3 4 5 6` not finished** (Huy stopped; to run later).
+  the only failure is the old L8-1. **`--sim 3 4 5 6` was still running at push time** (output: `logs/sim3-6_2026-12-21.out`, git-ignored); check it or rerun.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
