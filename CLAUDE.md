@@ -406,6 +406,6 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
   replace with / why). Claude edits `test_ros2_packages.sh`, `setup_ros2_ubuntu.sh`, CLAUDE.md and `claude_workspace/`.
 - No old-code comments any more (git is the history). Commit when a task is done; push only when asked.
 - `archive/` is no longer tracked (git history keeps the files); `logs/` is git-ignored.
-- Test modes now: offline, `--env`, `--sim N`, `--tip` (tipping), `--path` (MATLAB WP1 paths). On Mint (20 Dec): `--sim 2` passes (stop distance left as a decision); `--tip` reports the 15 N push failing at the lift top for 0.001 / 1 kg (a design finding); `--path` passes; the Xbox lift node passes on a scratch copy only (Huy has not applied it yet).
+- Test modes now: offline, `--env`, `--sim N`, `--tip` (tipping), `--path` (MATLAB WP1 paths). On Mint (20 Dec): `--sim 2` passes (stop distance left as a decision); `--tip` reports the 15 N push failing at the lift top for 0.001 / 1 kg (a design finding); `--path` passes; 21 Dec on the VM `huy-vm`: steps A-C are in lesson 2 (Claude did B and C on request) and `--sim 2` passes with them, pad lift included; step D (measure payload_z) is open.
 - Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F11),
   `instructions/lessons_2-11_checklist.md` (replaces the study-project checklist named in 9.5), `methods/`.

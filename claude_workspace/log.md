@@ -29,6 +29,16 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - New `--path` mode: the four MATLAB WP1 paths in Gazebo, plan vs `/odom` vs Gazebo: all within 7 mm
   (`results/paths_2026-12-20/`).
 
+## 21 Dec 2026, VM `huy-vm`
+- Checked Huy's lesson 2 step A edits: two loading bugs (`xacro:arg value=`, `'xacro'` with no space), fixed (F12).
+- Did steps B (Xbox lift node, launch entry, yaml block) and C (stale xbox_teleop.yaml header) for Huy, as asked.
+  Step D (measure payload_z) is still Huy's: it needs the real tote and payload.
+- Test fix F13 (GZ_CONFIG_PATH). Offline `bash test_ros2_packages.sh 2`: lesson 2 all pass.
+- Setup script run on this VM (first full install here, apt mode): install and all 12 builds pass.
+- `--sim 2` on the VM with Huy's real lesson 2 files (not a scratch copy): every live check passes, including the six
+  simulated-pad checks (LB+Y up 0.106 m in 4 s, release stops at 0.0000 m, LB+A down). 0.500 m/s, t95 0.96 s, stop
+  0.252 m (+0.05 = 0.302 m vs ASM1 0.3 m: still Huy's decision), lift 22.7 s. CSVs in `logs/lesson2_measurements/2026-12-21_1802`.
+
 ## Cascade list (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
 1. Unnamed wheel `<collision>` x4 in `rmitbot_platform.xacro` (G9). All 11 other workspaces still have `name="wheel"`.
@@ -39,6 +49,7 @@ Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
 Then: offline test for all, `--sim 3` .. `--sim 6`.
 
 ## Next
+- Huy: step D (measure payload_z), then say "lesson 2 is done" for the cascade.
 - Path tests in lesson 3: the same four paths with `/odom_ekf` (needs the EKF launch and the IMU bridge in `path_test`).
 - F9: why a pushed, parked robot slides in Gazebo.
 - Measure: payload_z, lift bottom height, wheel track.

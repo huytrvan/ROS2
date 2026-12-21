@@ -101,3 +101,22 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   rising at 22.5 mm/s (~1 s x 22.5 mm/s = the 21 mm). The node itself was right.
 - Fix in `test_ros2_packages.sh`: publish the release first, then read. Re-run: stops with 0.0000 m after release; all
   lesson 2 live checks pass with the draft node (`results/lesson2_measurements_2026-12-20_1644_scratch_with_xbox_lift/`).
+
+### F12. Huy's step A edits: two bugs that stop the robot loading (fixed 21 Dec 2026)
+- `rmitbot.urdf.xacro`: `<xacro:arg name="payload_mass" value="0.001"/>`. `xacro:arg` takes `default=`, not `value=`
+  (`value=` belongs to `xacro:property`). xacro stops with `xacro:arg: missing attribute 'default'`, so every launch
+  that reads the model fails. Fix: `default="0.001"`.
+- `controller.launch.py`: `Command(['xacro', urdf_path, ...])`. `Command` joins its pieces with **no** spaces, so the
+  shell got `xacro/home/huy/.../rmitbot.urdf.xacro` (no such command) and `/robot_description` would be empty: no
+  model in RViz, nothing to spawn in Gazebo. Fix: `'xacro '` with the trailing space. The old `robot_description = ...`
+  line above it was left in too (overwritten at once, so harmless); removed.
+- Also missing: `CMakeLists.txt` already listed `scripts/rmitbot_teleop_joy_lift.py` but the file had not been copied,
+  so `colcon build` would fail at install. Claude added the node, its launch entry and the yaml block (steps B, C).
+
+### F13. `gz` fails inside the test in a half-set-up shell (fixed 21 Dec 2026)
+- On a fresh VM (`huy-vm`) the offline test said "Mecanum wheel friction missing (fdir1 on 0 of 4)" and "Tool missing:
+  gz", but `gz sdf -p` by hand gave fdir1 on all 4 wheels. Inside the test `gz` printed
+  "I cannot find any available 'gz' command ... set GZ_CONFIG_PATH".
+- Cause: `activate_ros` skipped sourcing `/opt/ros/jazzy/setup.bash` whenever `ros2` was already on PATH. The agent
+  shell had PATH but not `GZ_CONFIG_PATH` (a normal terminal that sources ~/.bashrc has both).
+- Fix: skip only when `GZ_CONFIG_PATH` is set too (or there is no /opt/ros, i.e. the RoboStack route).

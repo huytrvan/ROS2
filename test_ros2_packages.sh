@@ -121,7 +121,11 @@ printf '%s✔ passed  ✘ problem  ○ to do  ◇ optional  – skipped  • che
 section env "Installation"
 HAVE_ROS=0
 activate_ros() {
-  command -v ros2 >/dev/null 2>&1 && return 0
+  # ros2 on PATH is not enough: a half-set-up shell (seen 21 Dec 2026 in an agent shell) has ros2 but no
+  # GZ_CONFIG_PATH, and then every `gz` command fails ("I cannot find any available 'gz' command").
+  if command -v ros2 >/dev/null 2>&1 && { [[ -n ${GZ_CONFIG_PATH:-} ]] || [[ ! -f /opt/ros/jazzy/setup.bash ]]; }; then
+    return 0
+  fi
   set +u
   if [[ -f /opt/ros/jazzy/setup.bash ]]; then
     source /opt/ros/jazzy/setup.bash

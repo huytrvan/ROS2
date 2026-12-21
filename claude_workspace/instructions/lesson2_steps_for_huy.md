@@ -1,5 +1,8 @@
 # Lesson 2: the code changes left for Huy (20 Dec 2026)
 
+> **Status 21 Dec 2026:** A done by Huy (two bugs fixed by Claude, see `../findings/bugs_and_fixes.md` F12);
+> B and C done by Claude at Huy's request; `--sim 2` passes. **Left: D (measure payload_z)**, then E `--tip` if wanted.
+
 You make these edits yourself. Each step says **file**, **find** (the line as it is now), **replace with**, and
 **why** (a short comment you can keep in the code). No old-code comments: git keeps the old version
 (`git diff`, `git log -p <file>`).
