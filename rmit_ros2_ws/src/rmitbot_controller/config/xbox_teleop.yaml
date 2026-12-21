@@ -2,13 +2,12 @@
 # Used by teleopjoy.launch.py (or twistmux.launch.py when twist_mux is used)
 #
 # Xbox Series X controller (Bluetooth) -> /cmd_vel, for `joy:=true`.
-# Mapping read with ~/ed3_ws/joy_probe.py on 10 Dec 2026.
-#   Left stick : forward/back (axis 1, up = +) and strafe (axis 0, left = +)
-#   Right stick: turn (axis 2, left = + = counter-clockwise)
-#   Sticks drive straight away (no button to hold); hold RB (button 7) for
-#   max speed. Let go of the sticks and the robot stops.
-#   For the real robot, consider require_enable_button: true again (hold LB),
-#   so a bumped stick can't move it.
+# Merged from Duy's code (~/ed3_ws/joy_probe.py) on 10 Dec 2026 to work with main repo.
+#   - Left stick : forward/back (axis 1, up = +) and strafe (axis 0, left = +)
+#   - Right stick: turn (axis 2, left = + = counter-clockwise)
+#   - Hold LB (button 6) to drive (require_enable_button: true, so a bumped stick can't move it);
+#     also hold RB (button 7) for turbo (0.5 m/s, the ASM1 cap).
+#   - Let go of LB or the sticks and the robot stops.
 
 joy_node:
   ros__parameters:

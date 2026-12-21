@@ -9,9 +9,10 @@ from launch.substitutions import LaunchConfiguration
 
 # ED3 (Duy): Xbox controller teleop, from ed3_mecanum_description (gazebo.launch.py joy:=true)
 # ros2 launch rmitbot_controller teleopjoy.launch.py
-# Left stick: forward/back and strafe, right stick: turn, hold RB for max speed
-# Settings and stick mapping: config/xbox_teleop.yaml
-# Controller number: ros2 run joy joy_enumerate_devices
+# - Left stick: forward/back and strafe, right stick: turn.
+# - Hold LB to drive, also RB for max speed.
+# - Settings and stick mapping: config/xbox_teleop.yaml
+# - Controller number: ros2 run joy joy_enumerate_devices
 
 def generate_launch_description():
 
