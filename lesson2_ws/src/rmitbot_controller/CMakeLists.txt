@@ -10,7 +10,7 @@ install(
 
 # [NOTE] Python scripts need to install(PROGRAMS), else ros2 launch can't find them (we have to rebuild it whenever we are adding/updating anything).
 install(
-  PROGRAMS scripts/rmitbot_teleop_keyboard.py scripts/lift_ramp.py
+  PROGRAMS scripts/rmitbot_teleop_keyboard.py scripts/lift_ramp.py scripts/rmitbot_teleop_joy_lift.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

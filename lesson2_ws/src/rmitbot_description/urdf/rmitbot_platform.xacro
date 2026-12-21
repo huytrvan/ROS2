@@ -223,10 +223,10 @@
 <!-- [NOTE]
 - Test payload used for tipping runs: empty 0.001, rated 1, proof 2 to 2.5 kg. 
 - The real electronics are already assumed in the chassis mass.
-
-[BUG] It should be noted that 'payload_mass' must not be 0 because Gazebo rejects a zero-mass link.
 -->
-<xacro:property name="payload_mass" value="0.001"/>
+<xacro:property name="payload_mass" value="$(arg payload_mass)"/>   
+<xacro:property name="payload_z" value="$(arg payload_z)"/>
+
 
 <link name="electronics_link">
   <inertial>
@@ -244,11 +244,12 @@
 </link>
 
 <joint name="electronics_joint" type="fixed">
-  <origin xyz="0.102 -0.0121 0.06" rpy="0 0 0"/>
   <!-- [NOTE] 
   - Parent link is on the carriage, not the base, so the payload rises with the tray (that is what makes it tip). 
-  - z is set to 0.06 as a placeholder for now until further testing.
+  - z = payload_z (default 0.06, it is a placeholder until the team actually measure real data).
+  - In this frame the tray floor top is at z 0.01, so payload_z = 0.01 + tote floor thickness + height of the payload's centre of mass above the tote floor (half its height for an evenly filled box). Higher = worse for tipping.
   -->
+  <origin xyz="0.102 -0.0121 ${payload_z}" rpy="0 0 0"/>
   <parent link="lift_carriage_1" />
   <child link="electronics_link"/>
 </joint>

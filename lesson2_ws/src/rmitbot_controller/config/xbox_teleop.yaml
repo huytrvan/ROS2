@@ -5,11 +5,9 @@
 # Merged from Duy's code (~/ed3_ws/joy_probe.py) on 10 Dec 2026 to work with main repo.
 #   - Left stick : forward/back (axis 1, up = +) and strafe (axis 0, left = +)
 #   - Right stick: turn (axis 2, left = + = counter-clockwise)
-#   - Sticks drive straight away (no button to hold)
-#   - Hold LB (button 6) to drive; also hold RB (button 7) for max speed.
-#   - Let go of the sticks and the robot stops.
-#   - For the real robot, consider require_enable_button: true again (hold LB),
-#   - so a bumped stick can't move it.
+#   - Hold LB (button 6) to drive (require_enable_button: true, so a bumped stick can't move it);
+#     also hold RB (button 7) for turbo (0.5 m/s, the ASM1 cap).
+#   - Let go of LB or the sticks and the robot stops.
 
 joy_node:
   ros__parameters:
@@ -45,3 +43,20 @@ teleop_twist_joy_node:
       yaw: 1.0
     scale_angular_turbo:
       yaw: 2.0
+
+# [NOTE]
+# - Lift buttons (scripts/rmitbot_teleop_joy_lift.py): hold LB + Y to raise, LB + A to lower, release to stop.
+# - Hold-to-run because the lift can crush fingers (see ASM1 Proposal, DI6); LB is the same enable button as driving.
+# - Numbers follow the Bluetooth layout this pad already uses for LB 6 / RB 7: A 0, B 1, X 3, Y 4 (2 and 5 unused).
+#   Over USB the layout differs (A 0, B 1, X 2, Y 3, LB 4, RB 5): check with `ros2 topic echo /joy` and press each button.
+# - Ignored while the base moves, and a running lift stops if it starts to move (see ASM1 Proposal, DI5: tray moves only when parked).
+rmitbot_teleop_joy_lift:
+  ros__parameters:
+    enable_button: 6    # LB, same as teleop_twist_joy
+    raise_button: 4     # Y (top face button)
+    lower_button: 0     # A (bottom face button)
+    lift_min: 0.0       # m, = lift_ramp lift_min
+    lift_max: 0.5       # m, = lift_ramp lift_max
+    lift_accel: 0.1     # m/s^2, = lift_ramp lift_accel (used to stop without turning back)
+    parked_speed: 0.02  # m/s, below this the base counts as parked
+    parked_turn: 0.05   # rad/s
