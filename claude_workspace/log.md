@@ -39,7 +39,20 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   simulated-pad checks (LB+Y up 0.106 m in 4 s, release stops at 0.0000 m, LB+A down). 0.500 m/s, t95 0.96 s, stop
   0.252 m (+0.05 = 0.302 m vs ASM1 0.3 m: still Huy's decision), lift 22.7 s. CSVs in `logs/lesson2_measurements/2026-12-21_1802`.
 
-## Cascade list (when Huy says "lesson 2 is done")
+## 21 Dec 2026, later: lesson 2 cascade (Huy: "cascade and push", before measuring payload_z)
+- From lesson 2 `fb8f31e..be6d25c`, one commit per workspace. Tool: `experiments/cascade/apply_hunks.py` (applies a hunk
+  only where its old text occurs once; the rest by hand).
+- All 11 workspaces: lesson 2's platform file (unnamed wheel collisions = G9 fix; payload_mass / payload_z from xacro
+  args; lessons 7-10, rmit, ed3_lab keep the inline `electronics_green` colour, they have no common_properties.xacro),
+  payload args in `rmitbot.urdf.xacro`, old-code comments removed (gazebo, ros2_control, controller yaml, lift_ramp, CMake).
+- Payload launch args in `controller.launch.py`: lessons 3-6, ed3_lab (Gazebo). Not 7-10 / rmit: the xacro defaults do.
+- Xbox lift node: lessons 3-6 (teleopjoy.launch.py; lessons 5-6 also twistmux.launch.py with joy:=true) and ed3_lab
+  (twistmux.launch.py, only with joy:=true and use_sim_time:=true; params in Duy's joystick.yaml, his drive set-up kept).
+  Not 7-10 / rmit (fixed lift, lift on the second ESP32).
+- Checked: all 12 build; offline test: no cascade problem (fdir1 on 4 wheels and both use_sim modes everywhere);
+  the only failure is the old L8-1. **`--sim 3 4 5 6` not finished** (Huy stopped; to run later).
+
+## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
 1. Unnamed wheel `<collision>` x4 in `rmitbot_platform.xacro` (G9). All 11 other workspaces still have `name="wheel"`.
 2. The old-code comment clean-up in the files that came from lesson 2.
@@ -49,7 +62,7 @@ Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
 Then: offline test for all, `--sim 3` .. `--sim 6`.
 
 ## Next
-- Huy: step D (measure payload_z), then say "lesson 2 is done" for the cascade.
+- Huy: `bash test_ros2_packages.sh --sim 3 4 5 6`; step D (measure payload_z, then change the 0.06 default in every workspace).
 - Path tests in lesson 3: the same four paths with `/odom_ekf` (needs the EKF launch and the IMU bridge in `path_test`).
 - F9: why a pushed, parked robot slides in Gazebo.
 - Measure: payload_z, lift bottom height, wheel track.
