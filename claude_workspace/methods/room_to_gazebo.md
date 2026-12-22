@@ -74,6 +74,51 @@ or STL), copy it next to the `.sdf` and add it under `meshes:`.
 - Shift `pose` until the mesh lines up with the boxes.
 - Reduce it to under about 50 k triangles first (in the app's export options, or in Blender: Decimate).
 
+## 1b. Or: map the walls with the real lidar (no robot needed)
+`experiments/room_world/map_with_lidar.sh` runs on huy-vm or the Pi, which have access to the lidar's serial port.
+1. Put the RPLIDAR on a cart or chair, roughly 0.15 m up (the robot's lidar height).
+2. Start the script and wait for "Mapping".
+3. Push it slowly round the room (walking pace or slower, gentle turns) and finish where you started.
+4. Press Enter. It saves `room_map.yaml/.pgm` and turns the map into a Gazebo world with `make_world.py`.
+
+Watch it live with `rviz2`: set Fixed Frame to `map`, then add Map `/map` and LaserScan `/scan`.
+
+- **What the lidar map gives you:** accurate walls, door gaps and table/chair legs, all at the lidar's height.
+- **What it does not give you:** table tops and furniture heights. Add those to a YAML by hand (`map: room_map.yaml`
+  plus `tables:`), or the Gazebo world has walls and leg posts only.
+- **People walking past** leave specks. Set `map_min_blob: 3` in the YAML to drop them; it also drops thin legs.
+
+Gazebo test (`test_map_with_lidar.sh`): the lesson 4 robot is teleported round the placeholder tutorial room like a
+pushed cart, and the script sees only `/scan`.
+Results, 22 Dec 2026, in `results/room_world_2026-12-22/lidar_only_mapping.txt` and `slam_vs_true_overlay_x4.png`:
+- **Accuracy:** median SLAM wall error 5 cm (one map cell), 95% under 16 cm. Every table and chair leg, the cabinet,
+  the lectern, the bin and the door gap are in the right place.
+- **Drift:** it grows along the loop. In the world made from the map, the far wall is 6.05 m away instead of 6.15 m
+  (1.6%).
+- **Missed walls:** only 81% of the true wall cells are found within 10 cm, mostly the walls' outer faces, which no
+  lidar inside the room sees.
+- **Verdict:** good enough for Nav2 tests in the room. For exact wall lengths, tape-measure them and use the YAML
+  outline. On the real robot, wheel odometry and the EKF should do better than odometry that never moves.
+- **Not tested:** the real lidar on a cart (5.5 Hz instead of the sim's 10 Hz, and real noise).
+
+### What you need to understand (ROS 2, for the lecturer)
+The script is a convenience. What it does is ROS 2 that you should be able to explain:
+- **TF chain `map -> odom -> base_link -> laser`.** slam_toolbox publishes `map -> odom`. On the robot, the
+  controller or EKF publishes `odom -> base_link` from the wheels. On a cart there are no wheels, so the script
+  publishes a *static* `odom -> base_link` (odometry that never moves) and leaves all the motion to scan matching.
+- **Why `minimum_travel_distance` / `minimum_travel_heading` go from 0.5 to 0.** slam_toolbox only adds a scan once
+  odometry says the robot moved that far. With odometry that never moves, it would never add one. Instead,
+  `minimum_time_interval: 0.2` adds a scan every 0.2 s. The scan matcher searches about ±0.25 m
+  (`correlation_search_space_dimension: 0.5`) and ±20° (`coarse_search_angle_offset: 0.349`) around the last pose,
+  which is why you must push slowly: 0.3 m/s is 6 cm per added scan.
+- **Lifecycle nodes.** In Jazzy, slam_toolbox is a lifecycle (managed) node. It starts *unconfigured* and does nothing
+  until it is configured and activated. Lesson 4's `online_async_launch.py` does that for you; the script uses
+  `ros2 lifecycle set /slam_toolbox configure` and `activate`. Found the hard way: without it no map appeared
+  (`map_saver` "Failed to spin map subscription").
+- **Map files.** `map_saver_cli` writes a `.pgm` image (0 = wall, 254 = free, 205 = unknown) and a `.yaml` with
+  `resolution` (m per pixel) and `origin` (map position of the bottom-left pixel). Nav2's `map_server` reads the same
+  pair.
+
 ## 2. Making and checking the world
 ```bash
 cd ~/Downloads/ROS2/claude_workspace/experiments/room_world

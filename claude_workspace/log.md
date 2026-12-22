@@ -77,6 +77,9 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - Room worlds: `experiments/room_world/make_world.py` (YAML of measured sizes -> world + lidar-height map),
   `check_world.sh` (lesson 4 robot, lidar vs expected; placeholder tutorial room passed within 6 mm). How-to with the
   iPhone 13 (no LiDAR: tape route) in `methods/room_to_gazebo.md`. Finding: 2D lidar sees only table legs.
+- Lidar-only mapping (`map_with_lidar.sh`, real RPLIDAR on a cart, static odometry, slam_toolbox lifecycle activated by
+  hand) and map -> world (`make_world.py MAP.yaml`). Gazebo test: median 5 cm, far wall 10 cm short over 6 m.
+- Rule saved (CLAUDE.md 10): ROS 2 code is Huy's; Claude writes peripheral code only, with "what you need to understand".
 - Lesson 3 steps D (RViz arrow colours) and E (sim IMU drifting like the real one, after the IMU check) added.
 - F19: PlatformIO Core is now installed by the setup script with the system Python (the extension's own install broke on this PC).
 

@@ -1,0 +1,12 @@
+test_map_with_lidar.sh, 22 Dec 2026: lesson 4 robot teleported round tutorial_room (placeholder sizes) at 0.3 m/s, 0.5 rad/s; slam_toolbox saw only /scan, odometry static.
+SLAM wall cells 1825, true wall cells 1672
+SLAM wall -> nearest true wall: median 5.0 cm, 95% 16.2 cm, max 16.9 cm (1 m = nothing near)
+true wall found by SLAM within 10 cm: 81% (walls the lidar never saw count as missed)
+
+check_world.sh on the world made from the SLAM map:
+world roomcheck_228856: 5 scans, 301 points per scan
+  dir   lidar m   expected m
+    0      1.044       1.03  ok
+   90        inf        inf  ok
+  -90      6.053       6.15  DIFFERENT
+valid 254/301, nearest 0.80 m

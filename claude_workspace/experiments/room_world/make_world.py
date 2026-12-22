@@ -6,7 +6,11 @@ Nav2 need, and boxes make clean, fast Gazebo collisions. A scan mesh (OBJ/DAE/ST
 added as well, for looks or as the only geometry.
 
 Usage: python3 make_world.py ROOM.yaml [OUT_DIR]      (default OUT_DIR: next to the YAML)
+       python3 make_world.py MAP.yaml [OUT_DIR]       a saved SLAM map (map_saver .yaml + .pgm): walls only
 Writes OUT_DIR/<name>.sdf, OUT_DIR/<name>_map.pgm, OUT_DIR/<name>_map.yaml, and prints a summary.
+From a map (or a ROOM.yaml with `map: MAP.yaml` instead of `outline:`): every occupied map cell becomes wall, merged
+into as few boxes as possible; small specks (people, noise) under `map_min_blob` cells are dropped. The world origin is
+the map origin's (0, 0), i.e. where the lidar was when mapping started. No _map.pgm is written: the SLAM map is the map.
 The robot spawns at the world origin, so the YAML's `spawn` point is moved there (everything else is shifted).
 YAML format: see tutorial_room.yaml (every key is commented there).
 """
@@ -16,12 +20,76 @@ import yaml
 def rect(name, cx, cy, cz, sx, sy, sz, yaw, colour):
     return dict(kind='box', name=name, c=(cx, cy, cz), s=(sx, sy, sz), yaw=yaw, colour=colour)
 
+def read_pgm(path):
+    data = open(path, 'rb').read(); fields, pos = [], 0
+    while len(fields) < 4:                      # magic, width, height, maxval; skip # comments
+        while data[pos:pos + 1].isspace(): pos += 1
+        if data[pos:pos + 1] == b'#':
+            pos = data.index(b'\n', pos) + 1; continue
+        end = pos
+        while not data[end:end + 1].isspace(): end += 1
+        fields.append(data[pos:end]); pos = end
+    if fields[0] != b'P5': sys.exit(f"{path}: only binary PGM (P5) is read, this is {fields[0].decode()}")
+    W, H, mx = int(fields[1]), int(fields[2]), int(fields[3])
+    if mx > 255: sys.exit(f"{path}: 16-bit PGM not supported")
+    px = data[pos + 1:pos + 1 + W * H]
+    return W, H, [px[j * W:(j + 1) * W] for j in range(H)]
+
+def map_walls(map_yaml, h, min_blob, colour):
+    """Occupied cells of a ROS map -> boxes (room coordinates = map frame)."""
+    m = yaml.safe_load(open(map_yaml)); res = m['resolution']; ox, oy = m['origin'][0], m['origin'][1]
+    if len(m['origin']) > 2 and abs(m['origin'][2]) > 1e-6: sys.exit("map origin has a yaw: not supported")
+    W, H, rows = read_pgm(os.path.join(os.path.dirname(os.path.abspath(map_yaml)), m['image']))
+    neg = m.get('negate', 0); th = m.get('occupied_thresh', 0.65)
+    occ = [[((v / 255.0) if neg else (255 - v) / 255.0) > th for v in r] for r in rows]
+    seen = [[False] * W for _ in range(H)]      # drop small 8-connected specks
+    for j in range(H):
+        for i in range(W):
+            if occ[j][i] and not seen[j][i]:
+                stack, blob = [(j, i)], []; seen[j][i] = True
+                while stack:
+                    y, x = stack.pop(); blob.append((y, x))
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            yy, xx = y + dy, x + dx
+                            if 0 <= yy < H and 0 <= xx < W and occ[yy][xx] and not seen[yy][xx]:
+                                seen[yy][xx] = True; stack.append((yy, xx))
+                if len(blob) < min_blob:
+                    for y, x in blob: occ[y][x] = False
+    boxes, open_runs = [], {}                   # runs per row, merged downwards while identical
+    for j in range(H + 1):
+        runs = set()
+        if j < H:
+            i = 0
+            while i < W:
+                if occ[j][i]:
+                    k = i
+                    while k < W and occ[j][k]: k += 1
+                    runs.add((i, k)); i = k
+                else: i += 1
+        nxt = {}
+        for r, j0 in open_runs.items():
+            if r in runs: nxt[r] = j0
+            else: boxes.append((r[0], r[1], j0, j))
+        for r in runs:
+            if r not in nxt: nxt[r] = j
+        open_runs = nxt
+    solids = []
+    for k, (i0, i1, j0, j1) in enumerate(boxes):   # pixel rows run from the top (max y) down
+        sx, sy = (i1 - i0) * res, (j1 - j0) * res
+        cx = ox + (i0 + i1) / 2 * res; cy = oy + (H - (j0 + j1) / 2) * res
+        solids.append(rect(f"map_wall_{k}", cx, cy, h / 2, sx, sy, h, 0.0, colour))
+    return solids, sum(sum(r) for r in occ)
+
 def build(room):
     """Return the list of solids, in room coordinates (metres, yaw in rad)."""
     t = room.get('wall_thickness', 0.1); h = room.get('wall_height', 1.2)
     wall_c = room.get('wall_colour', [0.92, 0.92, 0.88])
     solids = []
-    pts = room['outline']; n = len(pts)
+    if room.get('map'):
+        mw, cells = map_walls(room['map'], h, room.get('map_min_blob', 1), wall_c); solids += mw
+        print(f"map {room['map']}: {cells} occupied cells -> {len(mw)} boxes")
+    pts = room.get('outline') or []; n = len(pts)
     doors = {}
     for d in room.get('doors', []) or []:
         doors.setdefault(d['wall'], []).append((d['at'], d['at'] + d['width']))
@@ -164,11 +232,20 @@ def occupancy(room, solids, ox, oy, res, z):
 def main():
     if len(sys.argv) < 2: sys.exit(__doc__)
     src = sys.argv[1]; room = yaml.safe_load(open(src))
+    if 'image' in room:                          # a saved ROS map, not a room description
+        room = {'name': os.path.splitext(os.path.basename(src))[0] + '_world', 'map': src,
+                'source': f"Walls from the SLAM map {os.path.basename(src)}."}
+    elif room.get('map') and not os.path.isabs(room['map']):
+        room['map'] = os.path.join(os.path.dirname(os.path.abspath(src)), room['map'])
     out_dir = sys.argv[2] if len(sys.argv) > 2 else os.path.dirname(os.path.abspath(src))
     os.makedirs(out_dir, exist_ok=True)
     name = room['name']; sx, sy = (room.get('spawn', [0, 0]) + [0, 0])[:2]
     solids = shift(build(room), sx, sy)
     with open(os.path.join(out_dir, f"{name}.sdf"), 'w') as f: f.write(sdf(room, solids, sx, sy))
+    pts = room.get('outline') or []
+    if not pts:
+        print(f"{name}: {len(solids)} boxes, spawn ({sx:g}, {sy:g}) -> world origin (no outline: no _map.pgm written)")
+        print(f"wrote {out_dir}/{name}.sdf"); return
     res = room.get('map_resolution', 0.05); z = room.get('scan_height', 0.15)
     W, H, (x0, y0), rows = occupancy(room, solids, sx, sy, res, z)
     with open(os.path.join(out_dir, f"{name}_map.pgm"), 'wb') as f:
@@ -176,7 +253,6 @@ def main():
     with open(os.path.join(out_dir, f"{name}_map.yaml"), 'w') as f:
         f.write(f"image: {name}_map.pgm\nmode: trinary\nresolution: {res}\norigin: [{x0:.3f}, {y0:.3f}, 0.0]\n"
                 f"negate: 0\noccupied_thresh: 0.65\nfree_thresh: 0.25\n")
-    pts = room['outline']
     area = abs(sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))) / 2
     print(f"{name}: {len(solids)} boxes/cylinders, {len(room.get('meshes', []) or [])} meshes, floor {area:.1f} m^2, "
           f"spawn ({sx:g}, {sy:g}) -> world origin; map {W}x{H} cells at {res} m, lidar slice z = {z} m")

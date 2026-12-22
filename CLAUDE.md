@@ -404,6 +404,10 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
   **how every parameter was derived**: save every script made for headless Gazebo / RViz testing there, with its results.
 - Huy makes the ROS 2 lesson code changes himself from Claude's instructions (`claude_workspace/instructions/`: find /
   replace with / why). Claude edits `test_ros2_packages.sh`, `setup_ros2_ubuntu.sh`, CLAUDE.md and `claude_workspace/`.
+- **Rule (Huy, 22 Dec 2026): all ROS 2 code is Huy's to write unless he allows Claude for that piece; the lecturer may
+  test the team on it.** Claude writes only peripheral code that is not core to understanding ROS 2 (tests, world
+  generators, measurement and setup scripts, optional extras such as the Xbox lift node). When such code uses ROS 2
+  ideas (slam_toolbox params, lifecycle nodes, TF, map files), add a short "what you need to understand" section.
 - No old-code comments any more (git is the history). Commit when a task is done; push only when asked.
 - `archive/` is no longer tracked (git history keeps the files); `logs/` is git-ignored.
 - Test modes now: offline, `--env`, `--sim N`, `--tip` (tipping), `--path` (MATLAB WP1 paths). On Mint (20 Dec): `--sim 2` passes (stop distance left as a decision); `--tip` reports the 15 N push failing at the lift top for 0.001 / 1 kg (a design finding); `--path` passes; 21 Dec on the VM `huy-vm`: steps A-C are in lesson 2 (Claude did B and C on request) and `--sim 2` passes with them, pad lift included; step D (measure payload_z) is open. Lesson 2 cascaded to all 11 workspaces the same day (see the log). 22 Dec (school PC): `--sim 3 4 5 6` pass after two
