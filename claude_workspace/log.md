@@ -132,6 +132,8 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   (`results/lesson4_map_2026-12-22/`). No code change needed. Huy then drove his own loop by
   keyboard: 164 x 132 cells, median 3.8 cm from the real outlines, 95% within 8.8 cm (`huy_loop_map`). **Lesson 4 done.** Next: lesson 5;
   the real lidar can be measured on the bench any time (`experiments/lidar_check/`, huy-vm or the Pi).
+- **Real lidar measured on the bench** (Huy, `huy-vm`): works, 0.996 m at 1.000 m by tape, noise 1 to 4 mm, 7.3 Hz, 0 deg = narrow end.
+  Sensitivity is the best mode, Standard (used in lessons 9, 10, rmit) loses half its points: edit L9-3 for Huy. Script bugs on the way: F27.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:

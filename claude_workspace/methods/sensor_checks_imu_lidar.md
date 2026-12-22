@@ -98,4 +98,21 @@ The sketch has not been compiled or run yet: there is no PlatformIO on the schoo
    really blocks. That gives the sim's `min_angle` / `max_angle`.
 
 The measuring part was tested on fake scans (it read a 1.000 m board as 0.9988 m, std 4 mm with 5 mm noise in).
-The driver part has not run: no lidar was plugged in.
+The driver part first ran on 22 Dec 2026 on `huy-vm` (F27: driver name).
+
+### Measured, 22 Dec 2026 (firmware 1.29, bench, white panel at 1.000 m by tape; `results/lidar_bench_2026-12-22/`)
+
+| Mode | Scan rate | Slots per turn | Missing | Panel at 0 deg | Noise at 0.5-1.5 m / 3-6 m (median) |
+|---|---|---|---|---|---|
+| **Sensitivity** | 7.3 Hz | 720 | **8 %** | 0.996 m | 1.0 mm / 4.1 mm |
+| Boost | 7.3 Hz | 720 | 10 % | 0.996 m | 2.7 mm / 14.6 mm |
+| Express | 7.3 Hz | 360 | 22 % | 0.996 m | 1.2 mm / 5.4 mm |
+| Standard (lessons 9, 10, rmit) | 7.4 Hz | 360 | **53 %** | 1.011 m | 0.8 mm / too few beams |
+| Stability | no scan in 260 s | | | | |
+
+- **Use Sensitivity.** Standard takes only 2000 points/s: 2000 / 7.4 = 270 per turn, so at least a quarter of its 360 slots must stay empty.
+- **0 deg = the narrow (motor) end**, positive angles to the left (the wall on the right was at -90 deg, 0.34 m). With `laser_joint` rpy 0
+  the narrow end must face the front of the robot.
+- The 4 mm at 1 m is within the tape's tolerance, so it is not a lidar error figure. The noise does not depend on the tape.
+- Sim vs real: sim 10 Hz (real 7.3), sim noise std 10 mm (real 1 to 4 mm: the sim is pessimistic, keep it), sim 1 deg step (real 0.5).
+- Not measured: a flat target at 2 and 3 m, dark or shiny surfaces, and the sector the mast blocks (on the robot, lesson 9).

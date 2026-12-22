@@ -391,12 +391,20 @@ SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", SYMLINK+="r
 Trap: ESP32 boards often use the same CP2102 chip as the RPLIDAR adapter (`10c4:ea60`); add `ATTRS{serial}=="..."`
 from `udevadm info -a -n /dev/ttyUSB0 | grep '{serial}' | head -1`, or use `/dev/serial/by-id/`.
 
+### L9-3: scan mode and mounting (measured 22 Dec 2026)
+`lesson9_ws/src/rmitbot_mapping/launch/rplidar.launch.py`, also in `lesson10_ws` and `rmit_ros2_ws`. Find `'scan_mode': 'Standard',`, replace with:
+```python
+                'scan_mode': 'Sensitivity',  # [NOTE] Measured on our A1M8: 8% of the points missing, against 53% in Standard
+```
+**Why:** more points on the walls for SLAM. Mount the lidar with its **narrow (motor) end towards the front of the robot**: that is 0 deg.
+Numbers: `methods/sensor_checks_imu_lidar.md` section 2.
+
 ### L9-2: bringup
 `lesson9_ws/src/rmitbot_bringup/launch/rmitbot.launch.py`: add `controller,`, `localization,`, `rplidar,`, `slamtoolbox,`
 to the return list (the [NOTE]s there mark the place) for a first all-on-PC test. Until udev exists, apply the L8-2 port swap here too.
 
 Done checklist:
-- [ ] `ros2 run rplidar_ros rplidar_composition --ros-args -p serial_port:=/dev/ttyUSB0 -p frame_id:=laser_link -p angle_compensate:=true -p scan_mode:=Standard`, RViz (fixed frame `laser_link`) shows the room
+- [ ] `ros2 run rplidar_ros rplidar_composition --ros-args -p serial_port:=/dev/ttyUSB0 -p frame_id:=laser_link -p angle_compensate:=true -p scan_mode:=Sensitivity`, RViz (fixed frame `laser_link`) shows the room
 - [ ] same on the Pi over SSH; `/dev/esp32` and `/dev/rplidar` survive swapping USB ports
 - [ ] box in front shows in front in RViz (else `laser_joint` yaw needs pi); build and save a lab map
 

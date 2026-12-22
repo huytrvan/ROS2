@@ -1,0 +1,22 @@
+Boost        valid 90% | beams seen in >80% of scans 634 of 720 | target line: 0.9955 m, tilt -2.0 deg, scatter 0.8 mm (32 beams)
+      0.15-0.5  m: 277 beams, noise median 1.2 mm, 90% below 14.6 mm
+       0.5-1.5  m: 269 beams, noise median 2.7 mm, 90% below 59.8 mm
+       1.5-3    m:  27 beams, noise median 45.3 mm, 90% below 649.1 mm
+         3-6    m:  61 beams, noise median 14.6 mm, 90% below 212.9 mm
+      range at -90 / +90 / 180 deg: 0.34 0.57 0.56
+Express      valid 78% | beams seen in >80% of scans 254 of 360 | target line: 0.9959 m, tilt -2.4 deg, scatter 0.6 mm (17 beams)
+      0.15-0.5  m: 109 beams, noise median 0.9 mm, 90% below 1.9 mm
+       0.5-1.5  m: 119 beams, noise median 1.2 mm, 90% below 41.4 mm
+       1.5-3    m:   8 beams, noise median 2.7 mm, 90% below 4.1 mm
+         3-6    m:  18 beams, noise median 5.4 mm, 90% below 9.2 mm
+      range at -90 / +90 / 180 deg: 0.34 0.59 0.56
+Sensitivity  valid 92% | beams seen in >80% of scans 644 of 720 | target line: 0.9962 m, tilt -2.4 deg, scatter 0.7 mm (32 beams)
+      0.15-0.5  m: 288 beams, noise median 0.5 mm, 90% below 1.1 mm
+       0.5-1.5  m: 264 beams, noise median 1.0 mm, 90% below 3.0 mm
+       1.5-3    m:  30 beams, noise median 3.0 mm, 90% below 671.4 mm
+         3-6    m:  62 beams, noise median 4.1 mm, 90% below 21.5 mm
+      range at -90 / +90 / 180 deg: 0.34 0.82 0.56
+Standard     valid 47% | beams seen in >80% of scans 32 of 360 | target line: 0.2943 m, tilt +77.2 deg, scatter 211.8 mm (4 beams)
+      0.15-0.5  m:  10 beams, noise median 1.4 mm, 90% below 2.1 mm
+       0.5-1.5  m:  16 beams, noise median 0.8 mm, 90% below 1.9 mm
+      range at -90 / +90 / 180 deg: 0.34 3.15 0.57
