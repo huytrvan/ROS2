@@ -549,7 +549,7 @@ lesson_checks() {   # lesson_checks N
     if ls "$HOME"/ed3_room_map*.yaml >/dev/null 2>&1; then ok "Map saved: $(ls "$HOME"/ed3_room_map*.yaml | head -1)"
     else todo "Save the map (report, later lessons)" "with the sim running: ros2 run nav2_map_server map_saver_cli -f ~/ed3_room_map"; fi
     passed_note sim 4 "$dir" "/scan, /map, map -> odom"
-    hand "RViz LaserScan (Best Effort) lines up with the walls" "The lidar sees past the lift carriage (no ring of hits)"
+    hand "Drive round the wall in RViz once and take a screenshot of the map (scan and map accuracy: claude_workspace/results/lesson4_map_2026-12-22)"
     ;;
   5|6|10)
     local np="$dir/src/rmitbot_navigation/config/nav2_params.yaml" vx

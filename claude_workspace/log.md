@@ -127,6 +127,9 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   `rmit_ros2_ws`, then optimize it for the Pi 5 (`instructions/final_project_rmit_ros2_ws.md`).
 - Checklist L8-6 added: how to keep the heading error small on the real robot (wheel spacing, 10-turn test, k, gyro bias, noise values),
   after Huy asked what to do about the 7.42 deg. F26: IMU rounding and bias in the firmware.
+- Lesson 4: `experiments/lesson4_map/run.sh` replaces two checks by eye. Scan on the walls within 8 mm (median), nothing blocks the
+  lidar, 63 s loop, saved map within 1.2 cm (median) of the real outlines, `map -> odom` 0.3 cm / 0.23 deg
+  (`results/lesson4_map_2026-12-22/`). No code change needed. Left: Huy drives it, saves his own map, screenshot.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:

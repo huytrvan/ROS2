@@ -168,11 +168,13 @@ Done checklist:
 Code: `slam.yaml` comments fixed, `slam_params_file` key, default world `ed3_room.sdf`. Correct.
 
 Done checklist:
-- [ ] `--sim 4`; `ros2 topic hz /scan` ~10 Hz, 301 ranges
-- [ ] RViz LaserScan on `/scan` (Reliability: Best Effort) lines up with the walls
-- [ ] drive around: `/map` grows; TF has `map -> odom -> base_footprint`
+- [x] `--sim 4`; `ros2 topic hz /scan` ~10 Hz, 301 ranges (22 Dec)
+- [x] the scan lines up with the walls: median error 8 mm, no stray beam (`experiments/lesson4_map/run.sh`, 22 Dec)
+- [x] `/map` grows, `map -> odom` exists; saved map vs real room: median 1.2 cm, 95% within 6.2 cm (same run)
+- [ ] Huy: drive it in RViz (both sides of the wall) and take a screenshot. No dots in RViz: set the LaserScan's Reliability to Best Effort
 - [ ] save the map: `ros2 run nav2_map_server map_saver_cli -f ~/ed3_room_map`
-- [ ] lidar sees past the lift carriage at its lowest position (no ring of hits around the robot)
+- [x] lidar sees past the lift carriage (no hit nearer than the furniture, lift at 0 and 0.15 m). Sim only, and the sim lift starts
+  0.4 m up: the real lowest carriage (0.179 m in CAD) and the rear gap are checked with the real lidar in lesson 9
 
 ---
 

@@ -1,0 +1,11 @@
+scan, lift at -0.00 m: 175 beams on the walls/furniture, median error 8 mm; 0 beams differ (box edges): []; nearest hit 0.81 m
+scan, lift at 0.15 m: 175 beams on the walls/furniture, median error 7 mm; 0 beams differ (box edges): []; nearest hit 0.81 m
+scan, after the loop: 166 beams on the walls/furniture, median error 6 mm; 0 beams differ (box edges): []; nearest hit 0.93 m
+map -> odom after the loop: 0.3 cm, -0.23 deg
+loop 63 s, map known cells 523 -> 13818, 16 updates
+saved map 167 x 131 cells of 0.05 m; 594 wall cells: median 1.2 cm, 95% 6.2 cm, max 11.2 cm from the real outline
+  wall_mid        100% of its outline is in the map
+  bed_ward_a       55% of its outline is in the map
+  cabinet_ward_a   60% of its outline is in the map
+  bed_ward_b       98% of its outline is in the map
+  trolley_ward_b  100% of its outline is in the map
