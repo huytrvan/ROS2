@@ -306,3 +306,13 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 - **Seen:** 2 of 12 starts. `nav.log`: "failed to send response to /planner_server/change_state (timeout)", then nothing; the robot ignores every goal.
 - **Cause:** one start-up reply between Nav2's lifecycle manager and its servers is lost. Not tied to a setting (seen with DWB and with MPPI; both started on the next try).
 - **What to do:** close the launch and start again. Check: `ros2 lifecycle get /bt_navigator` must say `active`.
+
+## F31: the AprilTag size from the PDF is wrong (lesson 6, 23 Dec 2026), 1 line for Huy
+- **Seen:** first check of the tag's position with the robot (`--sim 6`): 9.7 cm too close from 2.0 m, 6.3 cm from 1.2 m. An error that grows with distance = scale.
+- **Cause:** `size: 0.1215` = 6/8 x 0.162. The black square is 8 of the picture's 10 squares (measured: 720 of 900 pixels), so 0.8 x 0.162 = **0.1296 m**.
+- **Proof:** same pictures, both sizes, 0.5 to 2 m (`experiments/lesson6_tag/run.sh`, 7 s): 0.1215 is 4.8 to 5.9% short, 0.1296 is 0.4 to 1.5% long.
+- **Our own error:** CLAUDE.md and the offline test demanded 0.1215. Both corrected. `rmit_ros2_ws` has 0.117 from a past team's print: measure ours.
+
+## F32: the tag is plain white with the `ogre2` renderer (23 Dec 2026), no change needed
+- The tag model glows (`<emissive>` 1), which `ogre2` turns into a white square. Lesson 6 sensors use `ogre` (`rmitbot_laser.xacro`), where it is fine.
+  **Do not switch that line to `ogre2`.** Removing the glow is no fix: the room light comes from behind the tag, it gets dark and 2 m is 4% off (ogre) or not seen (ogre2).

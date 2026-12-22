@@ -1,0 +1,5 @@
+camera to tag   size 0.1215 (6/8)        size 0.1296 (8/10)
+0.5 m           not detected      not detected   
+1.0 m           not detected      not detected   
+1.5 m           not detected      not detected   
+2.0 m           not detected      not detected   

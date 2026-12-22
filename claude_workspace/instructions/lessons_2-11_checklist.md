@@ -282,12 +282,14 @@ a goal to the side makes it strafe instead of turning first.
 
 ## Lesson 6: Robot Vision (sim)
 **Purpose:** camera + AprilTag. A tag at a known place gives an absolute position (docking, drift reset).
-**Key idea:** tag size = black square only = 6/8 x 0.162 = **0.1215 m** (set in `apriltag_params.yaml`).
+**Key idea:** tag size = black square only = 8/10 x 0.162 = **0.1296 m** (`apriltag_params.yaml`; the PDF's 6/8 = 0.1215 is wrong, F31).
 apriltag_ros is built from source on the no-sudo PC (OpenCV 5 patch, gotcha in `claude_workspace/findings/bugs_and_fixes.md`).
 
 Done checklist:
-- [ ] `--sim 6`; `/camera/image` and `/camera/camera_info` publish; RViz Image shows the world
-- [ ] tag in view: `ros2 topic echo /detections` lists id 0, TF has `tag36h11:0` near the world position (PDF [3.8, 0, 0.2])
+- [ ] **Huy: tag size 0.1296** (`lesson6_steps_for_huy.md`, step A), then `--sim 6` again
+- [x] PDF read (23 Dec): camera, tag and detector are all there, no other task
+- [x] `--sim 6`; `/camera/image` and `/camera/camera_info` publish; RViz Image shows the world
+- [x] tag in view (`--sim 6` now drives round the wall and checks it): `ros2 topic echo /detections` lists id 0, TF has `tag36h11:0` near the world position (PDF [3.8, 0, 0.2])
 - [ ] decide whether the camera rides the tray (child of `base_link` now; re-parent to `lift_carriage_1` if needed)
 
 ---
@@ -501,7 +503,7 @@ is `rmit_ros2_ws/src/rmitbot_vision`.
 Done checklist:
 - [ ] `ros2 topic hz /image_raw` >= 10 Hz on the PC (ASM1 U9)
 - [ ] calibration matches your camera (`ostwebcam.yaml` is the past team's): `ros2 run camera_calibration cameracalibrator --size 8x6 --square <m> --ros-args -r image:=/image_raw`
-- [ ] AprilTag on the real camera (tag 0.1215 if printed at 0.162); door tag from 2 m (ASM1 U9)
+- [ ] AprilTag on the real camera (measure the black square with a ruler: 0.1296 if the whole tag is printed at 0.162); door tag from 2 m (ASM1 U9)
 - [ ] ASM1 text: D4.2 and Table 33 say Camera Module 3 / `camera_ros` -> change to USB webcam / `usb_cam`
 
 ---

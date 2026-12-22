@@ -215,7 +215,7 @@ Not yet done in `rmit_ros2_ws`: its `rpi.launch.py`/`pc.launch.py` do not start 
    356 mm in the user's notes is probably the outside-to-outside width, not wheel centre to wheel centre.
 5. `lesson9_ws`/`lesson10_ws` still need the ExcelBot values carried in. Lesson 10's bringup already has the PC/RPi split in comments.
 6. `rmit_ros2_ws` laser mount (`laser_joint` z 0.12) was not re-checked against the new platform/lift geometry.
-7. Camera: ASM1 says Camera Module 3, the team uses a USB webcam (7.1). AprilTag size in the YAML must stay 0.1215 (6/8 x 0.162).
+7. Camera: ASM1 says Camera Module 3, the team uses a USB webcam (7.1). AprilTag size: 0.1296 in the sim (8/10 x 0.162; the PDF's 0.1215 is wrong, F31); measure the black square of the printed tag.
 
 ### 7.5 ASM1 facts worth keeping (proposal "ExcelBot Absolute Final v3")
 Kit frame 306 x 280 mm, 97 mm Mecanum wheels (r = 0.0485), JGB37-520 333 rpm motors (34 rad/s max, 330 counts/turn after the /4),
@@ -427,5 +427,5 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
 - 22 Dec evening (school PC): lesson 3 runs live; F20 keyboard window (xterm stand-in), F21 Ogre 1 plugin, F22 keyboard
   release jolt (Huy applies `instructions/lesson3_steps_for_huy.md` step F himself, then Claude cascades to 2, 4-6). All
   done, cascaded and committed the same evening, his ogre2 edits included. Handover entry at the end of `claude_workspace/log.md`.
-- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F30),
+- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F32),
   `instructions/lessons_2-11_checklist.md` (replaces the study-project checklist named in 9.5), `methods/`.

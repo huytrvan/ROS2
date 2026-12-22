@@ -570,8 +570,9 @@ lesson_checks() {   # lesson_checks N
     if (( n == 6 )); then
       (( HAVE_ROS && ! HAVE_APRILTAG )) &&
         skip "Lesson 6 cannot launch yet: rmitbot.launch.py starts apriltag_ros, which is not installed here (rerun the installer)"
-      grep -qE '^\s*size:\s*0\.1215' "$dir"/src/rmitbot_vision/config/*.yaml 2>/dev/null &&
-        ok "AprilTag size 0.1215 m (black square only)" || bad "AprilTag size is not 0.1215 m: tag distances will be wrong" "apriltag yaml: size: 0.1215"
+      grep -qE '^\s*size:\s*0\.1296' "$dir"/src/rmitbot_vision/config/*.yaml 2>/dev/null &&
+        ok "AprilTag size 0.1296 m (black square = 8 of the picture's 10 squares)" ||
+        bad "AprilTag size is not 0.1296 m: distances come out wrong (0.1215 from the PDF: 5% too short)" "apriltag_params.yaml: size: 0.1296, see lesson6_steps_for_huy.md"
       hand "Decide whether the camera must ride the tray (it is on base_link now)"
     fi
     if (( n == 10 )); then
@@ -989,6 +990,105 @@ tf_test() {   # tf_test N WSDIR: who publishes odom -> base_footprint, and the v
   [[ -s $out/$name.pdf ]] && info "TF tree for the report: ${out#"$REPO"/}/$name.pdf"
 }
 
+write_tag_py() { cat >"$TMP/tag.py" <<'PYEOF'
+# Lesson 6: drive around the wall on the keyboard topic (if the tag is behind it), then let Nav2 look at the AprilTag from about 2 m and 1 m.
+# "camera" = Gazebo's true robot position + what the camera measured, so it shows the camera and tag size only.
+# "map" = the tag in the map frame, so it also holds the EKF and SLAM error: this is what the robot would use.
+import math, os, re, sys, threading, time
+import rclpy
+from rclpy.action import ActionClient
+from rclpy.duration import Duration
+from rclpy.executors import SingleThreadedExecutor
+from rclpy.parameter import Parameter
+from rclpy.time import Time
+from apriltag_msgs.msg import AprilTagDetectionArray
+from geometry_msgs.msg import TwistStamped
+from nav2_msgs.action import NavigateToPose
+from tf2_ros import Buffer, TransformListener
+from gz.transport13 import Node as Gz
+from gz.msgs10.pose_v_pb2 import Pose_V
+world, sdf = sys.argv[1:3]
+TAG = [float(v) for v in re.search(r'<pose>\s*([^<]+)</pose>', open(sdf).read()).group(1).split()[:3]]
+CAM = 0.15                                     # camera_joint x in rmitbot_camera.xacro, only used for the viewing distance
+rclpy.init(); n = rclpy.create_node('tag_check', parameter_overrides=[Parameter('use_sim_time', value=True)])
+P = [None]; seen = []; R = {}
+def pose(m):
+    for o in m.pose:
+        if o.name == 'rmitbot': P[0] = (o.position.x, o.position.y, 2*math.atan2(o.orientation.z, o.orientation.w))
+gz = Gz(); gz.subscribe(Pose_V, world, pose)
+def det(m):
+    if P[0] and any(d.id == 0 for d in m.detections):
+        x, y, a = P[0]; seen.append((time.time(), math.hypot(TAG[0] - x - CAM*math.cos(a), TAG[1] - y - CAM*math.sin(a))))
+n.create_subscription(AprilTagDetectionArray, '/detections', det, 10)
+buf = Buffer(); tfl = TransformListener(buf, n)
+key = n.create_publisher(TwistStamped, '/cmd_vel_keyboard', 10); ac = ActionClient(n, NavigateToPose, 'navigate_to_pose')
+ex = SingleThreadedExecutor(); ex.add_node(n); threading.Thread(target=ex.spin, daemon=True).start()
+def until(f, t):
+    e = time.time() + t
+    while time.time() < e:
+        if f(): return True
+        time.sleep(0.05)
+    return False
+def end(msg=None):
+    if msg: print('fail', msg)
+    sys.stdout.flush(); os._exit(0)
+if not until(lambda: P[0], 10): end('no robot pose from Gazebo')
+wrap = lambda a: math.atan2(math.sin(a), math.cos(a))
+for gx, gy in ((0, 2.8), (3.0, 2.8), (3.0, 0.6)) if TAG[0] > 1 else ():   # only if the tag is behind the wall
+    e = time.time() + 40; d = 9
+    while time.time() < e:
+        x, y, a = P[0]; d = math.hypot(gx - x, gy - y)
+        if d < 0.1: break
+        w = math.atan2(gy - y, gx - x) - a; h = wrap(w) if d > 0.3 else 0.0; v = min(0.5, 0.9*d)*max(0.0, math.cos(h)); m = TwistStamped()
+        m.header.stamp = n.get_clock().now().to_msg(); m.header.frame_id = 'base_footprint'
+        m.twist.linear.x, m.twist.linear.y, m.twist.angular.z = v*math.cos(w), v*math.sin(w), max(-0.8, min(0.8, 1.5*h)); key.publish(m); time.sleep(0.03)
+    if d > 0.3: end(f'the drive around the wall stopped at {P[0][0]:.1f}, {P[0][1]:.1f}')
+key.publish(TwistStamped()); time.sleep(6)      # let the map catch up, and twist_mux hand over to Nav2
+if not ac.wait_for_server(5.0): end('no navigate_to_pose server')
+for gx in (TAG[0] - 2.3, TAG[0] - 1.3):
+    g = NavigateToPose.Goal(); g.pose.header.frame_id = 'map'; g.pose.pose.position.x = gx; g.pose.pose.orientation.w = 1.0
+    f = ac.send_goal_async(g); until(f.done, 10); h = f.result() if f.done() else None
+    if h is None or not h.accepted: end(f'Nav2 refused the goal x {gx:.1f}')
+    r = h.get_result_async()
+    if not until(r.done, 80) or r.result().status != 4: end(f'Nav2 did not reach x {gx:.1f}, y 0')
+    time.sleep(2); t0 = time.time(); C = []; M = []; last = None
+    while time.time() - t0 < 5:
+        try:
+            q = buf.lookup_transform('base_footprint', 'tag36h11:0', Time())
+            if q.header.stamp != last and (n.get_clock().now() - Time.from_msg(q.header.stamp)) < Duration(seconds=1.0):
+                last = q.header.stamp; v = q.transform.translation; x, y, a = P[0]
+                C.append((x + v.x*math.cos(a) - v.y*math.sin(a), y + v.x*math.sin(a) + v.y*math.cos(a), v.z))
+                v = buf.lookup_transform('map', 'tag36h11:0', Time()).transform.translation; M.append((v.x, v.y, v.z))
+        except Exception: pass
+        time.sleep(0.03)
+    x, y, a = P[0]; dist = math.hypot(TAG[0] - x - CAM*math.cos(a), TAG[1] - y - CAM*math.sin(a))
+    if len(C) < 3: print(f'unseen {dist:.2f}'); continue
+    av = lambda L: [sum(c)/len(L) for c in zip(*L)]; c, mp = av(C), av(M); er = lambda q: 100*math.dist(q, TAG)
+    print(f'tag {dist:.2f} {er(c):.1f} {er(mp):.1f} {100*max(math.dist(q, c) for q in C):.1f} {len(C)} ({c[0]:.2f},{c[1]:.2f},{c[2]:.2f}) ({mp[0]:.2f},{mp[1]:.2f},{mp[2]:.2f})')
+if seen: print(f'far {max(s[1] for s in seen):.2f}')
+end()
+PYEOF
+}
+
+tag_test() {   # tag_test WSDIR WORLD_TOPIC: the camera finds the AprilTag at the right place
+  local res k a b c d e f g n_ok=0
+  write_tag_py
+  res=$(timeout 300 python3 "$TMP/tag.py" "$2" "$1/src/rmitbot_description/models/apriltag_36h11_0/model.sdf" 2>"$TMP/tag.err")
+  while read -r k a b c d e f g; do
+    case $k in
+      fail) bad "AprilTag check stopped: $a $b $c $d $e $f $g" "Nav2 and twist_mux log in $LOG.sim6" ;;
+      unseen) info "AprilTag not detected from $a m" ;;
+      far) info "AprilTag first detected from $a m on this drive" ;;
+      tag) n_ok=$(( n_ok + 1 ))
+        if awk -v d="$a" -v x="$b" -v y="$c" 'BEGIN {m = 3*d; if (m < 3) m = 3; exit !(x < m && y < 15)}'; then
+          ok "AprilTag id 0 from $a m: position $b cm off by camera alone, $c cm off on the map (scatter $d cm, $e samples)"
+        else bad "AprilTag from $a m is at the wrong place: camera says $f, map says $g ($b / $c cm off)" "tag size 0.1296 in apriltag_params.yaml; camera_joint in rmitbot_camera.xacro; map error if only the second is large"; fi ;;
+    esac
+  done <<<"$res"
+  [[ -n $res ]] || { bad "The AprilTag check did not run" "$(tail -n 1 "$TMP/tag.err" | cut -c1-160)"; return; }
+  (( n_ok )) || grep -q '^fail' <<<"$res" || bad "AprilTag never detected, from about 2 m and 1 m" "apriltag_node running? /camera/image remap in apriltag.launch.py; tag family 36h11"
+}
+
 joy_test() {   # joy_test WSDIR: teleopjoy.launch.py with a simulated pad on /joy
   local dir=$1 jlog="$TMP/joy.log" a b d t=0 en
   ( set +u; cd "$dir" && source install/setup.bash >/dev/null 2>&1
@@ -1219,8 +1319,7 @@ sim_test() {   # sim_test N
     local hz
     hz=$(topic_hz /camera/image); [[ -n $hz ]] && ok "/camera/image publishes ($hz Hz)" || bad "No /camera/image" "camera bridge in gazebo.launch.py"
     timeout 10 ros2 topic echo /camera/camera_info --once >/dev/null 2>&1 && ok "/camera/camera_info publishes" || bad "No /camera/camera_info" "camera bridge"
-    if timeout 12 ros2 topic echo /detections --once 2>/dev/null | grep -qE '^\s*id: 0'; then ok "AprilTag id 0 detected"
-    else skip "AprilTag not seen from the start point (drive until it is in view: checklist)"; fi
+    tag_test "$dir" "$world"
   fi
 
   cp "$slog" "$LOG.sim$n"

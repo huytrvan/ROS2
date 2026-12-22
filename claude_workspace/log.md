@@ -143,6 +143,8 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   Lesson 10 keeps its own speeds (0.4 m/s); its linear limits went from 2.0 to 0.5 m/s^2 like the limiter (Huy agreed, 23 Dec). `rmit_ros2_ws` waits for the final step.
 - `--sim 6` passes with the cascaded settings (39 passed), Nav2 goal included.
 - Jerk measured (F29): small twitches with DWB, not mainly from replanning; MPPI halves them. Nav2 start-up hang: F30. **Next: MPPI decision with Harry, lesson 6.**
+- Lesson 6 started (23 Dec): PDF read; `--sim 6` now drives round the wall and measures the AprilTag. Found: PDF tag size wrong (F31). **Next: Huy's 1 line
+  (`instructions/lesson6_steps_for_huy.md`), then `--sim 6`.** Tag stays at x 3.8 m as in the PDF.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
