@@ -18,7 +18,7 @@ def generate_launch_description():
     # Path to the controller config file
     pkg_path_controller = get_package_share_directory("rmitbot_controller")
     config_controller = os.path.join(pkg_path_controller, 'config', 'rmitbot_controller.yaml')
-    
+
     # Path to the package
     pkg_path_description = get_package_share_directory("rmitbot_description")
     urdf_path = os.path.join(pkg_path_description, 'urdf', 'rmitbot.urdf.xacro')
@@ -52,8 +52,7 @@ def generate_launch_description():
             '--controller-ros-args', '-r mecanum_drive_controller/controller_state:=controller_state',
         ],
     )
-    
-    # controller must be spawned after the jsb
+
     #---------------------------------------------------------------------------------
     # [NOTE] Separate spawner for the lift (isolated from 'mecanum_drive_controller') so that if the lift controller fails to load, the base 'mecanum_drive_controller' can still drive (and vice versa).
     lift_controller_spawner = Node(
@@ -73,14 +72,15 @@ def generate_launch_description():
         parameters=[config_controller],
     )
 
+    # controller must be spawned after the jsb
     controller_spawner_delayed = RegisterEventHandler(
         event_handler=OnProcessExit(
             target_action=joint_state_broadcaster_spawner,
-            # on_exit=[controller_spawner],
             # [NOTE] Lift spawner and base controller start after 'joint_state_broadcaster'.
             on_exit=[controller_spawner, lift_controller_spawner, lift_ramp],
             )
         )
+
 
     return LaunchDescription(
         [
