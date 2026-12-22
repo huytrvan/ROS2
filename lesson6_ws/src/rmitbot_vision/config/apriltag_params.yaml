@@ -1,9 +1,7 @@
-# apriltag_node:
 /**:
   ros__parameters:
     image_transport: raw
     family: 36h11
-    # size: 0.162
     size: 0.1215 #6/8*0.162
     max_hamming: 0
     profile: false        # print profiling information to stdout
@@ -18,9 +16,5 @@
     
     pose_estimation_method: "pnp" # method for estimating the tag pose
 
-    # tag: 
-    #   ids: [0]            # tag ID
-    #   frames: [apriltag_36h11_0]  # optional frame name
-    #   sizes: [0.1215]   # optional tag-specific edge size
 
 

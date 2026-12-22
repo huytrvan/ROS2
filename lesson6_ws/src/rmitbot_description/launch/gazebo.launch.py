@@ -17,7 +17,7 @@ def generate_launch_description():
     # Path to the package
     pkg_path = get_package_share_directory("rmitbot_description")
     # Path to the world file
-    # world_path = os.path.join(pkg_path, 'world', 'room_8x8.world')   # lab world, use it to compare with the course answers
+    # [NOTE] To compare with the course answers, use the lab world: 'room_8x8.world' in place of 'ed3_room.sdf'.
     # ED3 (Duy): test world (inner wall with a 1 m gap, beds, cabinet, trolley; no outer walls). Default since 17 Dec 2026 (Huy)
     world_path = os.path.join(pkg_path, 'world', 'ed3_room.sdf')
     
@@ -49,10 +49,7 @@ def generate_launch_description():
         output=     "screen",
         arguments=[
             "-file", os.path.join(pkg_path, "models", "apriltag_36h11_0", "model.sdf"),
-            # "-name", "tag0", 
             "-name", "apriltag_36h11_0",
-            # "-x", "3.8", "-y", "0", "-z", "0.2",
-            # "-R", "0", "-P", "1.5708", "-Y", "0"   # pitch 90° → vertical tag
     ],
 )
 
@@ -66,7 +63,6 @@ def generate_launch_description():
                     "/camera/image@sensor_msgs/msg/Image[gz.msgs.Image",
                     "/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo", 
                     ], 
-        # remappings=[('/imu', '/imu/out')], 
     )
 
     return LaunchDescription([

@@ -4,8 +4,7 @@
     <joint name="camera_joint" type="fixed">
         <parent link="base_link" />
         <child link="camera_link" />
-        <!-- <origin xyz="0.15 0 0.08" rpy="0 0 0" /> -->
-        <origin xyz="0.15 0 0.1285" rpy="0 0 0" /> <!-- ED3 (Duy): base_link now on the floor (was +0.0485) -->
+        <origin xyz="0.15 0 0.1285" rpy="0 0 0" />
     </joint>
 
     <link name="camera_link">
@@ -13,7 +12,6 @@
             <geometry>
                 <box size="0.010 0.03 0.03" />
             </geometry>
-            <!-- <material name="red"/> -->
         </visual>
     </link>
 

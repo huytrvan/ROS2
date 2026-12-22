@@ -4,13 +4,9 @@
     <static>true</static>
     <link name="tag_link">
       <!-- Lift slightly to avoid z-fighting if placed on the floor -->
-      <!-- <pose>3.8 0 0.2 0 -1.5708 0</pose> -->
       <pose> 3.8 0 0.2 1.5708 0 -1.5708</pose>
       <collision name="col">
         <geometry>
-          <!-- <box>
-            <size>0.162 0.162 0.001</size>
-          </box> -->
           <plane>
             <normal>0 0 1</normal>
             <size>0.162 0.162</size>
@@ -38,7 +34,6 @@
           <diffuse>1 1 1 1</diffuse>
           <specular>0 0 0 1</specular>
           <emissive>1 1 1 1</emissive>
-          <!-- <double_sided>true</double_sided> -->
         </material>
 
         <cast_shadows>false</cast_shadows>
