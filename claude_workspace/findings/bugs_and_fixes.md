@@ -203,3 +203,11 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   starting gnome-terminal (setup script and the installed copy). Not yet confirmed by a relaunch.
 - Meanwhile: run the keyboard node in a terminal of its own (`ros2 run rmitbot_controller rmitbot_teleop_keyboard.py
   --ros-args -p use_sim_time:=true -p stamped:=true`).
+
+### F21. Gazebo window empty in lessons 1-3 and 7-10 on the school PC (fixed 22 Dec 2026)
+- Lesson 3 launch: Gazebo opens, the entity tree lists `rmitbot`, but the 3D view stays blank. Log: `Failed to load plugin
+  [gz-rendering-ogre] : couldn't find shared library ... In conda-forge, the ogre (Ogre 1.x) render engine is packaged separately`.
+- Cause: the course's `gazebo.launch.py` in lessons 1-3 and 7-10 passes `--render-engine ogre` (Ogre 1). The RoboStack
+  environment had only the `ogre2` plugin. Lessons 4-6 do not force an engine (default ogre2), so they showed fine.
+- Fix (no lesson change): `micromamba install --freeze-installed gz-rendering8-ogre` (2 packages, nothing else changed;
+  dry run first), and the setup script now installs it as an extra. The apt route (VM, Pi) ships Ogre 1 with Gazebo.

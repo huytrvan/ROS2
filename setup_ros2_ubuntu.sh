@@ -281,6 +281,8 @@ install_nosudo() {
 
   # Extras one at a time, so one that does not resolve cannot break the main install.
   # joy + teleop_twist_joy: Xbox pad (lesson 2); urdfdom: check_urdf; plotjuggler: speed/drift plots.
+  # gz-rendering8-ogre: the Ogre 1 render plugin. The course's gazebo.launch.py (lessons 1-3, 7-10) starts Gazebo with
+  # "--render-engine ogre"; conda-forge packages Ogre 1 separately, so without it the Gazebo window stays empty (22 Dec 2026).
   # The whole core list is named again with each extra. Without it (20 Dec 2026 run) installing
   # apriltag_ros made the solver REMOVE 77 core packages (ros2_control, Gazebo, Nav2, desktop) to make room.
   # With it, an extra that clashes simply fails and is listed at the end.
@@ -292,7 +294,7 @@ install_nosudo() {
   # 20260526 to 20260817, and ros_gz_bridge and gz_ros2_control (built against the old one) stopped
   # loading ("libabsl_hash.so.2605.0.0: cannot open shared object file"). Now such an extra is skipped.
   local p xlog="$XLOG"
-  for p in ros-jazzy-joy ros-jazzy-teleop-twist-joy urdfdom ros-jazzy-plotjuggler-ros \
+  for p in ros-jazzy-joy ros-jazzy-teleop-twist-joy urdfdom ros-jazzy-plotjuggler-ros gz-rendering8-ogre \
            ros-jazzy-camera-calibration ros-jazzy-image-transport-plugins ros-jazzy-apriltag-ros; do
     grep -qxF "$p" <<<"$installed" && continue
     # Already built from source (see "apriltag_ros from source" below): no need to ask the solver again.
