@@ -138,12 +138,10 @@ hardware_interface::return_type RmitbotInterface::read(const rclcpp::Time &,
     auto dt = (rclcpp::Clock().now() - last_run_).seconds();
     std::string message;
     arduino_.ReadLine(message);
-    // RCLCPP_INFO(rclcpp::get_logger("RmitbotInterface"), "Message Received: %s", message.c_str());
 
     // Remove only the newline and carriage return characters (i.e., \n, \r)
     message.erase(std::remove(message.begin(), message.end(), '\n'), message.end());
     message.erase(std::remove(message.begin(), message.end(), '\r'), message.end());
-    // RCLCPP_INFO(rclcpp::get_logger("RmitbotInterface"), "Trimmed message: '%s'", message.c_str());
 
     // Check for proper start and end delimiters
     if (!message.empty() && message.front() == '<' && message.back() == '>') {
@@ -151,13 +149,10 @@ hardware_interface::return_type RmitbotInterface::read(const rclcpp::Time &,
       std::string data = message.substr(1, message.size() - 2);
       std::stringstream ss(data);
       std::string token;
-      // std::vector<float> velocities;
       std::vector<float> states_data;
-      // RCLCPP_INFO(rclcpp::get_logger("RmitbotInterface"), "Data Received: %s", data.c_str());
 
       while (std::getline(ss, token, '\t')) {
         states_data.push_back(std::stof(token)); // Store the right_vel and left_vel in the vector
-        // RCLCPP_INFO(rclcpp::get_logger("RmitbotInterface"), "Parsed velocities: %.2f, %.2f", velocity_states_.at(0), velocity_states_.at(1));
       }
 
       // Update each wheel state
@@ -185,7 +180,6 @@ hardware_interface::return_type RmitbotInterface::read(const rclcpp::Time &,
     }
     last_run_ = rclcpp::Clock().now();
   }
-  // RCLCPP_INFO(rclcpp::get_logger("RmitbotInterface"), "read() was called");
   return hardware_interface::return_type::OK;
 }
 

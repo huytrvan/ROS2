@@ -38,7 +38,7 @@ void setup()
   controller2.begin(); // Initialize the controller
   controller3.begin(); // Initialize the controller
   controller4.begin(); // Initialize the controller
-  // IMUBegin();          // Initialize the IMU
+  // [NOTE] No IMU in lesson 7. Lesson 8 calls IMUBegin() here and IMUGetData() in loop().
 }
 
 void loop()
@@ -55,7 +55,6 @@ void loop()
   motor2.send_pwm(MOT2_cmd);   // Send the PWM command to the motor
   motor3.send_pwm(MOT3_cmd);   // Send the PWM command to the motor
   motor4.send_pwm(MOT4_cmd);   // Send the PWM command to the motor
-  // IMUGetData();                // Get the data from the IMU
   SerialDataPrint();           // Print the data to the Serial Monitor
   SerialDataRead();            // Write the data to the Serial Monitor
 }

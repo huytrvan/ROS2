@@ -4,7 +4,7 @@
     <ros2_control name="RobotSystem" type="system">    
         <hardware>
             <plugin>rmitbot_firmware/RmitbotInterface</plugin>
-            <!-- <param name="port">/dev/esp32</param> -->
+            <!-- [NOTE] /dev/ttyUSB0 until the udev rule (checklist L9-1) gives the ESP32 the fixed name /dev/esp32. -->
             <param name="port">/dev/ttyUSB0</param>
         </hardware>
 
