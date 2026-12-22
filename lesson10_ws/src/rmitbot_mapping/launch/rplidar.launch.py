@@ -14,7 +14,7 @@ def generate_launch_description():
                 'serial_port': '/dev/rplidar',
                 'frame_id': 'laser_link',
                 'angle_compensate': True,
-                'scan_mode': 'Standard', 
+                'scan_mode': 'Sensitivity', # [NOTE] Measured on our A1M8: 8% of the points missing in Sensitivity vs. 53% in Standard
                 'use_sim_time': False, # This is important for simulation/hardware
             }]
         )
