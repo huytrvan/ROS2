@@ -18,9 +18,9 @@ slam_toolbox:
     mode: mapping #localization
 
 
-    scan_queue_size: 100  # from chatgtp
-    transform_tolerance: 0.3  # from chatgtp
-    transform_timeout: 0.5  # from chatgtp
+    scan_queue_size: 100  # from chatgpt (Thanks Dr. Son Vu :P)
+    transform_tolerance: 0.3  # from chatgpt
+    transform_timeout: 0.5  # from chatgpt
 
     debug_logging: false
     throttle_scans: 1
