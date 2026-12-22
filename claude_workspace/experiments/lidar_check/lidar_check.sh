@@ -32,12 +32,20 @@ drv() {   # drv MODE LOG: start the driver in its own process group
     -p frame_id:=laser_link -p angle_compensate:=true -p scan_mode:="$1" >"$2" 2>&1 &
   echo $!
 }
-stop() { kill -INT -- -"$1" 2>/dev/null; sleep 2; kill -- -"$1" 2>/dev/null; sleep 1; }
+pid=
+stop() { [[ -n $1 ]] || return 0; pid=; kill -INT -- -"$1" 2>/dev/null; sleep 2; kill -- -"$1" 2>/dev/null; sleep 1; }
+
+trap 'stop "$pid"' EXIT; trap 'exit 130' INT TERM   # Ctrl+C also stops the driver, or it keeps the port
 
 # Which modes does this unit support? The driver prints them when the requested mode is unknown.
 if [[ -z ${MODES:-} ]]; then
   mkdir -p "$OUT_BASE"; pid=$(drv "__list__" "$OUT_BASE/modes.log"); sleep 8; stop "$pid"
   grep -iE 'model|firmware|hardware|serial|health|mode' "$OUT_BASE/modes.log" | head -20
+  if ! grep -qiE 'S/N|firmware' "$OUT_BASE/modes.log"; then
+    echo "The lidar does not answer on $PORT. The driver said:"; tail -n 8 "$OUT_BASE/modes.log"
+    echo "Check: round part spinning? lidar connected to the VM? another rplidar_node running (pgrep -af rplidar_node)? Then unplug, wait 5 s, plug in, reconnect it to the VM."
+    exit 1
+  fi
   MODES=$(grep -oE "(Standard|Express|Boost|Sensitivity|Stability|DenseBoost)" "$OUT_BASE/modes.log" | sort -u | tr '\n' ' ')
   [[ -n $MODES ]] || MODES="Standard Sensitivity"
 fi
