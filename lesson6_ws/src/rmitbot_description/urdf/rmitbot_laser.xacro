@@ -38,7 +38,7 @@
             <always_on>true</always_on>
             <visualize>true</visualize>
             <topic>scan</topic>
-            <update_rate>10</update_rate>   <!-- ED3 (Duy): RPLIDAR A1-class, 10 Hz -->
+            <update_rate>7.3</update_rate>   <!-- Characterised from RPLIDAR A1-class, in Hz -->
             <gz_frame_id>laser_link</gz_frame_id>
             <lidar>
                 <scan>
