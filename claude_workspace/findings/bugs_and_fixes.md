@@ -269,3 +269,14 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   `rplidar_composition`, but the apt package on `huy-vm` has no `rplidar_node`. The lesson launch files were right all along
   (`rplidar_composition`). The first version of the check hid this: it waited for scans for 4 min instead of showing the driver's message.
 - Fix: use the name that is installed; stop at once when the driver does not report a serial number.
+
+## F28: Nav2 stands still at a corner (lesson 5, 22 Dec 2026)
+- **Seen:** on the way around the wall end the robot stopped for up to a minute ("Failed to make progress"), with the position right to 2 cm.
+- **Cause:** DWB `sim_time: .4`. From standstill at 0.5 m/s^2 the robot moves 4 cm in 0.4 s, less than one 5 cm cell, so standing still can score best.
+  Raising only the costmap and turning values did not help (runs tC1, tC2 stalled too); adding `sim_time: 1.0` did.
+- **Also found:** `BaseObstacle` scale 0 (no obstacle check in the path follower), local inflation 0.2 m below the robot radius 0.3 m, turning
+  acceleration 3.0 against the 1.0 limiter, global path close to walls.
+- **Fix:** 8 yaml lines, `instructions/lesson5_steps_for_huy.md`. After: 12 of 12 reachable goals in 13 to 37 s, no recoveries, 22 to 42 cm clearance
+  (before: 4 to 21 cm in the runs with a correct position). Results: `results/lesson5_nav_2026-12-22/`.
+- **Test traps:** four simulations at once gave position errors up to 1.3 m, so run at most two. A goal outside the mapped area is refused ("outside
+  bounds"). The lidar does not see the 60 deg behind the robot: a fence dropped there was driven into.

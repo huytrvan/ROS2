@@ -1,0 +1,10 @@
+explored by hand (keyboard topic)
+key press during Nav2: after 2.5 s of "turn 0.6" the robot does 0.00 m/s, 0.60 rad/s; Nav2 was still sending 45 commands
+goal after the key press: SUCCEEDED in 37 s, ended 10 cm from the goal, 0 recoveries, closest to an obstacle 36 cm (wall_mid), top speed 0.50 m/s, turn 1.50 rad/s
+back to the start: SUCCEEDED in 34 s, ended 3 cm from the goal, 0 recoveries, closest to an obstacle 42 cm (wall_mid), top speed 0.50 m/s, turn 0.99 rad/s
+box dropped 1.2 m ahead of the robot (at 0.16, -0.61, 0.50 m/s): True
+goal past the new box: SUCCEEDED in 15 s, ended 5 cm from the goal, 0 recoveries, closest to an obstacle 27 cm (box), top speed 0.51 m/s, turn 0.06 rad/s
+back to the start: SUCCEEDED in 13 s, ended 15 cm from the goal, 0 recoveries, closest to an obstacle 41 cm (box), top speed 0.50 m/s, turn 0.98 rad/s
+boxed in, goal outside: ABORTED in 35 s, ended 264 cm from the goal, 19 recoveries, closest to an obstacle 12 cm (fence3), top speed 0.48 m/s, turn 1.00 rad/s
+  recoveries turned the robot 195 deg and moved it 1.84 m; 525 commands
+/odom_ekf was at most 2 cm from the true position

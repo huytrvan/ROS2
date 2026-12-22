@@ -1,0 +1,6 @@
+explored by hand (keyboard topic)
+to the start: SUCCEEDED in 27 s, ended 7 cm from the goal, 0 recoveries, closest to an obstacle 36 cm (wall_mid), top speed 0.50 m/s, turn 1.00 rad/s
+behind the wall: SUCCEEDED in 29 s, ended 8 cm from the goal, 0 recoveries, closest to an obstacle 27 cm (trolley_ward_b), top speed 0.50 m/s, turn 0.09 rad/s
+to the start: SUCCEEDED in 30 s, ended 4 cm from the goal, 0 recoveries, closest to an obstacle 33 cm (wall_mid), top speed 0.50 m/s, turn 0.00 rad/s
+behind the wall: SUCCEEDED in 28 s, ended 5 cm from the goal, 0 recoveries, closest to an obstacle 25 cm (trolley_ward_b), top speed 0.50 m/s, turn 0.02 rad/s
+/odom_ekf was at most 1 cm from the true position

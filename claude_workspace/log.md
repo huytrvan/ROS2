@@ -135,7 +135,10 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - **Real lidar measured on the bench** (Huy, `huy-vm`): works, 0.996 m at 1.000 m by tape, noise 1 to 4 mm, 7.3 Hz, 0 deg = narrow end.
   Sensitivity is the best mode, Standard (used in lessons 9, 10, rmit) loses half its points: edit L9-3 for Huy. Script bugs on the way: F27.
 - L9-3 scan mode: Huy edited lesson 9, cascaded to lesson 10 and `rmit_ros2_ws`. Bench numbers: measure again on the robot.
-  L4-1 (sim scan rate 7.3 Hz) is ready for Huy, tried on a scratch copy.
+  L4-1 (sim scan rate 7.3 Hz): Huy, cascaded to lessons 5 and 6.
+- Lessons 1 to 5 compared with the lecturer's PDFs (table in the checklist). L3-1 `ros_gz_bridge` declared (Huy), cascaded to all workspaces.
+- Lesson 5: Nav2 stalled at the wall corner (F28); new settings tested in a scratch copy, 12 of 12 goals. **Next: Huy's 8 lines
+  (`instructions/lesson5_steps_for_huy.md`), then cascade to lessons 6 and 10.** MPPI works after a correction, needs repeats.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:

@@ -1,0 +1,6 @@
+explored by hand (keyboard topic)
+to the start: ABORTED in 13 s, ended 411 cm from the goal, 0 recoveries, closest to an obstacle 26 cm (trolley_ward_b), top speed 0.35 m/s, turn 0.26 rad/s
+behind the wall: ABORTED in 0 s, ended 246 cm from the goal, 0 recoveries, closest to an obstacle 88 cm (trolley_ward_b), top speed 0.00 m/s, turn 0.00 rad/s
+to the start: ABORTED in 0 s, ended 411 cm from the goal, 0 recoveries, closest to an obstacle 88 cm (trolley_ward_b), top speed 0.00 m/s, turn 0.00 rad/s
+behind the wall: ABORTED in 0 s, ended 246 cm from the goal, 0 recoveries, closest to an obstacle 88 cm (trolley_ward_b), top speed 0.00 m/s, turn 0.00 rad/s
+/odom_ekf was at most 1 cm from the true position

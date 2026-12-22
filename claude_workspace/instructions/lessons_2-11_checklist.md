@@ -42,6 +42,27 @@ Before blaming the config: `ros2 node list | sort | uniq -c` (every count 1; two
 
 ---
 
+## Lessons 1 to 5 against the lecturer's PDFs (22 Dec 2026)
+| Lesson | In the PDF | State |
+|---|---|---|
+| 1 | build, RViz, Gazebo, topic / node lists, future work: own CAD model as URDF | done (Duy's CAD body). `display.launch.py` in the PDF is `rviz.launch.py` + `rsp.launch.py` in the repo; the bringup starts both |
+| 1, 2 | look at `rqt_graph` | open: screenshot for the report |
+| 2 | controllers, keyboard; future work: joystick, speed in PlotJuggler | done in the tests; open: real Xbox pad, PlotJuggler screenshot. PDF names `diff_drive` and `/rmitbot_controller/cmd_vel`: ours is the mecanum controller on `/cmd_vel` |
+| 3 | IMU, EKF, `enable_odom_tf: false`, `view_frames`; future work: quantify the heading error with PlotJuggler | done (F16: wheels 7.4 deg off in 10 turns, EKF 0.0); open: PlotJuggler screenshot |
+| 3 | `package.xml` must include `ros_gz_bridge` | done (L3-1: Huy, 22 Dec, cascaded to all workspaces) |
+| 4 | add shapes, see them in the scan, build the map; future work: a more complicated world | done (`ed3_room`, `experiments/room_world`, Huy's map) |
+| 5 | goal in RViz, keyboard above Nav2, add obstacles: seen and avoided; future work: tune the yaml | tested without windows, all pass with the new settings; open: Huy's 8 yaml lines (`lesson5_steps_for_huy.md`) |
+
+### L3-1: declare the Gazebo bridge
+`lesson3_ws/src/rmitbot_description/package.xml`. Find `  <exec_depend>ros_gz_sim</exec_depend>`, add below it:
+```xml
+  <exec_depend>ros_gz_bridge</exec_depend>
+```
+**Why:** `gazebo.launch.py` starts `parameter_bridge` for `/clock` and `/imu`. It works on our PCs because the setup script installs it; on a
+new PC `rosdep install` would skip it. Then Claude copies it to the other lessons that use the bridge.
+
+---
+
 ## Lesson 2: Robot Controller (sim)
 **Purpose:** make the robot move. `ros2_control` reads the wheel joints (`joint_state_broadcaster`);
 `mecanum_drive_controller` turns `/cmd_vel` into four wheel speeds (inverse kinematics) and wheel speeds back into
@@ -176,7 +197,7 @@ Done checklist:
 - [x] lidar sees past the lift carriage (no hit nearer than the furniture, lift at 0 and 0.15 m). Sim only, and the sim lift starts
   0.4 m up: the real lowest carriage (0.179 m in CAD) and the rear gap are checked with the real lidar in lesson 9
 
-### L4-1: scan rate of the real lidar (optional, 22 Dec 2026)
+### L4-1: scan rate of the real lidar (**done**: Huy, 22 Dec 2026, cascaded to lessons 5 and 6)
 `lesson4_ws/src/rmitbot_description/urdf/rmitbot_laser.xacro`. Find `<update_rate>10</update_rate>   <!-- ED3 (Duy): RPLIDAR A1-class, 10 Hz -->`, replace with:
 ```xml
             <update_rate>7.3</update_rate>   <!-- [NOTE] Measured on our real A1M8 (bench, 22 Dec 2026); the datasheet maximum is 10 Hz -->
@@ -193,20 +214,25 @@ steps, so also on the safe side; 300 deg waits for the mast measurement), `slam.
 **Key idea:** Nav2 or keyboard -> `twist_mux` -> `twist_stamper` -> `/cmd_vel` -> controller.
 
 Done checklist:
-- [ ] `--sim 5`; RViz "2D Goal Pose": robot drives there
-- [ ] box inserted on the path: costmap shows it, robot goes around
-- [ ] key press overrides Nav2; blocked goal -> recoveries move the wheels
-- [ ] Nav2 limits (0.5 m/s, 0.5 m/s^2) = controller limiters = tipping-safe limits
+- [ ] **Huy: the 8 yaml lines in `lesson5_steps_for_huy.md`** (step A; found and tested 22 Dec, F28), then Claude cascades to lessons 6 and 10
+- [ ] Huy: look at it once in RViz (step C of the same file)
+- [x] `--sim 5` (22 Dec); goal behind the wall, box dropped on the path, key press over Nav2, boxed in -> recoveries move the wheels:
+      `experiments/lesson5_nav/run.sh tour|events`, results in `results/lesson5_nav_2026-12-22/`
+- [ ] Nav2 limits (0.5 m/s, 0.5 m/s^2, 1.0 rad/s^2) = controller limiters = tipping-safe limits (the turning part is in step A)
 
 ### L5-1 (optional, team promise): MPPI in Omni mode
 ASM1 (DI10) promises MPPI so the robot can strafe to line up with a door. Agree with Harry (Nav2 owner) first.
+**Tried 22 Dec 2026:** the first version of the block below crept at 0.02 m/s: with 0.5 m/s^2 MPPI may add only 0.025 m/s per step, and Nav2 rounds a
+measured speed below 0.02 m/s to 0. With `a*_max` 3.0 / 3.5 and the three `min_*_velocity_threshold` at 0.001 it reached 4 of 4 goals (one run; the
+controller's own limiter still keeps the wheels at 0.5 m/s^2). One of four starts hung before Nav2 was active and one run aborted; not explained yet, so
+repeat before using it. DWB with the new settings did 12 of 12 goals. Do step A first; MPPI is a team decision.
 Same change in `lesson6_ws` and `lesson10_ws`. File `lesson5_ws/src/rmitbot_navigation/config/nav2_params.yaml`:
 1. Find `    FollowPath:` (line 64, the DWB block) and rename it to `    FollowPathDWB:` (kept to compare; it is no
    longer used because `controller_plugins` lists only `FollowPath`).
 2. Find `    controller_frequency: 30. #20.` and replace with `    controller_frequency: 20.0` (MPPI is designed for ~20 Hz, `model_dt` = 1 / frequency).
 3. Add above the renamed block (same indentation):
 ```yaml
-    # [NOTE] MPPI, Omni = mecanum can strafe (see ASM1 Proposal, DI10). Speeds = ASM1 corridor 0.5 m/s, accel = limiter 0.5 m/s^2.
+    # [NOTE] MPPI, Omni = mecanum can strafe (see ASM1 Proposal, DI10). Speeds = ASM1 corridor 0.5 m/s.
     FollowPath:
       plugin: "nav2_mppi_controller::MPPIController"
       time_steps: 56                # 56 x 0.05 s = 2.8 s look-ahead
@@ -223,10 +249,10 @@ Same change in `lesson6_ws` and `lesson10_ws`. File `lesson5_ws/src/rmitbot_navi
       vx_min: -0.35
       vy_max: 0.5
       wz_max: 1.5
-      ax_max: 0.5
-      ax_min: -0.5
-      ay_max: 0.5
-      az_max: 1.0
+      ax_max: 3.0                   # not 0.5: see "Tried" above; the limiter in rmitbot_controller.yaml does the 0.5
+      ax_min: -3.0
+      ay_max: 3.0
+      az_max: 3.5
       prune_distance: 1.7
       transform_tolerance: 0.1
       critics: ["ConstraintCritic", "CostCritic", "GoalCritic", "GoalAngleCritic",
@@ -247,9 +273,8 @@ Same change in `lesson6_ws` and `lesson10_ws`. File `lesson5_ws/src/rmitbot_navi
       TwirlingCritic: {enabled: true, cost_power: 1, cost_weight: 10.0}   # stops needless spinning (Omni)
 ```
 `PreferForwardCritic` is left out on purpose (it would stop strafing). The critic weights are the Nav2 documentation
-defaults (not tuned for ExcelBot). Check: the log says `Created controller : FollowPath of type nav2_mppi_controller::MPPIController`;
-a goal to the side makes it strafe instead of turning first. Not yet tested (MPPI is in the RoboStack env? check
-`ros2 pkg list | grep mppi` first).
+defaults (not tuned for ExcelBot). Also set the three `min_*_velocity_threshold` at the top of `controller_server` to `0.001`. Check: the log says `Created controller : FollowPath of type nav2_mppi_controller::MPPIController`;
+a goal to the side makes it strafe instead of turning first.
 
 ---
 

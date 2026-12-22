@@ -413,6 +413,9 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
   test the team on it.** Claude writes only peripheral code that is not core to understanding ROS 2 (tests, world
   generators, measurement and setup scripts, optional extras such as the Xbox lift node). When such code uses ROS 2
   ideas (slam_toolbox params, lifecycle nodes, TF, map files), add a short "what you need to understand" section.
+- **Rule (Huy, 22 Dec 2026): read the lesson's PDF before calling it done.** They are in
+  `~/[Study] Course Tutor/ED3/Canvas Content/02 - Resources and Materials/files` (`NN - ROS2 - Robot ....pdf`, `pdftotext -layout`).
+  Check every task and "future work" in it, not only our checklist.
 - No old-code comments any more (git is the history). Commit when a task is done; push only when asked.
 - `archive/` is no longer tracked (git history keeps the files); `logs/` is git-ignored.
 - `test_ros2_packages.sh --lesson N` = everything for one lesson (22 Dec 2026); the modes below are its parts.
@@ -424,5 +427,5 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
 - 22 Dec evening (school PC): lesson 3 runs live; F20 keyboard window (xterm stand-in), F21 Ogre 1 plugin, F22 keyboard
   release jolt (Huy applies `instructions/lesson3_steps_for_huy.md` step F himself, then Claude cascades to 2, 4-6). All
   done, cascaded and committed the same evening, his ogre2 edits included. Handover entry at the end of `claude_workspace/log.md`.
-- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F27),
+- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F28),
   `instructions/lessons_2-11_checklist.md` (replaces the study-project checklist named in 9.5), `methods/`.
