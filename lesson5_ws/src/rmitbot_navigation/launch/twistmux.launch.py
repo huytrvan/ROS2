@@ -11,11 +11,8 @@ from launch.substitutions import LaunchConfiguration
 def generate_launch_description(): 
     # teleop_keyboard
     teleop_keyboard = Node( 
-        # package=    'teleop_twist_keyboard',
         package=    'rmitbot_controller',
-        # executable= 'teleop_twist_keyboard',
         executable= 'rmitbot_teleop_keyboard.py',
-        # name=       'teleop_twist_keyboard',
         name=       'rmitbot_teleop_keyboard',
         output=     'screen', 
         prefix=     'xterm -e', 
@@ -35,8 +32,6 @@ def generate_launch_description():
             {'frame_id': 'base_footprint'},  
             {"use_sim_time": True}, ],  
         remappings=[ 
-            # ('/cmd_vel_in', '/cmd_vel_joystick_unstamped'), 
-            # ('/cmd_vel_out','/cmd_vel_joystick'),  
             ('/cmd_vel_in', 'cmd_vel_navigation_unstamped'), 
             ('/cmd_vel_out','cmd_vel_navigation'), ],  
     ) 
@@ -98,7 +93,6 @@ def generate_launch_description():
             {"use_sim_time": True},
         ], 
         remappings=[ 
-            # ('/cmd_vel_out', '/rmitbot_controller/cmd_vel')], 
             ('cmd_vel_out', 'cmd_vel')], 
     ) 
 

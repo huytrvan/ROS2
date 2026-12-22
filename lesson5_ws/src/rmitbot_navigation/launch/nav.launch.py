@@ -25,8 +25,6 @@ def generate_launch_description():
         launch_arguments={
             'use_sim_time': True,
             'params_file': nav_config_file,
-            # 'autostart': 'False',
-            # 'use_composition': 'True',
         }.items(), 
     )
     
@@ -61,7 +59,6 @@ def generate_launch_description():
         name=       'behavior_server',
         output=     'screen',
         parameters=[{'use_sim_time': True}, nav_config_file], 
-        # remappings=[('/cmd_vel', '/cmd_vel_bt_server')]
         remappings=[('/cmd_vel', '/cmd_vel_navigation_unstamped')]  # ED3 (Duy): recoveries (spin, back up) now reach the wheels
         )
     
@@ -92,7 +89,6 @@ def generate_launch_description():
         )
     
     return LaunchDescription([
-        # nav2_launch, 
         nav2_planner, 
         nav2_controller,
         nav2_bt_navigator, 
