@@ -145,6 +145,8 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - Jerk measured (F29): small twitches with DWB, not mainly from replanning; MPPI halves them. Nav2 start-up hang: F30. **Next: MPPI decision with Harry, lesson 6.**
 - Lesson 6 started (23 Dec): PDF read; `--sim 6` now drives round the wall and measures the AprilTag. Found: PDF tag size wrong (F31). **Next: Huy's 1 line
   (`instructions/lesson6_steps_for_huy.md`), then `--sim 6`.** Tag stays at x 3.8 m as in the PDF.
+- **Camera on the mast with a tilt servo** (Huy: the lecturer may hang tags at any height). Tested in a copy: the robot finds tags at 0.2, 1.15 and 1.7 m by itself,
+  44 of 44 checks. Steps: `instructions/lesson6_steps_for_huy.md`. Tag limits: `methods/tag_limits.md`. `--sim 6` now measures the tilt too. F33, F34 found on the way.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:

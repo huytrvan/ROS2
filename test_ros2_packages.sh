@@ -1004,21 +1004,25 @@ from rclpy.time import Time
 from apriltag_msgs.msg import AprilTagDetectionArray
 from geometry_msgs.msg import TwistStamped
 from nav2_msgs.action import NavigateToPose
+from std_msgs.msg import Float64MultiArray
 from tf2_ros import Buffer, TransformListener
 from gz.transport13 import Node as Gz
 from gz.msgs10.pose_v_pb2 import Pose_V
 world, sdf = sys.argv[1:3]
 TAG = [float(v) for v in re.search(r'<pose>\s*([^<]+)</pose>', open(sdf).read()).group(1).split()[:3]]
-CAM = 0.15                                     # camera_joint x in rmitbot_camera.xacro, only used for the viewing distance
+CAM = [0.0, 0.0, 0.0]                          # where the camera sits on the robot, read from TF below
 rclpy.init(); n = rclpy.create_node('tag_check', parameter_overrides=[Parameter('use_sim_time', value=True)])
 P = [None]; seen = []; R = {}
 def pose(m):
     for o in m.pose:
         if o.name == 'rmitbot': P[0] = (o.position.x, o.position.y, 2*math.atan2(o.orientation.z, o.orientation.w))
 gz = Gz(); gz.subscribe(Pose_V, world, pose)
+def far():                                     # true distance from camera to tag
+    x, y, a = P[0]; c, s = math.cos(a), math.sin(a)
+    return math.dist(TAG, (x + CAM[0]*c - CAM[1]*s, y + CAM[0]*s + CAM[1]*c, CAM[2]))
 def det(m):
     if P[0] and any(d.id == 0 for d in m.detections):
-        x, y, a = P[0]; seen.append((time.time(), math.hypot(TAG[0] - x - CAM*math.cos(a), TAG[1] - y - CAM*math.sin(a))))
+        seen.append((time.time(), far()))
 n.create_subscription(AprilTagDetectionArray, '/detections', det, 10)
 buf = Buffer(); tfl = TransformListener(buf, n)
 key = n.create_publisher(TwistStamped, '/cmd_vel_keyboard', 10); ac = ActionClient(n, NavigateToPose, 'navigate_to_pose')
@@ -1033,6 +1037,10 @@ def end(msg=None):
     if msg: print('fail', msg)
     sys.stdout.flush(); os._exit(0)
 if not until(lambda: P[0], 10): end('no robot pose from Gazebo')
+if not until(lambda: buf.can_transform('base_footprint', 'camera_link', Time()), 10): end('no base_footprint -> camera_link transform')
+v = buf.lookup_transform('base_footprint', 'camera_link', Time()).transform.translation; CAM[:] = v.x, v.y, v.z
+print(f'camera {CAM[0]:.2f} {CAM[2]:.2f} {TAG[2]:.2f}')
+tilt = n.create_publisher(Float64MultiArray, '/camera_tilt_controller/commands', 10); TILT = until(lambda: tilt.get_subscription_count() > 0, 6); time.sleep(1); OWN = 'tag_tilt' in n.get_node_names()   # OWN: the robot searches by itself
 wrap = lambda a: math.atan2(math.sin(a), math.cos(a))
 for gx, gy in ((0, 2.8), (3.0, 2.8), (3.0, 0.6)) if TAG[0] > 1 else ():   # only if the tag is behind the wall
     e = time.time() + 40; d = 9
@@ -1045,14 +1053,10 @@ for gx, gy in ((0, 2.8), (3.0, 2.8), (3.0, 0.6)) if TAG[0] > 1 else ():   # only
     if d > 0.3: end(f'the drive around the wall stopped at {P[0][0]:.1f}, {P[0][1]:.1f}')
 key.publish(TwistStamped()); time.sleep(6)      # let the map catch up, and twist_mux hand over to Nav2
 if not ac.wait_for_server(5.0): end('no navigate_to_pose server')
-for gx in (TAG[0] - 2.3, TAG[0] - 1.3):
-    g = NavigateToPose.Goal(); g.pose.header.frame_id = 'map'; g.pose.pose.position.x = gx; g.pose.pose.orientation.w = 1.0
-    f = ac.send_goal_async(g); until(f.done, 10); h = f.result() if f.done() else None
-    if h is None or not h.accepted: end(f'Nav2 refused the goal x {gx:.1f}')
-    r = h.get_result_async()
-    if not until(r.done, 80) or r.result().status != 4: end(f'Nav2 did not reach x {gx:.1f}, y 0')
+av = lambda L: [sum(c)/len(L) for c in zip(*L)]; er = lambda q: 100*math.dist(q, TAG)
+def look(word):
     time.sleep(2); t0 = time.time(); C = []; M = []; last = None
-    while time.time() - t0 < 5:
+    while time.time() - t0 < 3:
         try:
             q = buf.lookup_transform('base_footprint', 'tag36h11:0', Time())
             if q.header.stamp != last and (n.get_clock().now() - Time.from_msg(q.header.stamp)) < Duration(seconds=1.0):
@@ -1061,10 +1065,39 @@ for gx in (TAG[0] - 2.3, TAG[0] - 1.3):
                 v = buf.lookup_transform('map', 'tag36h11:0', Time()).transform.translation; M.append((v.x, v.y, v.z))
         except Exception: pass
         time.sleep(0.03)
-    x, y, a = P[0]; dist = math.hypot(TAG[0] - x - CAM*math.cos(a), TAG[1] - y - CAM*math.sin(a))
-    if len(C) < 3: print(f'unseen {dist:.2f}'); continue
-    av = lambda L: [sum(c)/len(L) for c in zip(*L)]; c, mp = av(C), av(M); er = lambda q: 100*math.dist(q, TAG)
-    print(f'tag {dist:.2f} {er(c):.1f} {er(mp):.1f} {100*max(math.dist(q, c) for q in C):.1f} {len(C)} ({c[0]:.2f},{c[1]:.2f},{c[2]:.2f}) ({mp[0]:.2f},{mp[1]:.2f},{mp[2]:.2f})')
+    if len(C) < 3: print(f'un{word} {far():.2f}'); return
+    c, mp = av(C), av(M)
+    print(f'{word} {far():.2f} {er(c):.1f} {er(mp):.1f} {100*max(math.dist(q, c) for q in C):.1f} {len(C)} ({c[0]:.2f},{c[1]:.2f},{c[2]:.2f}) ({mp[0]:.2f},{mp[1]:.2f},{mp[2]:.2f})')
+def point(a): a = max(-0.5, min(0.8, a)); tilt.publish(Float64MultiArray(data=[a])); return a
+def pitch(): q = buf.lookup_transform('base_footprint', 'camera_link', Time()).transform.rotation; return 2*math.atan2(q.y, q.w)
+def search():                                  # the tag may hang at any height: tilt until it is seen, then centre it. + = down
+    if OWN:                                    # tag_tilt.py does it: wait until it sees the tag and holds still for 1.5 s
+        t0 = time.time(); H = []
+        while time.time() - t0 < 20:
+            H = [h for h in H if time.time() - h[0] < 1.5] + [(time.time(), pitch())]
+            if seen and seen[-1][0] > time.time() - 0.3 and time.time() - t0 > 1.6 and max(h[1] for h in H) - min(h[1] for h in H) < 0.005:
+                print(f'own {math.degrees(pitch()):.0f} {time.time() - t0 - 1.5:.0f}'); return pitch()
+            time.sleep(0.05)
+        print('lost'); return 0.0
+    for a in (0.0, 0.3, 0.6, 0.8, -0.3, -0.5):
+        point(a); time.sleep(1.2); t = time.time()
+        if until(lambda: seen and seen[-1][0] > t, 0.6):
+            q = buf.lookup_transform('base_footprint', 'tag36h11:0', Time()).transform.translation
+            a = point(math.atan2(CAM[2] - q.z, math.hypot(q.x - CAM[0], q.y - CAM[1]))); print(f'aim {math.degrees(a):.0f}'); return a
+    return point(0.0)
+aim = 0.0
+for d in (2.0, 1.0):
+    gx = TAG[0] - d - CAM[0]
+    g = NavigateToPose.Goal(); g.pose.header.frame_id = 'map'; g.pose.pose.position.x = gx; g.pose.pose.orientation.w = 1.0
+    f = ac.send_goal_async(g); until(f.done, 10); h = f.result() if f.done() else None
+    if h is None or not h.accepted: end(f'Nav2 refused the goal x {gx:.1f}')
+    r = h.get_result_async()
+    if not until(r.done, 80) or r.result().status != 4: end(f'Nav2 did not reach x {gx:.1f}, y 0')
+    if TILT: aim = search()
+    look('tag')
+if TILT and not OWN: print('noown')
+if TILT and not OWN:                           # 11 deg away from the tag: the picture moves, the measured place of the tag must not
+    point(aim - 0.2 if aim > 0.5 else aim + 0.2); look('tilted'); point(0.0)
 if seen: print(f'far {max(s[1] for s in seen):.2f}')
 end()
 PYEOF
@@ -1077,7 +1110,16 @@ tag_test() {   # tag_test WSDIR WORLD_TOPIC: the camera finds the AprilTag at th
   while read -r k a b c d e f g; do
     case $k in
       fail) bad "AprilTag check stopped: $a $b $c $d $e $f $g" "Nav2 and twist_mux log in $LOG.sim6" ;;
-      unseen) info "AprilTag not detected from $a m" ;;
+      untag) info "AprilTag not detected from $a m" ;;
+      own) ok "The robot tilts the camera to the tag by itself: $a deg (+ = down), $b s" ;;
+      lost) bad "The robot did not find the tag by tilting in 20 s" "tag_tilt.py: sweep, /detections, limits" ;;
+      noown) todo "The robot cannot search for the tag by itself yet (the test did it)" "tag_tilt.py in apriltag.launch.py, see lesson6_steps_for_huy.md" ;;
+      aim) info "Found the tag by tilting, centred at $a deg (+ = down)" ;;
+      camera) info "Camera $a m in front of the robot's centre, $b m high; tag $c m high" ;;
+      untilted) bad "AprilTag lost when the camera tilts by 11 deg" "camera_tilt_joint axis 0 1 0; camera_tilt_controller active?" ;;
+      tilted) if awk -v d="$a" -v x="$b" 'BEGIN {m = 3*d; if (m < 3) m = 3; exit !(x < m)}'; then
+          ok "Camera tilted 11 deg off the tag: its measured place stays right ($b cm off)"
+        else bad "Camera tilted 11 deg off the tag: its measured place moves ($b cm off, camera says $f)" "TF must follow the servo: joint_state_broadcaster publishes camera_tilt_joint?"; fi ;;
       far) info "AprilTag first detected from $a m on this drive" ;;
       tag) n_ok=$(( n_ok + 1 ))
         if awk -v d="$a" -v x="$b" -v y="$c" 'BEGIN {m = 3*d; if (m < 3) m = 3; exit !(x < m && y < 15)}'; then

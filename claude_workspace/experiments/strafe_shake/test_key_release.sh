@@ -4,7 +4,7 @@
 # 0.5 s auto-repeat delay, then 33 repeats/s for HOLD s, then nothing. Records IMU acceleration and roll/pitch rate.
 # Usage: bash test_key_release.sh TELEOP_SCRIPT.py [KEY=U] [OUT_DIR]   22 Dec 2026.
 if [[ $$ != $(ps -o pgid= -p $$ | tr -d ' ') ]]; then exec setsid -w bash "$0" "$@"; fi
-cleanup() { trap '' TERM; kill -- -$$ 2>/dev/null; }
+cleanup() { trap '' TERM; kill -- -$$ 2>/dev/null; sleep 2; pgrep -g $$ | grep -vx $$ | xargs -r kill -9 2>/dev/null; }   # by force after 2 s: some ROS programs ignore the stop signal
 trap cleanup EXIT; trap 'exit 130' INT TERM
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
 TELEOP=$(realpath "$1"); KEY=${2:-U}; OUT=$(realpath -m "${3:-$REPO/logs/key_release/$(date +%F_%H%M%S)}"); mkdir -p "$OUT"

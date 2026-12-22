@@ -1,0 +1,29 @@
+8800 pictures, wrong tag numbers: 0
+
+Smallest black square (pixels) that is read in at least 95% of the pictures, and from there on up:
+picture  decimate       0 deg     30 deg     45 deg     60 deg     70 deg
+good     1                12         14         16         24         40
+good     2                18         20         24         40       none
+poor     1                28         28         40       none       none
+poor     2                24         32         40       none       none
+
+Distance error (95% of pictures stay below), straight on / 45 deg:
+  good: 16 px 1.1 / 1.3%, 20 px 0.7 / 0.7%, 28 px 0.3 / 0.2%, 40 px 0.2 / 0.1%, 56 px 0.1 / 0.1%
+  poor: 16 px nan / nan%, 20 px 1.3 / nan%, 28 px 0.8 / 1.0%, 40 px 0.3 / 0.4%, 56 px 0.3 / 0.3%
+
+Farthest reliable distance (m) up to 45 deg from the side, poor picture:
+camera picture             50 mm     80 mm    100 mm    130 mm    160 mm
+320 x 240   decimate 1       0.33      0.53      0.66      0.86      1.06
+320 x 240   decimate 2       0.33      0.53      0.66      0.86      1.06
+640 x 480   decimate 1       0.66      1.06      1.32      1.71      2.11
+640 x 480   decimate 2       0.66      1.06      1.32      1.71      2.11
+1280 x 960  decimate 1       1.32      2.11      2.64      3.42      4.22
+1280 x 960  decimate 2       1.32      2.11      2.64      3.42      4.22
+
+Time for one picture on this PC, one processor core:
+  320 x 240, decimate 1: 12.6 ms
+  320 x 240, decimate 2: 3.9 ms
+  640 x 480, decimate 1: 48.6 ms
+  640 x 480, decimate 2: 13.7 ms
+  1280 x 960, decimate 1: 193.4 ms
+  1280 x 960, decimate 2: 52.6 ms

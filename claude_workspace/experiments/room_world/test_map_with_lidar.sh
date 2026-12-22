@@ -4,7 +4,7 @@
 # with the true map, turned into a world, and that world is checked with check_world.sh. 22 Dec 2026.
 # Usage: bash test_map_with_lidar.sh [OUT_DIR]   (uses tutorial_room.sdf / tutorial_room_map.yaml next to it)
 if [[ $$ != $(ps -o pgid= -p $$ | tr -d ' ') ]]; then exec setsid -w bash "$0" "$@"; fi
-cleanup() { trap '' TERM; kill -- -$$ 2>/dev/null; }
+cleanup() { trap '' TERM; kill -- -$$ 2>/dev/null; sleep 2; pgrep -g $$ | grep -vx $$ | xargs -r kill -9 2>/dev/null; }   # by force after 2 s: some ROS programs ignore the stop signal
 trap cleanup EXIT; trap 'exit 130' INT TERM
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
 OUT=$(realpath -m "${1:-$REPO/logs/room_map_test/$(date +%F_%H%M%S)}"); mkdir -p "$OUT"

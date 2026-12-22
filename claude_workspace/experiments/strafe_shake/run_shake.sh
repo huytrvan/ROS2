@@ -5,7 +5,7 @@
 # Shaking at steady speed = the simulated wheel contact; only while ramping = the acceleration limit. 22 Dec 2026.
 # Usage: bash run_shake.sh [LESSON=3] [OUT_DIR]   own ROS_DOMAIN_ID and GZ_PARTITION; your open sim is untouched.
 if [[ $$ != $(ps -o pgid= -p $$ | tr -d ' ') ]]; then exec setsid -w bash "$0" "$@"; fi
-cleanup() { trap '' TERM; kill -- -$$ 2>/dev/null; }
+cleanup() { trap '' TERM; kill -- -$$ 2>/dev/null; sleep 2; pgrep -g $$ | grep -vx $$ | xargs -r kill -9 2>/dev/null; }   # by force after 2 s: some ROS programs ignore the stop signal
 trap cleanup EXIT; trap 'exit 130' INT TERM
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd); L=${1:-3}
 OUT=$(realpath -m "${2:-$REPO/logs/strafe_shake/$(date +%F_%H%M%S)}"); mkdir -p "$OUT"

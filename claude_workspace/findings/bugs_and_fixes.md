@@ -316,3 +316,13 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 ## F32: the tag is plain white with the `ogre2` renderer (23 Dec 2026), no change needed
 - The tag model glows (`<emissive>` 1), which `ogre2` turns into a white square. Lesson 6 sensors use `ogre` (`rmitbot_laser.xacro`), where it is fine.
   **Do not switch that line to `ogre2`.** Removing the glow is no fix: the room light comes from behind the tag, it gets dark and 2 m is 4% off (ogre) or not seen (ogre2).
+
+## F33: leftover test programs used nine processes' worth of the school PC (23 Dec 2026), fixed
+- **Seen:** `pi_load.py` showed `twist_mux` and others at 100% of a core each, hours after their test had ended. Six spun, three idled, all from `lesson5_nav/run.sh`.
+- **Cause:** some ROS programs ignore the normal stop signal when Gazebo goes away first. **Fix:** every headless script now stops by force what is left after 2 to 4 s.
+- Last night's results stay valid (32 cores, positions matched), but processor numbers measured before this are not.
+
+## F34: Nav2 gives up when its own planner answers after 20 ms (23 Dec 2026), 1 line for Huy
+- **Seen:** `--sim 6`: goal ABORTED without moving. `nav.log`: "Timed out while waiting for action server to acknowledge goal request for compute_path_to_pose". Next goal worked.
+- **Cause:** `default_server_timeout: 20` (ms) in `bt_navigator`, Nav2's default. One late answer is enough; the Pi is slower than this PC, so expect it more often there.
+- **Fix:** 200 ms. It is only a waiting limit, so normal driving does not get slower.

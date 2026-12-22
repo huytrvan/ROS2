@@ -7,7 +7,7 @@
 # Expectations: EXPECT="0:1.03 90:inf -90:6.15" (degrees:metres from the lidar, inf = nothing within 12 m).
 [[ ${1:-} ]] || { sed -n 2,7p "$0"; exit 1; }
 if [[ $$ != $(ps -o pgid= -p $$ | tr -d ' ') ]]; then exec setsid -w bash "$0" "$@"; fi   # own process group
-cleanup() { trap '' TERM; kill -- -$$ 2>/dev/null; }   # the group, but not this shell (keeps the exit code)
+cleanup() { trap '' TERM; kill -- -$$ 2>/dev/null; sleep 2; pgrep -g $$ | grep -vx $$ | xargs -r kill -9 2>/dev/null; }   # by force after 2 s: some ROS programs ignore the stop signal
 trap cleanup EXIT; trap 'exit 130' INT TERM
 W=$(realpath "$1"); L=${2:-4}; REPO=$(cd "$(dirname "$0")/../../.." && pwd)
 OUT=${3:-$REPO/logs/room_world/$(date +%F_%H%M%S)}; mkdir -p "$OUT"
