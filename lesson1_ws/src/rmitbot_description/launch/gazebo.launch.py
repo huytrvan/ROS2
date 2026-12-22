@@ -21,7 +21,8 @@ def generate_launch_description():
 
     # Launch Gazebo 
     gazebo = IncludeLaunchDescription(gz_dir, 
-        launch_arguments=[("gz_args", [" -v 4", " -r", " empty.sdf", " --render-engine", " ogre"])]
+        # [NOTE] ogre2 (Gazebo's default) instead of the course's ogre (Ogre 1): same engine as lessons 4-6.
+        launch_arguments=[("gz_args", [" -v 4", " -r", " empty.sdf", " --render-engine", " ogre2"])]
     )
     
     # Spawn the robot in Gazebo

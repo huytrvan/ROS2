@@ -43,7 +43,8 @@ def generate_launch_description():
     gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             [os.path.join(get_package_share_directory("ros_gz_sim"), "launch"), "/gz_sim.launch.py"]),
-        launch_arguments=[("gz_args", [" -v 4", " -r", " empty.sdf", " --render-engine", " ogre"])]
+        # [NOTE] ogre2 (Gazebo's default) instead of the course's ogre (Ogre 1): same engine as lessons 4-6.
+        launch_arguments=[("gz_args", [" -v 4", " -r", " empty.sdf", " --render-engine", " ogre2"])]
     )
     
     # Spawn the robot in Gazebo

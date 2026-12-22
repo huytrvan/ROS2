@@ -121,7 +121,7 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   placeholders in the blank IMU noise values, corrected three comments, moved the RViz comment from `ed3_lab_ws` to lesson 3.
   Cascaded: keyboard -> 2, 4, 5, 6, ed3_lab; IMU / EKF -> 4, 5, 6 (yaw stays on for the real robot, 8-10, and ed3_lab); RViz
   topics -> 8, 9, 10, ed3_lab. `--sim` 2 to 6 and `--path` 2, 3 pass. Lesson 4's first drive failed once while lesson 3 ran
-  beside it and passed alone. Huy's `ogre2` edits (`gazebo.launch.py`) are still uncommitted.
+  beside it and passed alone. Huy's `ogre2` edits (`gazebo.launch.py`) are committed too.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
