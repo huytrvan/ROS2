@@ -31,8 +31,9 @@ def generate_launch_description():
         executable= 'robot_state_publisher',
         parameters=[{"robot_description": robot_description}]
         )
-    
-    # joint_state_broadcaster (jsb): dynamic TF of the motor joints 
+
+
+    # joint_state_broadcaster (jsb): position, velocity of the joints
     joint_state_broadcaster_spawner = Node(
         package=    'controller_manager',
         executable= 'spawner',
@@ -51,8 +52,7 @@ def generate_launch_description():
             '--controller-ros-args', '-r mecanum_drive_controller/controller_state:=controller_state',
         ],
     )
-    
-    # controller must be spawned after the jsb
+
     #---------------------------------------------------------------------------------
     # [NOTE] Separate spawner for the lift (isolated from 'mecanum_drive_controller') so that if the lift controller fails to load, the base 'mecanum_drive_controller' can still drive (and vice versa).
     lift_controller_spawner = Node(
@@ -72,14 +72,15 @@ def generate_launch_description():
         parameters=[config_controller],
     )
 
-    controller_spawner_after_jsb = RegisterEventHandler(
+    # controller must be spawned after the jsb
+    controller_spawner_delayed = RegisterEventHandler(
         event_handler=OnProcessExit(
             target_action=joint_state_broadcaster_spawner,
-            # on_exit=[controller_spawner],
             # [NOTE] Lift spawner and base controller start after 'joint_state_broadcaster'.
             on_exit=[controller_spawner, lift_controller_spawner, lift_ramp],
             )
         )
+
 
     return LaunchDescription(
         [
@@ -87,6 +88,6 @@ def generate_launch_description():
             DeclareLaunchArgument('payload_z', default_value='0.06', description='Payload centre of mass in the carriage frame, in m'),
             robot_state_publisher, 
             joint_state_broadcaster_spawner,
-            controller_spawner_after_jsb,
+            controller_spawner_delayed,
         ]
     )
