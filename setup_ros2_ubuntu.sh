@@ -482,10 +482,12 @@ if [[ $ROLE == pc && ${SKIP_VSCODE:-0} != 1 ]]; then
       warn "Could not download VS Code."
     fi
   fi
-  # PlatformIO Core (the `pio` tool the VS Code extension runs) in ~/.platformio/penv, the place the extension looks.
-  # [BUG] Left to itself the extension builds this with whatever python3 comes first in PATH. On the school PC that
-  # was a school Python (/opt/python-envs/ml) or the ROS conda env: the venv had no pip, then the conda env's pip ran
-  # and failed (22 Dec 2026). So build it here with the system Python, outside any conda env.
+  # PlatformIO Core (the `pio` tool the VS Code extension runs) in ~/.platformio/penv, where the extension looks.
+  # [BUG] Left to itself the extension builds Core with whatever python3 comes first in PATH. On the school PC that was
+  # a school Python (/opt/python-envs/ml) and the ROS conda env: the venv had no pip, then the conda env's pip ran and
+  # failed (F19, 22 Dec 2026). So install it here, before VS Code first opens a PlatformIO project, with PlatformIO's
+  # own installer (get-platformio.py, the one the extension uses inside) run by the system Python in a clean
+  # environment (no conda, no school Python). The extension then finds a working Core and installs nothing.
   pio_env="$HOME/.platformio/penv"
   if [[ -x $pio_env/bin/pio ]] && "$pio_env/bin/pio" --version >/dev/null 2>&1; then
     echo "PlatformIO Core already installed: $("$pio_env/bin/pio" --version)."
@@ -494,23 +496,50 @@ if [[ $ROLE == pc && ${SKIP_VSCODE:-0} != 1 ]]; then
     for py in /usr/bin/python3 /bin/python3; do
       [[ -x $py ]] && "$py" -c 'import venv, ensurepip' 2>/dev/null && { sys_py=$py; break; }
     done
+    if [[ -z $sys_py && $MODE == apt ]]; then
+      apt_install_missing python3-venv
+      /usr/bin/python3 -c 'import venv, ensurepip' 2>/dev/null && sys_py=/usr/bin/python3
+    fi
     if [[ -z $sys_py ]]; then
-      warn "PlatformIO Core: the system Python has no venv/ensurepip (apt: sudo apt install python3-venv). Skipped."
+      warn "PlatformIO Core: the system Python has no venv/ensurepip (needs: sudo apt install python3-venv). Skipped."
     else
-      if [[ -d $pio_env ]]; then   # a half-built env from the extension: keep it aside, do not delete
+      if [[ -d $pio_env ]]; then   # half-built by the extension: keep it aside, never delete
         mv "$pio_env" "$pio_env.broken-$(date +%Y%m%d-%H%M%S)"
         warn "Moved the broken $pio_env aside (.broken-<date>); delete it once PlatformIO works."
       fi
       mkdir -p "$HOME/.platformio"
-      if env -u PYTHONPATH -u PYTHONHOME -u CONDA_PREFIX -u VIRTUAL_ENV PATH=/usr/bin:/bin "$sys_py" -m venv "$pio_env" &&
-         env -u PYTHONPATH -u PYTHONHOME -u CONDA_PREFIX PATH="$pio_env/bin:/usr/bin:/bin" \
-           "$pio_env/bin/python" -m pip install -q -U pip platformio &&
-         "$pio_env/bin/pio" --version; then
-        echo "PlatformIO Core installed in $pio_env."
+      clean_env=(env -u PYTHONPATH -u PYTHONHOME -u CONDA_PREFIX -u CONDA_DEFAULT_ENV -u VIRTUAL_ENV PATH=/usr/bin:/bin)
+      pio_tmp=$(mktemp -d)
+      if fetch https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py "$pio_tmp/get-platformio.py" &&
+         (cd "$pio_tmp" && "${clean_env[@]}" "$sys_py" -I get-platformio.py) >"$HOME/ros2_setup_platformio.log" 2>&1 &&
+         "$pio_env/bin/pio" --version >/dev/null 2>&1; then
+        echo "PlatformIO Core installed by get-platformio.py: $("$pio_env/bin/pio" --version)."
       else
-        warn "PlatformIO Core install failed (network or pip). Rerun the setup, or see claude_workspace/findings F19."
+        # Fallback: the same result by hand (a venv from the system Python, platformio from PyPI).
+        warn "get-platformio.py failed (log: ~/ros2_setup_platformio.log); trying a plain venv + pip."
+        rm -rf "$pio_env"   # only the env this step just tried to make
+        if "${clean_env[@]}" "$sys_py" -m venv "$pio_env" &&
+           env -u PYTHONPATH -u PYTHONHOME -u CONDA_PREFIX PATH="$pio_env/bin:/usr/bin:/bin" \
+             "$pio_env/bin/python" -m pip install -q -U pip platformio &&
+           "$pio_env/bin/pio" --version >/dev/null 2>&1; then
+          echo "PlatformIO Core installed with pip: $("$pio_env/bin/pio" --version)."
+        else
+          warn "PlatformIO Core install failed (network or pip). Rerun the setup; see claude_workspace/findings F19."
+        fi
       fi
+      rm -rf "$pio_tmp"
     fi
+  fi
+  # Uploading to the ESP32 needs the serial port: dialout (section 2) plus PlatformIO's udev rule (apt route only).
+  if [[ $MODE == apt && ! -f /etc/udev/rules.d/99-platformio-udev.rules ]]; then
+    if fetch https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/system/99-platformio-udev.rules /tmp/99-platformio-udev.rules; then
+      sudo cp /tmp/99-platformio-udev.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger
+      rm -f /tmp/99-platformio-udev.rules
+    else
+      warn "Could not download PlatformIO's udev rule (only needed to flash the ESP32)."
+    fi
+  elif [[ $MODE == nosudo ]]; then
+    warn "No sudo: VS Code can build the ESP32 firmware here, but flashing needs the serial port (dialout). Flash from the VM or the Pi."
   fi
   if [[ -n $code_bin ]]; then
     if "$code_bin" --list-extensions 2>/dev/null | grep -qix 'platformio.platformio-ide'; then
@@ -541,6 +570,8 @@ fi
 cat >>"$HOME/.bashrc" <<EOF
 $BEGIN
 $ros_lines
+# PlatformIO's pio on PATH, last, so it never shadows the ROS Python.
+[ -d "\$HOME/.platformio/penv/bin" ] && export PATH="\$PATH:\$HOME/.platformio/penv/bin"
 # PC and Pi on shared Wi-Fi: uncomment, and use the same number on both.
 # export ROS_DOMAIN_ID=7
 # Usage: lesson 5   or   lesson rmit   or   lesson lab   (one NEW terminal per lesson)

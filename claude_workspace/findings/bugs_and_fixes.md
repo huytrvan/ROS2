@@ -175,16 +175,20 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 - Left on purpose: stray copy files with spaces in the name (`nav2_params copy.yaml`, `room_8x8 copy.sdf`): deleting
   tracked files is not allowed without Huy.
 
-### F19. PlatformIO in VS Code fails to install on the school PC (fixed in the setup script 22 Dec 2026, not run yet)
+### F19. PlatformIO in VS Code fails to install on the school PC (fixed in the setup script, run on the school PC 22 Dec 2026)
 - Huy: the PlatformIO IDE extension stopped with a pip traceback from `~/ros2_env/envs/jazzy/lib/python3.12/site-packages/pip`.
   VS Code log: "Failed to install PlatformIO IDE", plus network errors from the extension's downloader.
 - What was left: `~/.platformio/penv` made by `/opt/python-envs/ml/bin/python3 -m venv` (a school Python first in PATH),
-  with no `bin/python`, `bin/pip` or `bin/pio`. Then the ROS conda env's pip ran instead and failed.
-- Cause: `setup_ros2_ubuntu.sh` installed only the extension. The extension builds PlatformIO Core on first start with
+  with no `bin/python`, `bin/pip` or `bin/pio`; then the ROS conda env's pip ran instead and failed.
+- Cause: `setup_ros2_ubuntu.sh` installed only the extension; the extension builds PlatformIO Core on first start with
   whatever `python3` it finds first.
-- Fix: the setup script now builds Core itself in `~/.platformio/penv` (where the extension looks) with the system
-  `/usr/bin/python3` and a clean PATH (no conda, no school Python). It moves a broken penv aside as
-  `.broken-<date>`, never deletes it, then runs `pip install platformio` and checks `pio --version`. `test --env` checks
-  that `pio` works.
-- Still true afterwards: building works without sudo, but flashing needs read/write on `/dev/ttyUSB0` (group
-  `dialout`, needs sudo). On the school PC, flash from huy-vm or the Pi.
+- Fix (section 5 of the setup script): before VS Code opens a PlatformIO project, install Core in `~/.platformio/penv`
+  (where the extension looks) with PlatformIO's own installer `get-platformio.py`, run by `/usr/bin/python3 -I` with
+  conda and the school Python removed from the environment. Fallback: a plain venv + `pip install platformio`. A broken
+  penv is moved aside as `.broken-<date>`, never deleted. Log: `~/ros2_setup_platformio.log`. `pio` is added to the
+  end of PATH in the `~/.bashrc` block (never in front of the ROS Python). apt route: also `python3-venv` if missing and
+  PlatformIO's udev rule (`99-platformio-udev.rules`) for uploading. `test --env` checks that `pio` works.
+- Checked on the school PC: the step alone, from no penv, installed PlatformIO Core 6.2.0 with get-platformio.py.
+  Not yet checked: VS Code reopening a `platformio.ini` folder (it should find Core and install nothing), a first ESP32 build.
+- Still true afterwards: building works without sudo, flashing needs read/write on `/dev/ttyUSB0` (group `dialout`,
+  needs sudo). On the school PC, flash from huy-vm or the Pi.

@@ -5,7 +5,7 @@
 > - `--sim 3`: everything passes once the test's own transform-check bug was fixed (`../findings/bugs_and_fixes.md` F14).
 > - `--path 3` (new): the lesson's "Future works" measurement (F16).
 >
-> **Left for you:** B (run the two tests yourself), C (report screenshots). A's clean-up was done by Claude in every
+> **Left for you:** B (run the two tests yourself), C (report screenshots), D (RViz colours), E (later, after the IMU check). A's clean-up was done by Claude in every
 > lesson workspace on 22 Dec (Huy: "clean up all commented code"); A's [NOTE] why-comments are still yours to add if you want them.
 
 Lesson 3 (`03 - ROS2 - Robot Localization.pdf`) adds an IMU and fuses it with the wheel odometry in an EKF
@@ -90,6 +90,74 @@ the real robot (lesson 8) with a tape mark on the floor and compare `/odom` and 
    quaternion → RPY). Or load `claude_workspace/results/paths_2026-12-22_lesson3_ekf/spin.csv` (Data → Load CSV,
    time column `t_s`) and plot `odom_yaw`, `ekf_yaw`, `gz_yaw`.
 4. Lift `r` / `f` in the keyboard window still moves the tray (`--sim 3` checks the topic side).
+
+---
+
+## D. Reading RViz: the red arrows
+The red arrows are not velocities. Each **Odometry** display draws one arrow per pose message: an arrow at the
+position, pointing where the robot faced. It keeps the last 100 by default. Lesson 3's RViz has two Odometry displays,
+`/odom` (wheels) and `/odom_ekf` (wheels + IMU), and both default to red, so they look like one bundle. A straight
+line of arrows = driving, a fan = turning in place.
+
+To tell them apart, expand each Odometry display:
+- **Color:** e.g. blue for `/odom`, green for `/odom_ekf`.
+- **Keep:** about 20.
+- **Shape:** Axes, if you prefer.
+
+Save the config (File → Save Config) so it sticks. In a 10-turn spin the `/odom` arrows fall behind the `/odom_ekf`
+ones; that is the 7.4 deg of B2.
+
+---
+
+## E. Later, once the real IMU is measured: make the sim IMU drift like the real one
+**Why:** the Gazebo IMU's orientation is ground truth, so the sim EKF can never drift in yaw (F16). The real
+ICM-20948 runs a 6-axis fusion without a compass, so its yaw is integrated gyro and drifts. Until the sim does the
+same, `--path 3` shows the best case only.
+
+Needs the numbers from `claude_workspace/experiments/imu_check/` (gyro z bias and noise std, in deg/s; convert to
+rad/s by multiplying by 0.01745). Method and the other places the numbers go:
+`claude_workspace/methods/sensor_checks_imu_lidar.md`.
+
+### E1. `lesson3_ws/src/rmitbot_description/urdf/rmitbot_imu.xacro`, gyro z
+Find (inside `<angular_velocity>`, the `<z>` block):
+```xml
+          <z>
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>2e-4</stddev>
+            </noise>
+          </z>
+```
+Replace with (`GYRO_STD` and `GYRO_BIAS` = your measured values in rad/s):
+```xml
+          <z>
+            <!-- [NOTE] Measured on our ICM-20948 (imu_check, <date>): noise std and bias of gyro z, in rad/s. -->
+            <noise type="gaussian">
+              <mean>0.0</mean>
+              <stddev>GYRO_STD</stddev>
+              <bias_mean>GYRO_BIAS</bias_mean>
+              <bias_stddev>0.0</bias_stddev>
+            </noise>
+          </z>
+```
+
+### E2. `lesson3_ws/src/rmitbot_localization/config/ekf.yaml`, use the IMU yaw rate, not its (perfect) yaw
+Find:
+```yaml
+      imu0_config: [false, false, false,
+                    true, true, true,
+```
+Replace with:
+```yaml
+      # [NOTE] Sim only: the Gazebo IMU yaw is ground truth, so use its yaw rate (biased like the real gyro) instead.
+      imu0_config: [false, false, false,
+                    true, true, false,
+```
+The `vyaw` entry (4th row, 3rd value) is already `true`, so the EKF integrates the biased gyro. Caveat: Gazebo's noise model may pick the bias sign at random each run (unchecked), so read the size of the spin error, not its sign. Then run
+`--path 3` again: the EKF's spin error is now the realistic one. Compare it with the wheels' 7.4 deg.
+
+Whether lesson 8 (real robot) should fuse yaw or only the yaw rate is a separate decision. Make it after the
+10-minute still test on the robot.
 
 ---
 
