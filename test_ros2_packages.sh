@@ -283,7 +283,7 @@ build_reason() {   # build_reason WSDIR PKG
   m=$(grep -iE 'error' "$f" | grep -viE 'warning|Werror' | head -1 | cut -c1-150)
   echo "${m:-see $f}"
 }
-ws_arg() { case $1 in rmit_ros2_ws) echo rmit ;; ed3_lab_ws) echo lab ;; *) sed -E 's/lesson([0-9]+)_ws/\1/' <<<"$1" ;; esac; }
+ws_arg() { case $1 in rmit_ros2_ws) echo rmit ;; *) sed -E 's/lesson([0-9]+)_ws/\1/' <<<"$1" ;; esac; }
 mapfile -t ALL_WS < <(cd "$REPO" 2>/dev/null && ls -d *_ws 2>/dev/null)
 (( ${#ALL_WS[@]} )) || bad "No *_ws folders in $REPO" "REPO_DIR=/path/to/ROS2 bash $0"
 for ws in "${ALL_WS[@]}"; do

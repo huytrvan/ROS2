@@ -1,8 +1,0 @@
-# colcon output: each machine (laptop, Pi) builds its own
-build/
-install/
-log/
-# Python caches and test output
-__pycache__/
-*.pyc
-drive_test.txt

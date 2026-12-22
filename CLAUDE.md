@@ -18,7 +18,7 @@ and re-verify before acting on "current state" claims.
 - `lesson1_ws` .. `lesson8_ws`: independent colcon workspaces (`src/` committed; `build/ install/ log/` ignored).
 - `run_colcon.bash`: `pkill -f "gz sim"` (kills ALL gz sims, intended), then `rm -rf build install log` and
   `colcon build --symlink-install` in one workspace. From any folder: `bash run_colcon.bash --lesson 3` (or just `3`;
-  also `rmit`, `lab`). With no argument it builds the `lessonN_ws` you are in (`source ../run_colcon.bash`), as before.
+  also `rmit`). With no argument it builds the `lessonN_ws` you are in (`source ../run_colcon.bash`), as before.
 - The original per-lesson course repos (clones of github.com/ROS2-rmitbot/lessonN_ws, tracked build output)
   had their `.git` moved, not deleted, to `~/Downloads/ROS2_old_git/lessonN_git`. Restore by moving back.
 - Commit trailer used: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Commit and push only
@@ -232,6 +232,7 @@ Strategy: what is done in lesson 2 is cascaded forward to later lessons. `lesson
 - Nothing was built or run after the cascade. First checks: `colcon build` in lessons 3 to 6, then `ros2 control list_controllers` (expect `joint_state_broadcaster`, `mecanum_drive_controller`, `lift_controller` active).
 
 ### 7.7 Duy's workspace merged (17 Dec 2026): `ed3_lab_ws`
+**Archived 22 Dec 2026 (Huy): no longer the base workspace. The final project is `rmit_ros2_ws` only, see section 10.**
 Duy's latest work (`ed3_lab_ws`, in the team repo `hazzgo/Team-KISS-ED3`, based on lesson 10 + lesson 6 sim) is in `Sources/ROS2/ed3_lab_ws` with our lesson 2 work merged in; his untouched copy is in `ed3_lab_ws/_v1/duy_src_17dec`. This is now the base workspace for both the simulation and the real robot (`use_sim_time` / `use_sim` switch). What was merged and why: `ed3_lab_ws/src/ED3_CHANGES.md`, section "Merge of 17 Dec 2026". Lessons 3 to 10 still use the older lab geometry (base_link at axle height); Duy's CAD body (base_link on the floor) is only in `ed3_lab_ws`. (Superseded by 7.8: Duy's body is now in every lesson.)
 - Lift speed is `lift_speed: 0.0225` m/s (ASM1) in `lesson2_ws` to `lesson6_ws` and `ed3_lab_ws` (yaml and `lift_ramp.py` default).
 - Conflicts left open for Huy: lift start height (sim 0.4 m above the floor vs Duy's CAD lowest 0.17892 m), real-robot wheel order and firmware, wheel radius 0.0485 vs 0.0484, Xbox turbo 0.6 m/s vs the 0.5 m/s cap, Nav2 0.4 m/s and DWB vs MPPI (ASM1), track width 0.2805 vs 0.301 (Duy's note, not measured), lessons 3 to 10 geometry.
@@ -398,6 +399,10 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
    `_Claude/outputs/ROS2 lessons 2-11 checklist and changes (20 Dec 2026).md`.
 
 ## 10. Huy's standing instructions (20 Dec 2026, saved as he asked)
+- **Final project = `rmit_ros2_ws` only (Huy, 22 Dec 2026).** When the lessons are done, their code goes into it, and then the
+  packages are optimized to run very efficiently on the Raspberry Pi 5. Not before: finish the lessons first. Notes for that
+  step: `claude_workspace/instructions/final_project_rmit_ros2_ws.md`. `ed3_lab_ws` is archived (local `archive/`, git-ignored;
+  last commit with it: `0bb7e49`): do not cascade to it or build it. Older mentions of it in this file are history.
 - Keep a **Claude workspace folder** in this repo, `claude_workspace/` (structure is Claude's choice; index in its
   `README.md`): context, work, findings, bugs, methodology, so future sessions know where everything came from and the
   final report can justify it. The lecturer wants the **exact steps to rebuild** what we did, and the team wants to know

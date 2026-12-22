@@ -31,7 +31,7 @@ The script updates itself from GitHub before it runs (F2). Logs: `~/Downloads/RO
 cd ~/Downloads/ROS2/lesson2_ws && source ../run_colcon.bash
 ```
 (`run_colcon.bash` kills every running `gz sim`, deletes `build install log` and rebuilds.
-Without `cd`, from any folder: `bash ~/Downloads/ROS2/run_colcon.bash --lesson 2`; also `rmit`, `lab`.)
+Without `cd`, from any folder: `bash ~/Downloads/ROS2/run_colcon.bash --lesson 2`; also `rmit`.)
 
 ## 4. Run the lesson by hand (GUI)
 ```bash

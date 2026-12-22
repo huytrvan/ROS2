@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # setup_ros2_ubuntu.sh
 # ROS 2 Jazzy, Gazebo Harmonic and the packages used in lessons 1 to 11, then clones and builds
-# this repo (github.com/huytrvan/ROS2: lesson1_ws .. lesson10_ws, rmit_ros2_ws, ed3_lab_ws).
+# this repo (github.com/huytrvan/ROS2: lesson1_ws .. lesson10_ws, rmit_ros2_ws).
 #
 # Two ways to install, picked by whether you may use sudo:
 #   apt     Ubuntu 24.04 with sudo: the Raspberry Pi 5 on the robot, your own Ubuntu PC or VM.
@@ -425,7 +425,7 @@ say "4/5  Building the workspaces"
 mapfile -t ALL_WS < <(cd "$REPO_DIR" && ls -d *_ws 2>/dev/null)
 if [[ -z ${BUILD:-} ]]; then
   if [[ $ROLE == pc ]]; then BUILD=all
-  else BUILD="lesson7_ws lesson8_ws lesson9_ws lesson10_ws rmit_ros2_ws ed3_lab_ws"; fi   # Gazebo lessons need ros_gz
+  else BUILD="lesson7_ws lesson8_ws lesson9_ws lesson10_ws rmit_ros2_ws"; fi   # Gazebo lessons need ros_gz
 fi
 if   [[ $BUILD == all  ]]; then TO_BUILD=("${ALL_WS[@]}")
 elif [[ $BUILD == none ]]; then TO_BUILD=()
@@ -579,11 +579,10 @@ $ros_lines
 [ -d "\$HOME/.platformio/penv/bin" ] && export PATH="\$PATH:\$HOME/.platformio/penv/bin"
 # PC and Pi on shared Wi-Fi: uncomment, and use the same number on both.
 # export ROS_DOMAIN_ID=7
-# Usage: lesson 5   or   lesson rmit   or   lesson lab   (one NEW terminal per lesson)
+# Usage: lesson 5   or   lesson rmit   (one NEW terminal per lesson)
 lesson() {
   local ws="lesson\${1}_ws"
   [ "\$1" = rmit ] && ws=rmit_ros2_ws
-  [ "\$1" = lab ] && ws=ed3_lab_ws
   cd "$REPO_DIR/\$ws" && source install/setup.bash
 }
 $END

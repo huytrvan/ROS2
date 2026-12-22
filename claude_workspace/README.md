@@ -5,7 +5,7 @@ The lecturer wants the exact steps to rebuild what we did; this folder holds the
 
 | Folder | What is in it |
 |---|---|
-| `instructions/` | Steps for Huy to apply himself: `lesson2_steps_for_huy.md` (payload args, Xbox lift, payload_z), `lesson3_steps_for_huy.md` (comment clean-up, EKF tests, report items, RViz arrows, sim IMU drift, F keyboard stop fix), `lessons_2-11_checklist.md` (every lesson: purpose, done list, changes) |
+| `instructions/` | Steps for Huy to apply himself: `lesson2_steps_for_huy.md` (payload args, Xbox lift, payload_z), `lesson3_steps_for_huy.md` (comment clean-up, EKF tests, report items, RViz arrows, sim IMU drift, F keyboard stop fix), `lessons_2-11_checklist.md` (every lesson: purpose, done list, changes), `final_project_rmit_ros2_ws.md` (what to merge into the final workspace, then the Pi 5 optimization) |
 | `findings/` | `bugs_and_fixes.md`: each problem with symptom, cause, fix and the evidence file |
 | `experiments/` | Every throw-away script used to find a bug or a number (headless Gazebo): `odom_vs_gazebo/` (G9 wheel friction), `wrench_calibration/` and `tipping_debug/` (F8), `plots/` (CSV -> PNG), `tf_check/` (F14, lesson 3 headless), `lidar_check/` (real RPLIDAR: rate, points, range error, blocked sector), `imu_check/` (ESP32 sketch: genuine ICM-20948?, bias, noise), `cascade/clean_commented_code.py` (F18), `room_world/` (room YAML → Gazebo world + Nav2 map, headless lidar check, `map_with_lidar.sh` lidar-only SLAM, map → world), `strafe_shake/` (F22: IMU during strafes and stops, `test_key_release.sh` drives a keyboard node through a pseudo-terminal) |
 | `drafts/` | Tested versions of the lesson files the instructions describe (compare with `diff`) |
