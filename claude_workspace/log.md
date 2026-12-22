@@ -74,6 +74,10 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - IMU: Harry's firmware uses the 6-axis game rotation vector (no compass). `experiments/imu_check/` sketch: WHO_AM_I,
   magnetometer ID, bias and noise. New L8-4: `imu_sensor_broadcaster` covariances are all 0 (EKF trusts the IMU fully).
 - F17: lesson 6 AprilTag sits behind the ed3_room wall.
+- Room worlds: `experiments/room_world/make_world.py` (YAML of measured sizes -> world + lidar-height map),
+  `check_world.sh` (lesson 4 robot, lidar vs expected; placeholder tutorial room passed within 6 mm). How-to with the
+  iPhone 13 (no LiDAR: tape route) in `methods/room_to_gazebo.md`. Finding: 2D lidar sees only table legs.
+- Lesson 3 steps D (RViz arrow colours) and E (sim IMU drifting like the real one, after the IMU check) added.
 - F19: PlatformIO Core is now installed by the setup script with the system Python (the extension's own install broke on this PC).
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
@@ -93,4 +97,5 @@ Then: offline test for all, `--sim 3` .. `--sim 6`.
 - F9: why a pushed, parked robot slides in Gazebo.
 - Measure: payload_z, lift bottom height, wheel track; real lidar (`experiments/lidar_check/`) and IMU (`experiments/imu_check/`),
   then put the numbers into the sim and L8-4 (`methods/sensor_checks_imu_lidar.md`).
+- Measure the tutorial room (tape, `methods/room_to_gazebo.md`), fill `tutorial_room.yaml`, then SLAM/Nav2 there (lessons 4, 5).
 - F17: move the lesson 6 AprilTag in front of the ed3_room wall (Huy's choice).

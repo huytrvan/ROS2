@@ -1,0 +1,6 @@
+world roomcheck_225991: 5 scans, 301 points per scan
+  dir   lidar m   expected m
+    0      1.045       1.03  ok
+   90        inf        inf  ok
+  -90      6.162       6.15  ok
+valid 245/301, nearest 0.85 m

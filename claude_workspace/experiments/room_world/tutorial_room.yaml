@@ -1,0 +1,44 @@
+# Tutorial room for make_world.py. ALL SIZES ARE PLACEHOLDERS (22 Dec 2026): replace them with the iPhone measurements
+# (how: claude_workspace/methods/room_to_gazebo.md). Metres and degrees. Room coordinates: x along the front wall
+# (whiteboard), y into the room, origin at the front-left corner seen from the door, z up from the floor.
+name: tutorial_room
+source: "Sizes: PLACEHOLDERS, not measured yet."
+wall_height: 1.2        # sim walls only need to be taller than the robot (mast ~1.2 m); real height does not matter
+wall_thickness: 0.1
+scan_height: 0.15       # lidar height above the floor (laser_joint z in the xacro); the 2D map is a slice here
+map_resolution: 0.05    # metres per map cell (slam_toolbox uses 0.05 too)
+
+# Room corners in order, going round the room (any shape: add corners for an L-shape or a pillar recess).
+outline: [[0, 0], [9.0, 0], [9.0, 7.0], [0, 7.0]]
+
+# Doors = gaps. wall i runs from corner i to corner i+1; `at` = metres from corner i along that wall to the door's
+# first edge; width = the clear opening (door leaf open).
+doors:
+  - {wall: 2, at: 0.6, width: 0.9}          # back wall (9,7)->(0,7), 0.6 m from the back-right corner
+
+# Where the robot starts (room coordinates). The world is shifted so this point is the Gazebo origin.
+spawn: [7.8, 6.2]
+
+# Solid blocks down to the floor: cabinets, lectern, bins, whiteboard stand. xy = centre, size = [x, y, height], yaw deg.
+boxes:
+  - {name: lectern, xy: [1.0, 0.8], size: [0.6, 0.5, 1.1]}
+  - {name: cabinet, xy: [8.7, 3.0], size: [0.5, 1.2, 1.0]}
+
+# Tables and chairs: top + 4 legs (the lidar at 0.15 m sees only the legs). size = [x, y, height of the top].
+tables:
+  - {name: table_1, xy: [3.0, 2.5], size: [1.6, 0.8, 0.73]}
+  - {name: table_2, xy: [6.0, 2.5], size: [1.6, 0.8, 0.73]}
+  - {name: table_3, xy: [3.0, 4.6], size: [1.6, 0.8, 0.73]}
+  - {name: table_4, xy: [6.0, 4.6], size: [1.6, 0.8, 0.73]}
+chairs:
+  - {name: chair_1, xy: [2.6, 3.2], size: [0.45, 0.45, 0.46], leg: 0.025}
+  - {name: chair_2, xy: [3.4, 3.2], size: [0.45, 0.45, 0.46], leg: 0.025}
+
+# Round things: bins, pillars. xy = centre.
+cylinders:
+  - {name: bin, xy: [8.5, 0.5], radius: 0.18, height: 0.6}
+
+# Optional: the iPhone scan itself (OBJ, DAE or STL; copy the file next to the .sdf and give its path or a file:// URI).
+# up: y for apps that export Y-up (most do). collision: false keeps physics on the boxes above (recommended).
+meshes: []
+#  - {name: scan, file: tutorial_room_scan.obj, pose: [0, 0, 0, 0, 0, 0], up: y, scale: 1.0, collision: false}
