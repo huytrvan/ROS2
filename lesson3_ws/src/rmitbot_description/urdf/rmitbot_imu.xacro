@@ -27,10 +27,8 @@
     </link>
 
     <joint name="imu_joint" type="fixed">
-        <!-- <origin xyz="0 0 0.1" rpy="0 0 0" /> -->
         <!-- ED3 (Duy): centre of the base plate, 0.06 above floor -->
-        <!-- <origin xyz="0 0 0.0115" rpy="0 0 0" /> -->
-        <origin xyz="0 0 0.06" rpy="0 0 0" /> <!-- ED3 (Duy): base_link is now on the floor (was +0.0485) -->
+        <origin xyz="0 0 0.06" rpy="0 0 0" />
         <parent link="base_link" />
         <child link="imu_link" />
         <axis xyz="0 0 0" />
