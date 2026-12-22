@@ -99,10 +99,10 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('joy', default_value='false'), # ED3 (Duy): true = Xbox controller
         display,
-        # controller,
+        # [NOTE] controller and localization run on the Pi; to run everything on the PC, add them to this list (checklist L8-3 / L9-2).
         twistmux,
         localization,
-        # rplidar, 
+        # [NOTE] rplidar and slamtoolbox run on the Pi too; for the all-on-the-PC test add them to this list (checklist L9-2).
         slamtoolbox, 
         navigation_delayed, 
     ])

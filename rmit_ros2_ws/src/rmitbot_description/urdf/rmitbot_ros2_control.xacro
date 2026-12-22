@@ -5,7 +5,7 @@
         <hardware>
             <plugin>rmitbot_firmware/RmitbotInterface</plugin>
             <param name="port">/dev/esp32</param>
-            <!-- <param name="port">/dev/ttyUSB0</param> -->
+            <!-- [NOTE] /dev/esp32 is the udev alias (checklist L9-1). Until that rule exists, use /dev/ttyUSB0 here. -->
         </hardware>
 
         <!-- [NOTE] 

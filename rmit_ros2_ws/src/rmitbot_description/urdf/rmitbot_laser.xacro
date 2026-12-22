@@ -23,8 +23,6 @@
     </link>
 
     <joint name="laser_joint" type="fixed">
-        <!-- <origin xyz="0. 0. 0.12" rpy="0 0 3.14" /> -->
-        <!-- <origin xyz="0. 0. 0.12" rpy="0 0 0" /> -->
         <origin xyz="0.12 0. 0.150" rpy="0 0 0" /> <!-- ED3 (Duy): front frame rail, under the platform (placeholder until measured) -->
         <parent link="base_link" />
         <child link="laser_link" />
@@ -44,12 +42,9 @@
             <lidar>
                 <scan>
                     <horizontal>
-                        <!-- <samples>360</samples> -->
                         <samples>301</samples> <!-- ED3 (Duy): 300 deg, rear blocked by the mast -->
                         <resolution>1.00000</resolution>
-                        <!-- <min_angle>0.000000</min_angle> -->
                         <min_angle>-2.618</min_angle>
-                        <!-- <max_angle>6.280000</max_angle> -->
                         <max_angle>2.618</max_angle>
                     </horizontal>
                     <vertical>

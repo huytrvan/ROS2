@@ -9,10 +9,6 @@
       image_width: 640
       image_height: 480
       camera_name: "test_camera"
-      # camera_info_url: "package://usb_cam/config/camera_info.yaml"
-      # brightness: 10
-      # contrast: 20
-      # saturation: 70
       brightness: -1
       contrast: -1
       saturation: -1

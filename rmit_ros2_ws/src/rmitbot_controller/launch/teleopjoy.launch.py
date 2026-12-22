@@ -60,7 +60,6 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
-            # DeclareLaunchArgument('use_sim_time', default_value='True'),
             DeclareLaunchArgument('use_sim_time', default_value='False'),  # real robot workspace
             joy_node,
             teleop_joy,

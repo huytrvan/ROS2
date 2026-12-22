@@ -111,7 +111,6 @@ def generate_launch_description():
         rsp, 
         controller,
         localization,
-        # rplidar, 
-        # slamtoolbox, 
+        # [NOTE] Not started yet: add rplidar and slamtoolbox to this list once the lidar is on the robot (pc.launch.py expects SLAM on the Pi).
     ])
     

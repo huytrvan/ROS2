@@ -1,9 +1,7 @@
-# apriltag_node:
 /**:
   ros__parameters:
     image_transport: raw
     family: 36h11
-    # size: 0.162
     size: 0.117 # measure from outer black border
     max_hamming: 0
     profile: false        # print profiling information to stdout
@@ -21,6 +19,5 @@
     tag: 
       ids: [0, 1]            # tag ID
       frames: [apriltag_36h11_0, apriltag_36h11_1]  # optional frame name
-      # sizes: [0.1215]   # optional tag-specific edge size
 
 

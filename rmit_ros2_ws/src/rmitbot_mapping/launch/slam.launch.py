@@ -15,7 +15,6 @@ def generate_launch_description():
     slam_launch = IncludeLaunchDescription(
         os.path.join(get_package_share_directory("slam_toolbox"),"launch","online_async_launch.py"),
         launch_arguments={
-            # 'params_file': os.path.join(get_package_share_directory("rmitbot_mapping"), "config", "slam.yaml"),
             'slam_params_file': os.path.join(get_package_share_directory("rmitbot_mapping"), "config", "slam.yaml"),
             'use_sim_time': "False", 
             }.items()
