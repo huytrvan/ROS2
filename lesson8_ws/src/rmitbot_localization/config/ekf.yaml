@@ -27,6 +27,7 @@ ekf_filter_node:
                      true,  true,  false,   # vx, vy, vz
                      false, false, true,    # vroll, vpitch, vyaw
                      false, false, false]   # ax, ay, az
+      # [NOTE] 'odom0_differential: true' means the EKF only listens to what just changed in the wheel pose, not using the wheel pose itself, so past wheel slip cannot pull the robot's estimate off track.
       odom0_differential: true
       odom0_pose_use_child_frame: false
 
