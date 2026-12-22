@@ -35,6 +35,7 @@
 # ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
+import select
 import sys
 import threading
 
@@ -118,14 +119,17 @@ liftBindings = {
 }
 
 
-def getKey(settings):
+def getKey(settings, timeout):
     if sys.platform == 'win32':
         # getwch() returns a string on Windows
         key = msvcrt.getwch()
     else:
         tty.setraw(sys.stdin.fileno())
-        # sys.stdin.read() returns a string on Linux
-        key = sys.stdin.read(1)
+        # [NOTE] 
+        # - Wait at most 'timeout' s for a key. 
+        # - Input '' = no key came in that time, so the key was released (a terminal cannot see a release).
+        ready, _, _ = select.select([sys.stdin], [], [],timeout)
+        key = sys.stdin.read(1) if ready else ''
         termios.tcsetattr(sys.stdin, termios.TCSADRAIN, settings)
     return key
 
@@ -159,6 +163,11 @@ def main():
     frame_id = node.declare_parameter('frame_id', '', read_only_descriptor).value
     speed = node.declare_parameter('speed', 0.5, read_only_descriptor).value
     turn = node.declare_parameter('turn', 1.0, read_only_descriptor).value
+    # [NOTE] 
+    # - key_timeout > the keyboard's auto-repeat delay (threshold: 0.5 s).
+    # - key_timeout < the controller's reference_timeout (threshold: 1.0 s).
+    key_timeout = node.declare_parameter('key_timeout', 0.7, read_only_descriptor).value
+
     # lift parameters
     lift_joint = node.declare_parameter(
         'lift_joint', 'lift_carriage_joint', read_only_descriptor).value
@@ -218,8 +227,19 @@ def main():
         print(msg)
         print(vels(speed, turn))
         while True:
-            key = getKey(settings)
-            if key in moveBindings.keys():
+            key = getKey(settings, key_timeout)
+            if key == '':
+                # [BUG] Simulation and real robot:
+                # - We need key released detection.
+                # - Without this, the controller's reference_timeout stops the wheels dead, skipping the 0.5 m/s^2 ramp (8-23 m/s^2 measured, F22). 
+                # - By sending one zero, then staying silent, the twist_mux can hand control back to Nav2 (lessons 5, 6).
+                if x == 0.0 and y == 0.0 and z == 0.0 and th == 0.0:
+                    continue
+                x = 0.0
+                y = 0.0
+                z = 0.0
+                th = 0.0
+            elif key in moveBindings.keys():
                 x = moveBindings[key][0]
                 y = moveBindings[key][1]
                 z = moveBindings[key][2]

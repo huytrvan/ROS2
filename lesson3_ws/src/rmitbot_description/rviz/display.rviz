@@ -226,7 +226,7 @@ Visualization Manager:
         Filter size: 10
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /odom_efk
+        Value: /odom_ekf
       Value: true
   Enabled: true
   Global Options:

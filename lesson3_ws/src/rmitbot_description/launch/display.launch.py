@@ -13,6 +13,10 @@ def generate_launch_description():
     # Path to the package
     pkg_path_description = get_package_share_directory("rmitbot_description")
     # Path to the rviz config file
+    # [BUG] 
+    # - 'display.rviz' originally listened to '/odom_efk' instead of the correct '/odom_ekf' (intentional typo from the lecturer's code). 
+    # - If not changed, nobody publishes that topic, so RViz drew no EKF arrows and gave no error.
+    # - The bug was found by the RViz topic check in test_ros2_packages.sh and fixed after.
     rviz_path = os.path.join(pkg_path_description, 'rviz', 'display.rviz')
     # This node launches RViz2 with the specified configuration file
     rviz = Node(
