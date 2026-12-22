@@ -139,6 +139,10 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - Lessons 1 to 5 compared with the lecturer's PDFs (table in the checklist). L3-1 `ros_gz_bridge` declared (Huy), cascaded to all workspaces.
 - Lesson 5: Nav2 stalled at the wall corner (F28); new settings tested in a scratch copy, 12 of 12 goals. **Next: Huy's 8 lines
   (`instructions/lesson5_steps_for_huy.md`), then cascade to lessons 6 and 10.** MPPI works after a correction, needs repeats.
+- **Lesson 5 code done:** Huy's 8 lines (`d3503ed`) checked and tested live (8 of 8 reachable goals, key press, box, boxed in), cascaded to lessons 6 and 10.
+  Lesson 10 keeps its own speeds; its linear limits are still 2.0 m/s^2 against the 0.5 limiter (Huy to decide). `rmit_ros2_ws` waits for the final step.
+- `--sim 6` passes with the cascaded settings (39 passed), Nav2 goal included.
+- Jerk measured (F29): small twitches with DWB, not mainly from replanning; MPPI halves them. Nav2 start-up hang: F30. **Next: MPPI decision with Harry, lesson 6.**
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:

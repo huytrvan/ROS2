@@ -2,7 +2,8 @@
 # Lesson 5 without windows: full robot with twist_mux and Nav2. tour: round trips past the wall end. events: a key press during driving,
 # a box dropped on the path, and a goal nobody can reach (boxed in). Prints clearance, speed and the result. About 3 to 5 min each. 22 Dec 2026.
 # Run at most two at once: four gave position errors of up to 1.3 m (F28).
-# Usage: bash run.sh tour|events [OUT_DIR]     Own ROS_DOMAIN_ID and GZ_PARTITION; kills only what it started.
+# jerk: records speed and acceleration by hand and with Nav2 (jerk_check.py, jerk_plot.py). LESSON5_WS=DIR tests a copy.
+# Usage: bash run.sh tour|events|jerk [OUT_DIR]     Own ROS_DOMAIN_ID and GZ_PARTITION; kills only what it started.
 if [[ $$ != $(ps -o pgid= -p $$ | tr -d ' ') ]]; then exec setsid -w bash "$0" "$@"; fi
 cleanup() { trap '' TERM; kill -- -$$ 2>/dev/null; }
 trap cleanup EXIT; trap 'exit 130' INT TERM
@@ -12,7 +13,7 @@ export MAMBA_ROOT_PREFIX=$HOME/ros2_env
 if [[ -x $MAMBA_ROOT_PREFIX/bin/micromamba ]]; then
   eval "$("$MAMBA_ROOT_PREFIX/bin/micromamba" shell hook -s bash)"; micromamba activate "$MAMBA_ROOT_PREFIX/envs/jazzy"
 else source /opt/ros/jazzy/setup.bash; fi
-WS=$REPO/lesson5_ws; source "$WS/install/setup.bash"
+WS=${LESSON5_WS:-$REPO/lesson5_ws}; source "$WS/install/setup.bash"
 export ROS_DOMAIN_ID=${LESSON5_DOMAIN:-$((60 + RANDOM % 15))} GZ_PARTITION=l5nav_$$ GZ_SIM_RESOURCE_PATH=$WS/install/rmitbot_description/share
 SDF=$WS/src/rmitbot_description/world/ed3_room.sdf
 gz sim -s -r -v 2 "$SDF" > "$OUT/gz.log" 2>&1 &
@@ -25,4 +26,5 @@ mkdir -p "$OUT/bin"; printf "#!/bin/sh\nexec sleep 100000\n" > "$OUT/bin/xterm";
 PATH=$OUT/bin:$PATH ros2 launch rmitbot_navigation twistmux.launch.py > "$OUT/twistmux.log" 2>&1 &
 sleep 5
 ros2 launch rmitbot_navigation nav.launch.py > "$OUT/nav.log" 2>&1 &
-python3 "$HERE/nav_check.py" "$SDF" "$OUT" "$TEST" | tee "$OUT/summary.txt"
+PY=nav_check.py; [[ $TEST == jerk ]] && PY=jerk_check.py
+python3 "$HERE/$PY" "$SDF" "$OUT" "$TEST" | tee "$OUT/summary.txt"

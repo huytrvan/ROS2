@@ -280,3 +280,29 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   (before: 17 to 18 cm in the run done alone). Results: `results/lesson5_nav_2026-12-22/`.
 - **Test traps:** four simulations at once gave position errors up to 1.3 m, so run at most two. A goal outside the mapped area is refused ("outside
   bounds"). The lidar does not see the 60 deg behind the robot: a fence dropped there was driven into.
+
+## F29: the robot twitches while Nav2 drives (lesson 5, 22 Dec 2026), open: team decision on MPPI
+- **Question (Huy):** does the robot jerk during path planning? Measured with `experiments/lesson5_nav/run.sh jerk` (4 goals per run, Gazebo's true motion).
+
+| Setting | Twitches per s (mean, range) | Speed jumps over 0.1 m/s in Nav2's commands, per run | Mean time per goal |
+|---|---|---|---|
+| By hand | 0.3 | - | - |
+| Current settings (2 runs) | 4.6 (2.8 to 7.2) | 134 and 206 | 29 s |
+| Old settings (before F28) | 3.9, plus 9 full stops | 423 | 3 of 4 goals |
+| DWB with 20/20/5 samples | 3.3 | 53 | 28 s |
+| `max_jerk` 2.0 in the wheel controller | 2.0, overshoots to 0.54 m/s | 130 | 29 s |
+| Both | 2.5, overshoots to 0.54 m/s | 56 | 29 s |
+| MPPI (2 runs) | 2.1 (1.3 to 2.9) | 10 and 18 | 25 s |
+
+- A twitch = the forward or sideways speed goes up by over 0.02 m/s and down again (or the reverse).
+- **Not mainly the planner:** a new path comes every 1 s. Mean acceleration is 0.27 m/s^2 in the 0.2 s after it and 0.22 later; 103 of 134 jumps came at other times.
+- **Likely cause:** DWB picks from 10 fixed speeds per direction and scores them on 5 cm cells, so it hops between neighbours (0.16 / 0.20 m/s sideways).
+- **Acceleration:** up to 0.71 m/s^2, because the limiter works on x and y separately (0.5 x sqrt 2 on a diagonal). Tipping limit about 1.8 m/s^2.
+- **Jerk limit rejected:** it overshoots, hand driving gets wobbly too, and the stop distance has no margin left.
+- **MPPI, still open:** top speed 0.55 m/s (x and y are capped separately, ASM1 cap 0.5), load on the Pi 5 not measured. One 1.13 m/s^2 spike was a 0.1 s wheel
+  slip in the simulation, 50 cm from anything.
+
+## F30: Nav2 sometimes hangs at start (22 Dec 2026)
+- **Seen:** 2 of 12 starts. `nav.log`: "failed to send response to /planner_server/change_state (timeout)", then nothing; the robot ignores every goal.
+- **Cause:** one start-up reply between Nav2's lifecycle manager and its servers is lost. Not tied to a setting (seen with DWB and with MPPI; both started on the next try).
+- **What to do:** close the launch and start again. Check: `ros2 lifecycle get /bt_navigator` must say `active`.

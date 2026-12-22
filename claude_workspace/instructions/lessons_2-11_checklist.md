@@ -214,18 +214,20 @@ steps, so also on the safe side; 300 deg waits for the mast measurement), `slam.
 **Key idea:** Nav2 or keyboard -> `twist_mux` -> `twist_stamper` -> `/cmd_vel` -> controller.
 
 Done checklist:
-- [ ] **Huy: the 8 yaml lines in `lesson5_steps_for_huy.md`** (step A; found and tested 22 Dec, F28), then Claude cascades to lessons 6 and 10
+- [x] The 8 yaml lines in `lesson5_steps_for_huy.md` (step A, Huy, 22 Dec, F28), tested live, cascaded to lessons 6 and 10
 - [ ] Huy: look at it once in RViz (step C of the same file)
 - [x] `--sim 5` (22 Dec); goal behind the wall, box dropped on the path, key press over Nav2, boxed in -> recoveries move the wheels:
       `experiments/lesson5_nav/run.sh tour|events`, results in `results/lesson5_nav_2026-12-22/`
-- [ ] Nav2 limits (0.5 m/s, 0.5 m/s^2, 1.0 rad/s^2) = controller limiters = tipping-safe limits (the turning part is in step A)
+- [x] Nav2 limits (0.5 m/s, 0.5 m/s^2, 1.0 rad/s^2) = controller limiters = tipping-safe limits (lesson 10 still has 2.0 m/s^2)
+- [x] Does it jerk? Small twitches with DWB, half as many with MPPI: F29, `run.sh jerk`, `results/lesson5_jerk_2026-12-22/`
 
 ### L5-1 (optional, team promise): MPPI in Omni mode
 ASM1 (DI10) promises MPPI so the robot can strafe to line up with a door. Agree with Harry (Nav2 owner) first.
 **Tried 22 Dec 2026:** the first version of the block below crept at 0.02 m/s: with 0.5 m/s^2 MPPI may add only 0.025 m/s per step, and Nav2 rounds a
 measured speed below 0.02 m/s to 0. With `a*_max` 3.0 / 3.5 and the three `min_*_velocity_threshold` at 0.001 it reached 4 of 4 goals (one run; the
-controller's own limiter still keeps the wheels at 0.5 m/s^2). One of four starts hung before Nav2 was active and one run aborted; not explained yet, so
-repeat before using it. DWB with the new settings did 12 of 12 goals. Do step A first; MPPI is a team decision.
+controller's own limiter still keeps the wheels at 0.5 m/s^2). Two more runs: 8 of 8 goals, half the twitches of DWB, 25 s instead of 29 s per goal (F29).
+The start that hung is a general Nav2 start-up fault (F30). One early run aborted, not explained. Open: top speed 0.55 m/s on diagonals (cap 0.5),
+load on the Pi 5. MPPI is a team decision.
 Same change in `lesson6_ws` and `lesson10_ws`. File `lesson5_ws/src/rmitbot_navigation/config/nav2_params.yaml`:
 1. Find `    FollowPath:` (line 64, the DWB block) and rename it to `    FollowPathDWB:` (kept to compare; it is no
    longer used because `controller_plugins` lists only `FollowPath`).

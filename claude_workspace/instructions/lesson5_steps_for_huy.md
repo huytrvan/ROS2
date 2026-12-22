@@ -1,4 +1,5 @@
 # Lesson 5: your steps (22 Dec 2026)
+**Step A is done (Huy, 22 Dec) and tested.** Left: step C, once in RViz.
 PDF tasks: goal in RViz, keyboard above Nav2, obstacles seen and avoided. Future work: tune the yaml. The code did the tasks already, but
 Nav2 sometimes **stood still at the wall corner** for up to a minute. Step A fixes that and is the "tune the yaml" part.
 
@@ -34,3 +35,5 @@ File: `lesson5_ws/src/rmitbot_navigation/config/nav2_params.yaml` (8 lines; no r
 2. "2D Goal Pose" on the other side of the wall: the robot drives there.
 3. During a drive, press a key in the keyboard window: the robot obeys you; let go: Nav2 goes on.
 4. In Gazebo put a box on the path: it appears in the costmap and the robot drives around it.
+
+If the robot ignores every goal, run `ros2 lifecycle get /bt_navigator`: it must say `active`. If not, close everything and launch again (F30).

@@ -1,0 +1,23 @@
+goal 0.0 0.0: SUCCEEDED in 27 s
+goal 3.0 0.3: SUCCEEDED in 29 s
+goal 0.0 0.0: SUCCEEDED in 31 s
+goal 3.0 0.3: SUCCEEDED in 30 s
+part                          time   top  acc 95%  acc max turn-acc 95% twitch/s slow-downs  stops turn flips
+hand to 0 2.8 ok                7s  0.50     0.37     0.48         1.00     0.28          0      0          0
+hand to 3.0 2.8 ok              8s  0.50     0.36     0.49         1.00     0.26          0      0          0
+hand to 3.0 0.3 ok              7s  0.50     0.37     0.49         1.00     0.30          0      0          0
+nav2 to 0.0 0.0 SUCCEEDED      25s  0.50     0.55     0.71         0.00     3.40          2      0          0
+nav2 to 3.0 0.3 SUCCEEDED      29s  0.50     0.50     0.70         0.00     4.53          1      0          0
+nav2 to 0.0 0.0 SUCCEEDED      31s  0.50     0.50     0.65         0.00     7.18          1      0          0
+nav2 to 3.0 0.3 SUCCEEDED      30s  0.50     0.50     0.66         0.00     5.05          0      0          0
+
+Nav2 drives, by time since the last new path (a jerk caused by replanning would stand out in the first rows):
+  0.0 to 0.2 s: mean acceleration 0.256 m/s^2, mean turning acceleration 0.001 rad/s^2
+  0.2 to 0.4 s: mean acceleration 0.217 m/s^2, mean turning acceleration 0.004 rad/s^2
+  0.4 to 0.6 s: mean acceleration 0.229 m/s^2, mean turning acceleration 0.002 rad/s^2
+  0.6 to 0.8 s: mean acceleration 0.220 m/s^2, mean turning acceleration 0.000 rad/s^2
+  0.8 to 1.0 s: mean acceleration 0.232 m/s^2, mean turning acceleration 0.001 rad/s^2
+
+Nav2 commands: 3483, median gap 33 ms. Step between two commands: speed 95% 0.105, max 0.30 m/s; turn 95% 0.000, max 0.78 rad/s
+  steps over 0.1 m/s: 206, of which 36 within 0.2 s of a new path (20% of all commands are)
+New paths: every 1.02 s; the first 0.5 m changes direction by 8 deg (median), 27 deg (90%)
