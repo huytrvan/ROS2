@@ -74,6 +74,7 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - IMU: Harry's firmware uses the 6-axis game rotation vector (no compass). `experiments/imu_check/` sketch: WHO_AM_I,
   magnetometer ID, bias and noise. New L8-4: `imu_sensor_broadcaster` covariances are all 0 (EKF trusts the IMU fully).
 - F17: lesson 6 AprilTag sits behind the ed3_room wall.
+- F19: PlatformIO Core is now installed by the setup script with the system Python (the extension's own install broke on this PC).
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:

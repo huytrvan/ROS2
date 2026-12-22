@@ -235,6 +235,11 @@ if [[ -n ${ROS_DOMAIN_ID:-} ]]; then info "ROS_DOMAIN_ID=$ROS_DOMAIN_ID (PC and 
 else info "ROS_DOMAIN_ID not set (= 0). Fine alone; on shared Wi-Fi give the PC and the Pi the same number."; fi
 if id -nG | grep -qw dialout; then ok "You may use serial ports (dialout group): ESP32 and lidar"
 else skip "Not in the 'dialout' group: no ESP32 or lidar on this PC (simulation is fine)"; fi
+# PlatformIO Core: the VS Code extension uses ~/.platformio/penv; a half-built one (no bin/python) is F19.
+pio_bin="$HOME/.platformio/penv/bin/pio"
+if [[ -x $pio_bin ]] && "$pio_bin" --version >/dev/null 2>&1; then ok "PlatformIO Core works ($("$pio_bin" --version 2>/dev/null | head -1)): VS Code can build and flash the ESP32"
+elif [[ -d $HOME/.platformio/penv ]]; then bad "PlatformIO Core is half installed (~/.platformio/penv has no working pio)" "bash setup_ros2_ubuntu.sh (it rebuilds it with the system Python, F19)"
+else skip "PlatformIO Core not installed (only needed to flash the ESP32): bash setup_ros2_ubuntu.sh"; fi
 if [[ $(timedatectl show -p NTPSynchronized --value 2>/dev/null) == yes ]]; then ok "Clock synchronised (needed when PC and Pi share topics)"
 else skip "Clock not reported as synchronised (matters for the PC + Pi lessons 7 to 10)"; fi
 devs=$(ls /dev/ttyUSB* /dev/ttyACM* /dev/esp32 /dev/rplidar /dev/video* 2>/dev/null | tr '\n' ' ')

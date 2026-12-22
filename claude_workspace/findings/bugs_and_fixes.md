@@ -174,3 +174,17 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   (commented debug prints, an old PID line, an empty `while (1)` block).
 - Left on purpose: stray copy files with spaces in the name (`nav2_params copy.yaml`, `room_8x8 copy.sdf`): deleting
   tracked files is not allowed without Huy.
+
+### F19. PlatformIO in VS Code fails to install on the school PC (fixed in the setup script 22 Dec 2026, not run yet)
+- Huy: the PlatformIO IDE extension stopped with a pip traceback from `~/ros2_env/envs/jazzy/lib/python3.12/site-packages/pip`.
+  VS Code log: "Failed to install PlatformIO IDE", plus network errors from the extension's downloader.
+- What was left: `~/.platformio/penv` made by `/opt/python-envs/ml/bin/python3 -m venv` (a school Python first in PATH),
+  with no `bin/python`, `bin/pip` or `bin/pio`. Then the ROS conda env's pip ran instead and failed.
+- Cause: `setup_ros2_ubuntu.sh` installed only the extension. The extension builds PlatformIO Core on first start with
+  whatever `python3` it finds first.
+- Fix: the setup script now builds Core itself in `~/.platformio/penv` (where the extension looks) with the system
+  `/usr/bin/python3` and a clean PATH (no conda, no school Python). It moves a broken penv aside as
+  `.broken-<date>`, never deletes it, then runs `pip install platformio` and checks `pio --version`. `test --env` checks
+  that `pio` works.
+- Still true afterwards: building works without sudo, but flashing needs read/write on `/dev/ttyUSB0` (group
+  `dialout`, needs sudo). On the school PC, flash from huy-vm or the Pi.

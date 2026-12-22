@@ -482,6 +482,36 @@ if [[ $ROLE == pc && ${SKIP_VSCODE:-0} != 1 ]]; then
       warn "Could not download VS Code."
     fi
   fi
+  # PlatformIO Core (the `pio` tool the VS Code extension runs) in ~/.platformio/penv, the place the extension looks.
+  # [BUG] Left to itself the extension builds this with whatever python3 comes first in PATH. On the school PC that
+  # was a school Python (/opt/python-envs/ml) or the ROS conda env: the venv had no pip, then the conda env's pip ran
+  # and failed (22 Dec 2026). So build it here with the system Python, outside any conda env.
+  pio_env="$HOME/.platformio/penv"
+  if [[ -x $pio_env/bin/pio ]] && "$pio_env/bin/pio" --version >/dev/null 2>&1; then
+    echo "PlatformIO Core already installed: $("$pio_env/bin/pio" --version)."
+  else
+    sys_py=""
+    for py in /usr/bin/python3 /bin/python3; do
+      [[ -x $py ]] && "$py" -c 'import venv, ensurepip' 2>/dev/null && { sys_py=$py; break; }
+    done
+    if [[ -z $sys_py ]]; then
+      warn "PlatformIO Core: the system Python has no venv/ensurepip (apt: sudo apt install python3-venv). Skipped."
+    else
+      if [[ -d $pio_env ]]; then   # a half-built env from the extension: keep it aside, do not delete
+        mv "$pio_env" "$pio_env.broken-$(date +%Y%m%d-%H%M%S)"
+        warn "Moved the broken $pio_env aside (.broken-<date>); delete it once PlatformIO works."
+      fi
+      mkdir -p "$HOME/.platformio"
+      if env -u PYTHONPATH -u PYTHONHOME -u CONDA_PREFIX -u VIRTUAL_ENV PATH=/usr/bin:/bin "$sys_py" -m venv "$pio_env" &&
+         env -u PYTHONPATH -u PYTHONHOME -u CONDA_PREFIX PATH="$pio_env/bin:/usr/bin:/bin" \
+           "$pio_env/bin/python" -m pip install -q -U pip platformio &&
+         "$pio_env/bin/pio" --version; then
+        echo "PlatformIO Core installed in $pio_env."
+      else
+        warn "PlatformIO Core install failed (network or pip). Rerun the setup, or see claude_workspace/findings F19."
+      fi
+    fi
+  fi
   if [[ -n $code_bin ]]; then
     if "$code_bin" --list-extensions 2>/dev/null | grep -qix 'platformio.platformio-ide'; then
       echo "PlatformIO already installed in VS Code."
