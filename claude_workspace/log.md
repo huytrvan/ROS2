@@ -52,6 +52,21 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - Checked: all 12 build; offline test: no cascade problem (fdir1 on 4 wheels and both use_sim modes everywhere);
   the only failure is the old L8-1. **`--sim 3 4 5 6` was still running at push time** (output: `logs/sim3-6_2026-12-21.out`, git-ignored); check it or rerun.
 
+## 22 Dec 2026, school PC: cascade check, `--sim 3`..`6`, lesson 3
+- Cascade verified in all 12 workspaces: no named wheel collisions, payload args in every `rmitbot.urdf.xacro`,
+  payload launch args + Xbox lift node in lessons 3-6 and ed3_lab only. Shared files identical to lesson 2, apart from
+  lesson names and leftovers in lessons 3-6 `controller.launch.py` (`# on_exit=[controller_spawner],`, the old jsb
+  comment): finished by copying lesson 2's file (lesson 6 keeps its `use_sim_time` on the mecanum spawner).
+  Offline test, all lessons: the only problem is the old L8-1.
+- `--sim 3 4 5 6`: "No odom -> base_footprint" / "No map -> odom" everywhere = test bug F14 (fixed, `tf_seen`).
+  Lessons 4-5 "odometry and Gazebo disagree" = the robot drove into the ed3_room wall, F15 (test drives backward there).
+  Lessons 5-6 "Nav2 did not reach a goal": also the wall. Rerun of `--sim 4 5` after both fixes: every check passes,
+  Nav2 goal SUCCEEDED, odom = Gazebo 0.016 m. `--sim 6` too (camera ok; AprilTag needs driving, as before).
+  `--path 2` with the spin: all pass, wheels 7.43 deg off after 10 turns (`results/paths_2026-12-22_lesson2/`).
+- New `--path 3`: WP1 paths + 10-turn spin with `/odom_ekf`. Wheels 7.41 deg off after 10 turns, EKF 0.00 deg (F16).
+  The spin is in `--path` (lesson 2) too. Results: `results/paths_2026-12-22_lesson3_ekf/`.
+- Lesson 3 instructions: `instructions/lesson3_steps_for_huy.md` (A comment clean-up, B tests, C report items).
+
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
 1. Unnamed wheel `<collision>` x4 in `rmitbot_platform.xacro` (G9). All 11 other workspaces still have `name="wheel"`.
@@ -62,7 +77,9 @@ Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
 Then: offline test for all, `--sim 3` .. `--sim 6`.
 
 ## Next
-- Huy: `bash test_ros2_packages.sh --sim 3 4 5 6`; step D (measure payload_z, then change the 0.06 default in every workspace).
-- Path tests in lesson 3: the same four paths with `/odom_ekf` (needs the EKF launch and the IMU bridge in `path_test`).
+- Huy, lesson 2: step D (measure payload_z, then Claude changes the 0.06 default in every workspace); decide the stop
+  distance (0.302 m vs ASM1 DI6 0.3 m) and the tipping finding (15 N push at the lift top fails empty / 1 kg); screenshots
+  (rqt_graph, PlotJuggler); real Xbox pad.
+- Huy: lesson 3 steps A-C (`instructions/lesson3_steps_for_huy.md`); then Claude cascades A to lessons 4-6.
 - F9: why a pushed, parked robot slides in Gazebo.
 - Measure: payload_z, lift bottom height, wheel track.

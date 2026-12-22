@@ -120,3 +120,37 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 - Cause: `activate_ros` skipped sourcing `/opt/ros/jazzy/setup.bash` whenever `ros2` was already on PATH. The agent
   shell had PATH but not `GZ_CONFIG_PATH` (a normal terminal that sources ~/.bashrc has both).
 - Fix: skip only when `GZ_CONFIG_PATH` is set too (or there is no /opt/ros, i.e. the RoboStack route).
+
+### F14. "No odom -> base_footprint" and "No map -> odom" in `--sim 3`..`6`: a test bug (fixed 22 Dec 2026)
+- First `--sim 3 4 5 6` run (22 Dec, school PC): every EKF lesson said "No odom -> base_footprint transform", lessons
+  4-6 also "No map -> odom", although `/odom_ekf` and `/map` were published (SLAM cannot build a map without both).
+- Reproduced headless (`experiments/tf_check/run_lesson3_headless.sh`): `tf2_echo odom base_footprint` prints the
+  transform. Against the same running sim, the test's line `timeout -s INT 8 ... tf2_echo ... | grep -q Translation`
+  returned false, the new one true.
+- Cause: the script runs with `set -o pipefail`. tf2_echo never exits by itself, so it always ends by `timeout` (or
+  SIGPIPE after `grep -q` matched): a non-zero status that pipefail makes the result of the whole pipeline.
+- Fix: `tf_seen()` reads tf2_echo's output into a variable, then greps it. The Nav2 goal check now keeps the
+  `send_goal` output the same way and prints the final status when it fails.
+- Robot code: nothing wrong. Lesson 3's EKF publishes `odom -> base_footprint` (`publish_tf: true`).
+
+### F15. Lessons 4-6 drive test hit the ed3_room wall (fixed in the test 22 Dec 2026)
+- `--sim 4` / `--sim 5`: "Odometry and Gazebo disagree after driving (0.093 m, 0.193 rad)"; lesson 6 passed only
+  narrowly (0.089 m, 0.149 rad, limit 0.15). Lessons 2-3 (empty world) agree within 0.011 m.
+- Cause: `ed3_room.sdf` (default world in lessons 4-6 since 17 Dec) has `wall_mid` at x = 1 m, 0.1 m thick, so its
+  face is 0.95 m in front of the spawn point. The test drives 0.8 m forward and the bumper is ~0.17 m ahead of the
+  centre: the robot touches the wall, the wheels keep turning, odometry runs on and the robot twists.
+- Fix (test only): in ed3_room the drive check goes 0.8 m **backward** (free space to the bed at x = -2.6 m).
+  Robot code unchanged. Same trap for anyone driving by hand: from the spawn point, the wall is less than 1 m ahead.
+- The same run's "Nav2 did not reach a goal at the start point" (lessons 5, 6) had the same cause: after the fix,
+  `--sim 4 5` and `--sim 6` pass everything, odom = Gazebo 0.016 m / 0.003 rad, Nav2 goal SUCCEEDED.
+
+### F16. Wheel odometry drifts 0.74 deg per turn in place; the EKF removes it (measurement, 22 Dec 2026)
+- `--path 3` (new): 10 turns at 1 rad/s (1 rad/s^2 ramp = the controller's angular limiter). `/odom` says 3599.95 deg
+  (exactly the command), Gazebo turned 3592.54 deg: **7.41 deg** short (0.21 %, 0.74 deg per turn). The wheels slip
+  a little in rotation; odometry cannot see slip. `/odom_ekf` ends **0.00 deg** off: it takes yaw from the IMU.
+- On the four WP1 paths (no or one slow turn) wheels and EKF are equally good (<= 22 mm, <= 0.74 deg).
+- Caveat for the report: the Gazebo IMU has gyro and accelerometer noise but its orientation is ground truth with
+  no drift, so the sim shows the best case for the EKF. A real ICM-20948 without a magnetometer drifts in yaw too
+  (lesson 8): repeat the 10-turn test on the robot with a tape mark on the floor.
+- The ±1 deg ripple in the plot is timing skew between `/odom`, `/odom_ekf` (30 Hz) and the Gazebo pose at 57 deg/s,
+  not noise in the estimate. Results: `results/paths_2026-12-22_lesson3_ekf/` (paths.png, spin.csv).

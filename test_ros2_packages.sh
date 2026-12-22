@@ -14,9 +14,10 @@
 #                                              (TIP_PAYLOADS="1.0" for one), lift low/top, brake, strafe reversal,
 #                                              15 N push at the tray, push until it tips; vs the hand calculation
 #                                              (logs/tipping/<date>/: timeseries.csv, tipping.png per payload)
-#     bash test_ros2_packages.sh --path        lesson 2 path tests, no windows (~2 min): the four MATLAB WP1 paths (1 m square,
-#                                              1 m circle, circle facing the centre, ward route), plan vs /odom vs Gazebo
-#                                              (logs/paths/<date>/: paths.png, one CSV per path)
+#     bash test_ros2_packages.sh --path        lesson 2 path tests, no windows (~3 min): the four MATLAB WP1 paths (1 m square,
+#                                              1 m circle, circle facing the centre, ward route) + 10 turns in place,
+#                                              plan vs /odom vs Gazebo (logs/paths/<date>_lesson2/: paths.png, one CSV per path)
+#     bash test_ros2_packages.sh --path 3      the same in lesson 3 with the IMU and EKF: /odom (wheels) vs /odom_ekf vs Gazebo
 #
 # Each line starts with one mark:
 #     ✔ passed     ✘ problem: fix it     ○ to do: a checklist change you have not made yet
@@ -56,7 +57,7 @@ for a in "$@"; do
     --sim) SIM_MODE=1 ;;
     --tip) TIP_MODE=1 ;;
     --path) PATH_MODE=1 ;;
-    -h|--help) sed -n '2,34p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
     [1-9]|10|11) LESSONS+=("$a"); (( SIM_MODE )) && SIM+=("$a") ;;
     *) echo "Unknown option '$a'. Try: bash $0 --help"; exit 2 ;;
   esac
@@ -595,6 +596,9 @@ gz_pose() {   # gz_pose /world/NAME/pose/info -> x y z roll pitch yaw of the mod
     inp && part=="o" && $1=="z:" {oz=$2}  inp && part=="o" && $1=="w:" {ow=$2}'
 }
 dist() { awk -v a="$1" -v b="$2" 'BEGIN {split(a,p," "); split(b,q," "); printf "%.3f\n", sqrt((q[1]-p[1])^2 + (q[2]-p[2])^2)}'; }
+# tf2_echo never exits by itself, so it always ends by timeout (or SIGPIPE): piped straight into grep, pipefail
+# made the check fail even when the transform was there (F14). Read the output first, then grep it.
+tf_seen() { local o; o=$(timeout -s INT 8 stdbuf -oL ros2 run tf2_ros tf2_echo "$1" "$2" 2>/dev/null); grep -q Translation <<<"$o"; }
 topic_hz() { PYTHONUNBUFFERED=1 timeout -s INT "${2:-8}" ros2 topic hz "$1" 2>/dev/null | awk '/average rate/ {r=$3} END {print r}'; }
 drive() {   # drive "TWIST" — 2 s at 20 Hz, then 1.5 s to brake
   timeout 15 ros2 topic pub -r 20 -t 40 /cmd_vel geometry_msgs/msg/TwistStamped "{twist: $1}" >/dev/null 2>&1
@@ -934,16 +938,19 @@ sim_test() {   # sim_test N
   timeout 8 ros2 topic list 2>/dev/null | grep -qx /odom && ok "/odom published (renamed from mecanum_drive_controller/odometry)" ||
     bad "No /odom topic" "odometry remap in controller.launch.py"
 
-  # 3. Drives forward, sideways, turns (read from /odom)
-  local a b gs ge os
+  # 3. Drives forward (backward in ed3_room), sideways, turns (read from /odom)
+  local a b gs ge os sx=1 dirw=forward
+  # ed3_room (lessons 4-6): the inner wall's face is 0.95 m in front of the spawn point and the bumper is ~0.17 m
+  # ahead of the centre, so 0.8 m forward hits it (odom then disagrees with Gazebo). Drive backward there.
+  [[ $world == */ed3_room/* ]] && { sx=-1; dirw=backward; }
   gs=$(gz_pose "$world")
   a=$(read_odom); os=$a
   if [[ -z $a ]]; then bad "No /odom messages" "is mecanum_drive_controller/odometry remapped to odom?"
   else
-    drive "{linear: {x: 0.3}}";  b=$(read_odom)
-    awk -v a="$a" -v b="$b" 'BEGIN {split(a,p," "); split(b,q," "); d=q[1]-p[1]; printf "%.2f\n", d; exit !(d > 0.25)}' >"$TMP/d" &&
-      ok "Drives forward: $(cat "$TMP/d") m from 2 s of 0.3 m/s (expect ~0.8: the controller keeps the last command for reference_timeout 1 s)" ||
-      bad "Did not drive forward (odom x changed $(cat "$TMP/d") m)" "controller log, wheel joints, max_deceleration negative"
+    drive "{linear: {x: $( (( sx > 0 )) && echo 0.3 || echo -0.3)}}"; b=$(read_odom)
+    awk -v a="$a" -v b="$b" -v s="$sx" 'BEGIN {split(a,p," "); split(b,q," "); d=s*(q[1]-p[1]); printf "%.2f\n", d; exit !(d > 0.25)}' >"$TMP/d" &&
+      ok "Drives $dirw: $(cat "$TMP/d") m from 2 s of 0.3 m/s (expect ~0.8: the controller keeps the last command for reference_timeout 1 s)" ||
+      bad "Did not drive $dirw (odom x changed $(cat "$TMP/d") m)" "controller log, wheel joints, max_deceleration negative"
     a=$b; drive "{linear: {y: 0.3}}"; b=$(read_odom)
     awk -v a="$a" -v b="$b" 'BEGIN {split(a,p," "); split(b,q," "); d=q[2]-p[2]; printf "%.2f\n", d; exit !(d > 0.25)}' >"$TMP/d" &&
       ok "Strafes left: $(cat "$TMP/d") m (mecanum sideways)" ||
@@ -988,7 +995,7 @@ sim_test() {   # sim_test N
       bad "No /odom_ekf data" "ekf.yaml topics, localization.launch.py remap"
     # Who broadcasts it can't be read live (ROS 2 TF has no sender name): the offline enable_odom_tf check
     # covers that, and view_frames shows it.
-    timeout -s INT 8 stdbuf -oL ros2 run tf2_ros tf2_echo odom base_footprint 2>/dev/null | grep -q Translation &&
+    tf_seen odom base_footprint &&
       ok "odom -> base_footprint transform exists" || bad "No odom -> base_footprint transform" "EKF running? publish_tf: true in ekf.yaml"
   fi
 
@@ -1002,7 +1009,7 @@ sim_test() {   # sim_test N
     [[ $len == 301 ]] && ok "/scan has 301 ranges" || bad "/scan has '${len:-?}' ranges (expect 301)" "rmitbot_laser.xacro samples"
     timeout 25 ros2 topic echo /map --once --no-arr 2>/dev/null | grep -q 'info:' && ok "/map is published (SLAM is building a map)" ||
       bad "No /map after 25 s" "slam_toolbox log, slam.yaml"
-    timeout -s INT 8 stdbuf -oL ros2 run tf2_ros tf2_echo map odom 2>/dev/null | grep -q Translation &&
+    tf_seen map odom &&
       ok "map -> odom transform exists (SLAM corrects drift)" || bad "No map -> odom transform" "slam_toolbox running?"
   fi
 
@@ -1014,12 +1021,13 @@ sim_test() {   # sim_test N
     done
     if timeout 8 ros2 lifecycle get /bt_navigator 2>/dev/null | grep -q '^active'; then
       ok "Nav2 is active"
-      if timeout 120 ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
-           "{pose: {header: {frame_id: map}, pose: {position: {x: 0.0, y: 0.0}, orientation: {w: 1.0}}}}" 2>&1 |
-           grep -q 'SUCCEEDED'; then
+      local goal
+      goal=$(timeout 120 ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
+           "{pose: {header: {frame_id: map}, pose: {position: {x: 0.0, y: 0.0}, orientation: {w: 1.0}}}}" 2>&1)
+      if grep -q 'SUCCEEDED' <<<"$goal"; then
         ok "Nav2 drove the robot back to the start by itself (goal SUCCEEDED)"
       else
-        bad "Nav2 did not reach a goal at the start point" "Nav2 log; costmap; twist_mux -> twist_stamper -> /cmd_vel chain"
+        bad "Nav2 did not reach a goal at the start point ($(grep -m1 -oE 'status: [A-Z]+|rejected|Timed out' <<<"$goal" || echo 'no result in 120 s'))" "Nav2 log; costmap; twist_mux -> twist_stamper -> /cmd_vel chain"
       fi
     else
       bad "Nav2 (bt_navigator) not active after ~1.5 min" "navigation log; is /map there?"
@@ -1354,6 +1362,7 @@ from gz.transport13 import Node as GzNode
 from gz.msgs10.pose_v_pb2 import Pose_V
 
 A, V_CORR, V_BED, V_CIRC, R = 0.5, 0.5, 0.2, 0.3, 0.5     # wp1Params.m: aMax, vCorr, vBed, vCirc; circle radius
+W_SPIN, A_SPIN, TURNS = 1.0, 1.0, 10                      # spin in place: 1 rad/s, 1 rad/s^2 (controller angular limiter), 10 turns
 
 def trap(L, v, a):
     """Rest-to-rest move of length L (wp1Paths.m trapMove). Returns (T, speed(t))."""
@@ -1390,10 +1399,15 @@ def circle(facing):
         return (u * math.cos(phi), u * math.sin(phi), 0.0)      # heading fixed: forward and sideways together
     return T, body
 
+def spin():
+    T, sd, _ = trap(TURNS * 2 * math.pi, W_SPIN, A_SPIN)
+    return T, lambda t: (0.0, 0.0, sd(t))
+
 PATHS = [('square', '1 m square, constant heading, 0.5 m/s') + legs([(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)], [V_CORR] * 4),
          ('circle', '1 m circle, constant heading, 0.3 m/s') + circle(False),
          ('circle_facing', '1 m circle, facing the centre, 0.3 m/s') + circle(True),
-         ('ward', 'Ward route: 3 m at 0.5 m/s, then 0.6 m sideways at 0.2 m/s') + legs([(0, 0), (3, 0), (3, 0.6)], [V_CORR, V_BED])]
+         ('ward', 'Ward route: 3 m at 0.5 m/s, then 0.6 m sideways at 0.2 m/s') + legs([(0, 0), (3, 0), (3, 0.6)], [V_CORR, V_BED]),
+         ('spin', '10 turns in place at 1 rad/s (yaw drift, lesson 3 future work)') + spin()]
 
 def plan_pose(body, T, dt=0.001):
     """Integrate the planned body velocity from (0, 0, 0): the plan in the robot's start frame."""
@@ -1411,14 +1425,17 @@ def rel(p, p0):   # pose p in the frame of p0
 def yaw(o): return math.atan2(2 * (o.w * o.z + o.x * o.y), 1 - 2 * (o.y * o.y + o.z * o.z))
 
 class P(Node):
-    def __init__(self, world):
+    def __init__(self, world, ekf):
         super().__init__('path_test', parameter_overrides=[Parameter('use_sim_time', Parameter.Type.BOOL, True)])
         self.pub = self.create_publisher(TwistStamped, '/cmd_vel', 10)
         self.create_subscription(Odometry, '/odom', self.on_odom, 20)
-        self.odom = None; self.gz = None; self.lock = threading.Lock()
+        self.odom = None; self.ekf = None; self.gz = None; self.lock = threading.Lock()
+        if ekf: self.create_subscription(Odometry, '/odom_ekf', self.on_ekf, 20)   # lesson 3: EKF output (wheels + IMU)
         self.g = GzNode(); self.g.subscribe(Pose_V, '/world/%s/pose/info' % world, self.on_pose)
     def on_odom(self, m):
         p = m.pose.pose; self.odom = (p.position.x, p.position.y, yaw(p.orientation))
+    def on_ekf(self, m):
+        p = m.pose.pose; self.ekf = (p.position.x, p.position.y, yaw(p.orientation))
     def on_pose(self, msg):
         for p in msg.pose:
             if p.name == 'rmitbot':
@@ -1439,47 +1456,61 @@ def run(n, body, T, rows):
         if t > T + 3.0: break
         if t - last >= 0.02:
             v = body(t) if t <= T else (0.0, 0.0, 0.0); n.send(v); last = t
-            rows.append((t, v, n.odom, n.gzp()))
+            rows.append((t, v, n.odom, n.gzp(), n.ekf))
         rclpy.spin_once(n, timeout_sec=0.002)
 
 def nearest(path, x, y):   # distance from (x, y) to the planned path (dense samples)
     return min(math.hypot(px - x, py - y) for _, px, py, _ in path[::5])
 
 def main():
-    out, world = sys.argv[1], sys.argv[2]
-    rclpy.init(); n = P(world); t = time.time()
-    while (n.odom is None or n.gzp() is None or n.now() <= 0) and time.time() - t < 30: rclpy.spin_once(n, timeout_sec=0.05)
+    out, world = sys.argv[1], sys.argv[2]; use_ekf = len(sys.argv) > 3 and sys.argv[3] == 'ekf'
+    rclpy.init(); n = P(world, use_ekf); t = time.time()
+    while (n.odom is None or n.gzp() is None or (use_ekf and n.ekf is None) or n.now() <= 0) and time.time() - t < 30: rclpy.spin_once(n, timeout_sec=0.05)
     if n.odom is None or n.gzp() is None: print('ERROR=no /odom or Gazebo pose'); return
+    if use_ekf and n.ekf is None: print('ERROR=no /odom_ekf (EKF not running?)'); return
     figs = []
     for key, name, T, body in PATHS:
         plan = plan_pose(body, T)
         t1 = n.now()
         while n.now() - t1 < 1.0: n.send((0.0, 0.0, 0.0)); rclpy.spin_once(n, timeout_sec=0.02)   # settle
-        o0, g0, rows = n.odom, n.gzp(), []
+        o0, g0, k0, rows = n.odom, n.gzp(), n.ekf, []
         run(n, body, T, rows)
-        rows = [r for r in rows if r[2] is not None and r[3] is not None]
+        rows = [r for r in rows if r[2] is not None and r[3] is not None and (not use_ekf or r[4] is not None)]
         if not rows: print('ERROR=no samples on %s' % key); continue
         O = [rel(r[2], o0) for r in rows]; Gz = [rel(r[3], g0) for r in rows]
+        K = [rel(r[4], k0) for r in rows] if use_ekf else None
         pe = plan[-1]
         def err(a, b): return math.hypot(a[0] - b[0], a[1] - b[1]), abs(math.degrees(math.atan2(math.sin(a[2] - b[2]), math.cos(a[2] - b[2]))))
         e_go, h_go = err(Gz[-1], (pe[1], pe[2], pe[3]))       # Gazebo end vs plan end
         e_oo, h_oo = err(O[-1], (pe[1], pe[2], pe[3]))        # odom end vs plan end
         e_og, h_og = err(O[-1], Gz[-1])                       # odom vs Gazebo (RViz vs reality)
         xt = max(nearest(plan, g[0], g[1]) for g in Gz[::5])  # largest distance of the true path from the plan
-        print('R|%s|%s|%.1f|%.4f|%.2f|%.4f|%.2f|%.4f|%.2f|%.4f' % (key, name, T, e_go, h_go, e_oo, h_oo, e_og, h_og, xt))
+        e_kg, h_kg = err(K[-1], Gz[-1]) if use_ekf else (float('nan'), float('nan'))   # EKF vs Gazebo
+        print('R|%s|%s|%.1f|%.4f|%.2f|%.4f|%.2f|%.4f|%.2f|%.4f|%.4f|%.2f' % (key, name, T, e_go, h_go, e_oo, h_oo, e_og, h_og, xt, e_kg, h_kg))
         with open(os.path.join(out, key + '.csv'), 'w', newline='') as f:
-            w = csv.writer(f); w.writerow(['t_s', 'cmd_vx', 'cmd_vy', 'cmd_wz', 'odom_x', 'odom_y', 'odom_yaw', 'gz_x', 'gz_y', 'gz_yaw'])
-            for r, o, g in zip(rows, O, Gz): w.writerow([round(r[0], 3)] + [round(v, 4) for v in r[1]] + [round(v, 5) for v in o + g])
-        figs.append((name, plan, O, Gz))
+            w = csv.writer(f)
+            w.writerow(['t_s', 'cmd_vx', 'cmd_vy', 'cmd_wz', 'odom_x', 'odom_y', 'odom_yaw', 'gz_x', 'gz_y', 'gz_yaw'] + (['ekf_x', 'ekf_y', 'ekf_yaw'] if use_ekf else []))
+            for i, (r, o, g) in enumerate(zip(rows, O, Gz)):
+                w.writerow([round(r[0], 3)] + [round(v, 4) for v in r[1]] + [round(v, 5) for v in o + g + (K[i] if use_ekf else ())])
+        figs.append((key, name, plan, O, Gz, K, [r[0] for r in rows]))
     try:
         import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-        fig, ax = plt.subplots(2, 2, figsize=(11, 10))
-        for a, (name, plan, O, Gz) in zip(ax.flat, figs):
-            a.plot([p[1] for p in plan], [p[2] for p in plan], 'k--', lw=1, label='plan (MATLAB WP1)')
-            a.plot([o[0] for o in O], [o[1] for o in O], label='/odom (RViz)')
-            a.plot([g[0] for g in Gz], [g[1] for g in Gz], label='Gazebo true pose')
-            a.set_title(name, fontsize=10); a.set_aspect('equal'); a.grid(alpha=.3); a.set_xlabel('x (m)'); a.set_ylabel('y (m)')
+        fig, ax = plt.subplots(2, 3, figsize=(16, 10))
+        def wrapd(a, b): return math.degrees(math.atan2(math.sin(a - b), math.cos(a - b)))
+        for a, (key, name, plan, O, Gz, K, ts) in zip(ax.flat, figs):
+            if key == 'spin':   # the xy plot of a spin is a dot: plot the yaw error against time instead
+                a.plot(ts, [wrapd(o[2], g[2]) for o, g in zip(O, Gz)], label='/odom yaw - Gazebo yaw')
+                if K: a.plot(ts, [wrapd(k[2], g[2]) for k, g in zip(K, Gz)], label='/odom_ekf yaw - Gazebo yaw')
+                a.set_xlabel('t (s)'); a.set_ylabel('yaw error (deg)'); a.legend(fontsize=8)
+            else:
+                a.plot([p[1] for p in plan], [p[2] for p in plan], 'k--', lw=1, label='plan (MATLAB WP1)')
+                a.plot([o[0] for o in O], [o[1] for o in O], label='/odom (wheels)')
+                if K: a.plot([k[0] for k in K], [k[1] for k in K], label='/odom_ekf (wheels + IMU)')
+                a.plot([g[0] for g in Gz], [g[1] for g in Gz], label='Gazebo true pose')
+                a.set_aspect('equal'); a.set_xlabel('x (m)'); a.set_ylabel('y (m)')
+            a.set_title(name, fontsize=10); a.grid(alpha=.3)
         ax.flat[0].legend(fontsize=8)
+        for a in ax.flat[len(figs):]: a.axis('off')
         fig.suptitle('WP1 paths in Gazebo, open loop (start frame: x forward, y left)'); fig.tight_layout()
         fig.savefig(os.path.join(out, 'paths.png'), dpi=110)
     except Exception as e:
@@ -1489,24 +1520,30 @@ main()
 PYEOF
 }
 
-path_test() {   # path_test: the four WP1 paths in lesson 2, headless
-  local dir="$REPO/lesson2_ws" out="$LOGS/paths/$(date +%Y-%m-%d_%H%M)" plog="$TMP/path.log" world res t=0 ctl sdf=""
-  section "PATH" "Lesson 2 path tests in Gazebo (MATLAB WP1 paths, headless)"
+path_test() {   # path_test N: the four WP1 paths + a 10-turn spin, headless; lesson 3 also records the EKF
+  local n=$1 dir="$REPO/lesson${1}_ws" out="$LOGS/paths/$(date +%Y-%m-%d_%H%M)_lesson$1" plog="$TMP/path.log" world res t=0 ctl sdf="" ekf=""
+  local bridge='"/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock"' loc=""
+  if (( n == 3 )); then
+    ekf=ekf; bridge+=' "/imu@sensor_msgs/msg/Imu[gz.msgs.IMU"'
+    loc='ros2 launch rmitbot_localization localization.launch.py &'
+  fi
+  section "PATH$n" "Lesson $n path tests in Gazebo (MATLAB WP1 paths + spin$([[ -n $ekf ]] && echo ', wheels vs EKF'), headless)"
   (( HAVE_ROS )) || { skip "ROS not found"; return; }
-  [[ ${BUILD_OK[lesson2_ws]:-0} == 1 ]] || { skip "lesson2_ws does not build, see Builds"; return; }
+  [[ ${BUILD_OK[lesson${n}_ws]:-0} == 1 ]] || { skip "lesson${n}_ws does not build, see Builds"; return; }
   python3 -c 'import gz.transport13, gz.msgs10' 2>/dev/null || { skip "Gazebo Python bindings (gz.transport13) not found"; return; }
   for world in "${CONDA_PREFIX:-/nonexistent}/share/gz/gz-sim8/worlds/empty.sdf" /opt/ros/jazzy/opt/gz_sim_vendor/share/gz/gz-sim8/worlds/empty.sdf /usr/share/gz/gz-sim8/worlds/empty.sdf; do
     [[ -f $world ]] && { sdf=$world; break; }
   done
   [[ -n $sdf ]] || { skip "empty.sdf not found"; return; }
   mkdir -p "$out"; write_path_py
-  info "About 2 min with no windows: square, circle, circle facing the centre, ward route"
+  info "About 3 min with no windows: square, circle, circle facing the centre, ward route, 10 turns in place"
   export ROS_DOMAIN_ID=$(( 80 + RANDOM % 20 )) GZ_PARTITION="rospath_$$"
   ( set +u; cd "$dir" && source install/setup.bash >/dev/null 2>&1
     export GZ_SIM_RESOURCE_PATH="$dir/install/rmitbot_description/share"
     exec setsid bash -c 'gz sim -s -r -v 2 "$0" &
-      ros2 run ros_gz_bridge parameter_bridge "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock" &
+      ros2 run ros_gz_bridge parameter_bridge '"$bridge"' &
       ros2 launch rmitbot_controller controller.launch.py &
+      '"$loc"'
       sleep 6; ros2 run ros_gz_sim create -topic robot_description -name rmitbot; wait' "$sdf" ) >"$plog" 2>&1 &
   SIM_PID=$!
   while (( t < 90 )); do
@@ -1518,25 +1555,45 @@ path_test() {   # path_test: the four WP1 paths in lesson 2, headless
     bad "Controllers not active after 90 s" "see $LOGS/paths.log"; cp "$plog" "$LOGS/paths.log"; stop_sim; return
   fi
   sleep 3
-  res=$(timeout 600 python3 "$TMP/path.py" "$out" empty 2>"$TMP/path.err")
+  res=$(timeout 900 python3 "$TMP/path.py" "$out" empty $ekf 2>"$TMP/path.err")
   cp "$plog" "$out/launch.log"; stop_sim
   grep -q '^R|' <<<"$res" || { bad "Path run failed: $(sed -n 's/^ERROR=//p' <<<"$res")$(tail -n1 "$TMP/path.err" | cut -c1-120)" "see $out/launch.log"; return; }
-  local key name T ego hgo eoo hoo eog hog xt
-  while IFS='|' read -r _ key name T ego hgo eoo hoo eog hog xt; do
+  local key name T ego hgo eoo hoo eog hog xt ekg hkg
+  while IFS='|' read -r _ key name T ego hgo eoo hoo eog hog xt ekg hkg; do
+    if [[ $key == spin ]]; then   # a spin has no path: it measures how far wheel odometry drifts in yaw
+      local per; per=$(awk -v h="$hog" 'BEGIN {printf "%.2f", h / 10}')
+      if awk -v p="$per" 'BEGIN {exit !(p < 1)}'; then
+        ok "$name ($T s): wheel odometry yaw $hog deg off Gazebo ($per deg per turn: the wheels slip a little when turning)"
+      else todo "$name: wheel odometry yaw $hog deg off Gazebo ($per deg per turn)" "check k (sum_of_robot_center_projection_on_X_Y_axis) and wheel friction (G9); see $out/paths.png"; fi
+      if [[ -n $ekf ]]; then
+        awk -v h="$hkg" 'BEGIN {exit !(h < 1)}' && ok "$name: EKF yaw $hkg deg off Gazebo (IMU yaw corrects the wheel drift; the sim IMU has no orientation drift, a real one does)" ||
+          bad "$name: EKF yaw $hkg deg off Gazebo (wheels alone $hog deg)" "ekf.yaml imu0_config (yaw, vyaw); /imu frame imu_link in TF?"
+      fi
+      continue
+    fi
     # RViz must show where the robot really is: odometry vs Gazebo after the whole path.
     if awk -v e="$eog" -v h="$hog" 'BEGIN {exit !(e < 0.05 && h < 3)}'; then
       ok "$name ($T s): RViz = Gazebo at the end ($(awk -v e="$eog" 'BEGIN {printf "%.0f", e*1000}') mm, $hog deg)"
     else bad "$name: odometry and Gazebo disagree by $(awk -v e="$eog" 'BEGIN {printf "%.0f", e*1000}') mm, $hog deg" "wheel friction (G9), wheels_radius, k; see $out/paths.png"; fi
+    if [[ -n $ekf ]]; then   # lesson 3: the EKF output (RViz shows it, it owns odom -> base_footprint) against the truth
+      if awk -v e="$ekg" -v h="$hkg" 'BEGIN {exit !(e < 0.05 && h < 3)}'; then
+        ok "$name: EKF = Gazebo at the end ($(awk -v e="$ekg" 'BEGIN {printf "%.0f", e*1000}') mm, $hkg deg; wheels alone $(awk -v e="$eog" 'BEGIN {printf "%.0f", e*1000}') mm, $hog deg)"
+      else bad "$name: EKF and Gazebo disagree by $(awk -v e="$ekg" 'BEGIN {printf "%.0f", e*1000}') mm, $hkg deg (wheels alone $(awk -v e="$eog" 'BEGIN {printf "%.0f", e*1000}') mm, $hog deg)" "ekf.yaml imu0/odom0 configs and covariances; see $out/paths.png"; fi
+    fi
     # The true path against the plan: open loop, so some error is expected (MATLAB ideal model: 0.2 mm).
     if awk -v e="$ego" -v x="$xt" 'BEGIN {exit !(e < 0.05 && x < 0.05)}'; then
       ok "$name: Gazebo follows the WP1 plan: end $(awk -v e="$ego" 'BEGIN {printf "%.0f", e*1000}') mm / $hgo deg off, at most $(awk -v e="$xt" 'BEGIN {printf "%.0f", e*1000}') mm from the path"
     else todo "$name: Gazebo ends $(awk -v e="$ego" 'BEGIN {printf "%.0f", e*1000}') mm / $hgo deg from the WP1 plan, at most $(awk -v e="$xt" 'BEGIN {printf "%.0f", e*1000}') mm from the path (open loop, MATLAB ideal 0.2 mm)" "look at $out/paths.png; closing the loop is Nav2 (lesson 5)"; fi
   done < <(grep '^R|' <<<"$res")
-  ok "Saved: $out (paths.png; square/circle/circle_facing/ward.csv: command, odom, Gazebo pose in the start frame)"
+  ok "Saved: $out (paths.png; square/circle/circle_facing/ward/spin.csv: command, odom$([[ -n $ekf ]] && echo ', EKF'), Gazebo pose in the start frame)"
 }
 
 (( TIP_MODE )) && tip_test
-(( PATH_MODE )) && path_test
+if (( PATH_MODE )); then
+  for n in "${LESSONS[@]}"; do
+    case $n in 2|3) path_test "$n" ;; *) echo "--path runs lessons 2 and 3 only (not $n)" ;; esac
+  done
+fi
 
 # ================================================================ summary
 printf '\n%sSummary%s\n' "$B" "$N"

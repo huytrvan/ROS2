@@ -144,16 +144,18 @@ Done (your `[NOTE]` / `[BUG]` comments, commit `fb8f31e` and the 20 Dec clean-up
 publishes `odom -> base_footprint`, so the controller must not (`enable_odom_tf: false`).
 **Key idea:** exactly one node may publish each transform.
 
-Code: already correct (`enable_odom_tf: false`; EKF reads `/odom` and `/imu`; output `/odom_ekf`; IMU bridged).
-**Needs the lesson 2 cascade first** (wheel collision fix G9, otherwise strafing and turning are wrong in Gazebo).
+Code: correct (`enable_odom_tf: false`; EKF reads `/odom` and `/imu`; output `/odom_ekf`; IMU bridged). Lesson 2
+cascade is in (`16f1bd8`). Only old-code comments are left: **steps in `lesson3_steps_for_huy.md`** (A: ekf.yaml,
+rmitbot_imu.xacro, gazebo.launch.py; B: tests; C: report screenshots).
 
 Done checklist:
-- [ ] Builds (`--env` built it on 20 Dec), `bash test_ros2_packages.sh --sim 3` passes
-- [ ] `ros2 topic hz /imu` shows data; `ros2 topic echo /odom_ekf --once` shows data
+- [x] Builds; `bash test_ros2_packages.sh --sim 3` passes (22 Dec, school PC, after the test fix F14)
+- [x] `/imu` ~100 Hz; `/odom_ekf` publishes; `odom -> base_footprint` exists (checked by `--sim 3`)
 - [ ] `ros2 run tf2_tools view_frames`: `odom -> base_footprint` from **ekf_filter_node**. Save the PDF for the report.
-- [ ] Lift `r` / `f` still works
-- [ ] Future works: path tests (square, spin 10 turns) comparing `/odom` and `/odom_ekf` yaw with the Gazebo truth (planned
-      as a test mode, same as lesson 2 but with the EKF).
+- [ ] Lift `r` / `f` still works in the keyboard window (`--sim 3` checks `/lift_goal`)
+- [x] Future works (quantify the orientation error): `bash test_ros2_packages.sh --path 3`. 10 turns in place:
+      wheels 7.41 deg off, EKF 0.00 deg (F16; the sim IMU has no yaw drift, so repeat on the real robot in lesson 8)
+- [ ] Step A comment clean-up, then Claude cascades it to lessons 4-6
 
 ---
 

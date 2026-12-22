@@ -73,6 +73,19 @@ origin facing +x. Reported per path: end error Gazebo vs plan, odom vs plan, odo
 and the largest distance of the Gazebo path from the planned path. Pass lines: odom vs Gazebo < 50 mm and < 3 deg
 (RViz shows the truth); Gazebo vs plan < 50 mm ("to do" otherwise, since open loop has no position correction).
 
+Fifth run (22 Dec 2026): **10 turns in place** at 1 rad/s with a 1 rad/s^2 trapezoid (the controller's angular
+limiter). It has no path, so it reports the yaw error of wheel odometry against Gazebo (pass < 1 deg per turn) and
+is plotted as yaw error against time. The yaw is compared wrapped (atan2 of the difference) at the end. To get the
+total turn, unwrap the CSV (`odom_yaw`, `gz_yaw`).
+
+`--path 3` (22 Dec 2026) runs the same in `lesson3_ws`, adding the `/imu` bridge and `localization.launch.py`
+(EKF). It also records `/odom_ekf` (`ekf_x`, `ekf_y`, `ekf_yaw` in the CSVs) and checks EKF vs Gazebo with the same
+lines (< 50 mm, < 3 deg; spin < 1 deg). This answers the lesson 3 PDF's "Future works" (quantify the orientation
+error). The Gazebo IMU's orientation is ground truth with no drift, so the EKF result is a best case.
+
+Live-test gotcha (F14): never pipe a command that does not exit by itself (tf2_echo) straight into `grep -q` in this
+script. `pipefail` makes the pipeline fail with the timeout's status even when grep matched; read into a variable.
+
 ## 6. Offline checks (no Gazebo)
 Per lesson: `xacro` + `check_urdf` in both `use_sim` modes; total mass in range; one root link; lift joint type;
 `gz sdf -p` has >= 4 `<fdir1` (lessons 1-6, G9); controller yaml (negative deceleration, `enable_odom_tf` vs EKF);

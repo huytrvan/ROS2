@@ -1,0 +1,27 @@
+Lesson 3 path tests in Gazebo (MATLAB WP1 paths + spin, wheels vs EKF, headless)
+    About 3 min with no windows: square, circle, circle facing the centre, ward route, 10 turns in place
+  ✔ 1 m square, constant heading, 0.5 m/s (12.0 s): RViz = Gazebo at the end (21 mm, 0.02 deg)
+  ✔ 1 m square, constant heading, 0.5 m/s: EKF = Gazebo at the end (22 mm, 0.00 deg; wheels alone 21 mm, 0.02 deg)
+  ✔ 1 m square, constant heading, 0.5 m/s: Gazebo follows the WP1 plan: end 21 mm / 0.02 deg off, at most 18 mm from the path
+  ✔ 1 m circle, constant heading, 0.3 m/s (11.1 s): RViz = Gazebo at the end (0 mm, 0.00 deg)
+  ✔ 1 m circle, constant heading, 0.3 m/s: EKF = Gazebo at the end (0 mm, 0.00 deg; wheels alone 0 mm, 0.00 deg)
+  ✔ 1 m circle, constant heading, 0.3 m/s: Gazebo follows the WP1 plan: end 0 mm / 0.00 deg off, at most 4 mm from the path
+  ✔ 1 m circle, facing the centre, 0.3 m/s (11.1 s): RViz = Gazebo at the end (6 mm, 0.74 deg)
+  ✔ 1 m circle, facing the centre, 0.3 m/s: EKF = Gazebo at the end (0 mm, 0.00 deg; wheels alone 6 mm, 0.74 deg)
+  ✔ 1 m circle, facing the centre, 0.3 m/s: Gazebo follows the WP1 plan: end 6 mm / 0.74 deg off, at most 1 mm from the path
+  ✔ Ward route: 3 m at 0.5 m/s, then 0.6 m sideways at 0.2 m/s (10.4 s): RViz = Gazebo at the end (6 mm, 0.02 deg)
+  ✔ Ward route: 3 m at 0.5 m/s, then 0.6 m sideways at 0.2 m/s: EKF = Gazebo at the end (6 mm, 0.00 deg; wheels alone 6 mm, 0.02 deg)
+  ✔ Ward route: 3 m at 0.5 m/s, then 0.6 m sideways at 0.2 m/s: Gazebo follows the WP1 plan: end 6 mm / 0.02 deg off, at most 4 mm from the path
+  ✘ 10 turns in place at 1 rad/s (yaw drift, lesson 3 future work): odometry and Gazebo disagree by 0 mm, 7.41 deg
+      fix: wheel friction (G9), wheels_radius, k; see /home/s4114645@RMIT.EDU.VN/Downloads/ROS2/logs/paths/2026-12-22_1130_lesson3/paths.png
+  ✔ 10 turns in place at 1 rad/s (yaw drift, lesson 3 future work): EKF = Gazebo at the end (0 mm, 0.00 deg; wheels alone 0 mm, 7.41 deg)
+  ✔ Saved: /home/s4114645@RMIT.EDU.VN/Downloads/ROS2/logs/paths/2026-12-22_1130_lesson3 (paths.png; square/circle/circle_facing/ward/spin.csv: command, odom, EKF, Gazebo pose in the start frame)
+  Lesson 3 path tests in Gazebo (MATLAB WP1 path    14     1      0     0     0        0
+
+1 problem(s), fix these first:
+  1. Lesson 3 path tests in Gazebo (MATLAB WP1 paths + spin, wheels vs EKF, headless): 10 turns in place at 1 rad/s (yaw drift, lesson 3 future work): odometry and Gazebo disagree by 0 mm, 7.41 deg
+        fix: wheel friction (G9), wheels_radius, k; see /home/s4114645@RMIT.EDU.VN/Downloads/ROS2/logs/paths/2026-12-22_1130_lesson3/paths.png
+
+Live tests in Gazebo (lessons 2 to 6): bash test_ros2_packages.sh --sim 2
+"Yourself" items need your eyes or the real robot: tick them off in claude_workspace/instructions/lessons_2-11_checklist.md.
+Full output: /home/s4114645@RMIT.EDU.VN/Downloads/ROS2/logs/path3.log

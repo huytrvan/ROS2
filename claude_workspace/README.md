@@ -5,11 +5,11 @@ The lecturer wants the exact steps to rebuild what we did; this folder holds the
 
 | Folder | What is in it |
 |---|---|
-| `instructions/` | Steps for Huy to apply himself: `lesson2_steps_for_huy.md` (payload args, Xbox lift, payload_z), `lessons_2-11_checklist.md` (every lesson: purpose, done list, changes) |
+| `instructions/` | Steps for Huy to apply himself: `lesson2_steps_for_huy.md` (payload args, Xbox lift, payload_z), `lesson3_steps_for_huy.md` (comment clean-up, EKF tests, report items), `lessons_2-11_checklist.md` (every lesson: purpose, done list, changes) |
 | `findings/` | `bugs_and_fixes.md`: each problem with symptom, cause, fix and the evidence file |
-| `experiments/` | Every throw-away script used to find a bug or a number (headless Gazebo): `odom_vs_gazebo/` (G9 wheel friction), `wrench_calibration/` and `tipping_debug/` (F8), `plots/` (CSV -> PNG) |
+| `experiments/` | Every throw-away script used to find a bug or a number (headless Gazebo): `odom_vs_gazebo/` (G9 wheel friction), `wrench_calibration/` and `tipping_debug/` (F8), `plots/` (CSV -> PNG), `tf_check/` (F14, lesson 3 headless) |
 | `drafts/` | Tested versions of the lesson files the instructions describe (compare with `diff`) |
-| `results/` | Outputs worth keeping (20 Dec 2026): tipping runs, lesson 2 measurements, WP1 path tests (CSV, PNG, test output) |
+| `results/` | Outputs worth keeping (20 Dec 2026): tipping runs, lesson 2 measurements, WP1 path tests; 22 Dec: lesson 3 paths + spin with the EKF (CSV, PNG, test output) |
 | `methods/` | `testing_methods.md` (how each test works), `parameter_sources.md` (every parameter and its source), `rebuild_from_scratch.md` (exact steps for the report) |
 | `log.md` | Dated work log, the cascade list, what is next |
 

@@ -1,0 +1,19 @@
+Lesson 2 path tests in Gazebo (MATLAB WP1 paths + spin, headless)
+    About 3 min with no windows: square, circle, circle facing the centre, ward route, 10 turns in place
+  ✔ 1 m square, constant heading, 0.5 m/s (12.0 s): RViz = Gazebo at the end (0 mm, 0.00 deg)
+  ✔ 1 m square, constant heading, 0.5 m/s: Gazebo follows the WP1 plan: end 0 mm / 0.00 deg off, at most 2 mm from the path
+  ✔ 1 m circle, constant heading, 0.3 m/s (11.1 s): RViz = Gazebo at the end (0 mm, 0.00 deg)
+  ✔ 1 m circle, constant heading, 0.3 m/s: Gazebo follows the WP1 plan: end 1 mm / 0.00 deg off, at most 4 mm from the path
+  ✔ 1 m circle, facing the centre, 0.3 m/s (11.1 s): RViz = Gazebo at the end (6 mm, 0.74 deg)
+  ✔ 1 m circle, facing the centre, 0.3 m/s: Gazebo follows the WP1 plan: end 7 mm / 0.78 deg off, at most 1 mm from the path
+  ✔ Ward route: 3 m at 0.5 m/s, then 0.6 m sideways at 0.2 m/s (10.4 s): RViz = Gazebo at the end (8 mm, 0.03 deg)
+  ✔ Ward route: 3 m at 0.5 m/s, then 0.6 m sideways at 0.2 m/s: Gazebo follows the WP1 plan: end 8 mm / 0.03 deg off, at most 4 mm from the path
+  ✔ 10 turns in place at 1 rad/s (yaw drift, lesson 3 future work) (63.8 s): wheel odometry yaw 7.43 deg off Gazebo (0.74 deg per turn: the wheels slip a little when turning)
+  ✔ Saved: /home/s4114645@RMIT.EDU.VN/Downloads/ROS2/logs/paths/2026-12-22_1140_lesson2 (paths.png; square/circle/circle_facing/ward/spin.csv: command, odom, Gazebo pose in the start frame)
+  Lesson 2 path tests in Gazebo (MATLAB WP1 path    10     0      0     0     0        0
+
+✔ No problems in what can be tested automatically.
+
+Live tests in Gazebo (lessons 2 to 6): bash test_ros2_packages.sh --sim 2
+"Yourself" items need your eyes or the real robot: tick them off in claude_workspace/instructions/lessons_2-11_checklist.md.
+Full output: /home/s4114645@RMIT.EDU.VN/Downloads/ROS2/logs/path2.log
