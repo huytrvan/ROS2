@@ -20,8 +20,6 @@ def generate_launch_description():
         parameters=[
             {"use_sim_time": True},
             {'stamped': True}], 
-        # remappings=[
-        #     ('cmd_vel', 'cmd_vel_keyboard')]
     )         
     
     return LaunchDescription(
