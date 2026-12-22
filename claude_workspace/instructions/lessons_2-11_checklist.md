@@ -218,7 +218,7 @@ Done checklist:
 - [ ] Huy: look at it once in RViz (step C of the same file)
 - [x] `--sim 5` (22 Dec); goal behind the wall, box dropped on the path, key press over Nav2, boxed in -> recoveries move the wheels:
       `experiments/lesson5_nav/run.sh tour|events`, results in `results/lesson5_nav_2026-12-22/`
-- [x] Nav2 limits (0.5 m/s, 0.5 m/s^2, 1.0 rad/s^2) = controller limiters = tipping-safe limits (lesson 10 still has 2.0 m/s^2)
+- [x] Nav2 limits (0.5 m/s, 0.5 m/s^2, 1.0 rad/s^2) = controller limiters = tipping-safe limits (lesson 10 too, 23 Dec)
 - [x] Does it jerk? Small twitches with DWB, half as many with MPPI: F29, `run.sh jerk`, `results/lesson5_jerk_2026-12-22/`
 
 ### L5-1 (optional, team promise): MPPI in Omni mode

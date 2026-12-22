@@ -71,11 +71,11 @@ controller_server:
       min_speed_xy: 0.
       max_speed_xy: 0.4 # 0.7
       min_speed_theta: 0.0
-      acc_lim_x: 2.0
-      acc_lim_y: 2.0
+      acc_lim_x: 0.5
+      acc_lim_y: 0.5
       acc_lim_theta: 1.0 # [NOTE] To match the limiter in 'rmitbot_controller.yaml'
-      decel_lim_x: -2.0
-      decel_lim_y: -2.0
+      decel_lim_x: -0.5
+      decel_lim_y: -0.5
       decel_lim_theta: -1.0 # [NOTE] To match the limiter in 'rmitbot_controller.yaml'
       vx_samples: 10
       vy_samples: 10 #1
