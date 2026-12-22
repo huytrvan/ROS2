@@ -263,3 +263,9 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 - **Harry's firmware (the one for the robot):** prints 6 decimals, so no rounding problem, but it has no bias correction at all.
 - Both send the chip's own yaw (DMP quaternion); subtracting a gyro bias in the ESP32 does not change that one.
 - To do: checklist L8-6 step 4.
+
+## F27: `No executable found` when starting the real lidar on the VM (22 Dec 2026)
+- `lidar_check.sh` and `map_with_lidar.sh` started `rplidar_node`. The RoboStack package on the school PC has `rplidar_node` and
+  `rplidar_composition`, but the apt package on `huy-vm` has no `rplidar_node`. The lesson launch files were right all along
+  (`rplidar_composition`). The first version of the check hid this: it waited for scans for 4 min instead of showing the driver's message.
+- Fix: use the name that is installed; stop at once when the driver does not report a serial number.

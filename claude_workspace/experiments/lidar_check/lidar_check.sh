@@ -25,10 +25,13 @@ if [[ ! -r $PORT || ! -w $PORT ]]; then
 fi
 command -v ros2 >/dev/null || { echo "ros2 not found: open a terminal that sources ROS 2 (micromamba activate jazzy, or /opt/ros/jazzy/setup.bash)"; exit 1; }
 ros2 pkg prefix rplidar_ros >/dev/null 2>&1 || { echo "rplidar_ros not installed"; exit 1; }
+# The driver is called rplidar_composition in the apt package; RoboStack has rplidar_node as well (F27).
+EXE=$(ros2 pkg executables rplidar_ros | awk '$2 ~ /^rplidar_(composition|node)$/ {print $2}' | sort | head -1)
+[[ -n $EXE ]] || { echo "rplidar_ros has no driver program. It offers:"; ros2 pkg executables rplidar_ros; exit 1; }
 
 export ROS_DOMAIN_ID=$(( 60 + RANDOM % 15 ))   # own domain: nothing else on the network sees this /scan
 drv() {   # drv MODE LOG: start the driver in its own process group
-  setsid ros2 run rplidar_ros rplidar_node --ros-args -p serial_port:="$PORT" -p serial_baudrate:=115200 \
+  setsid ros2 run rplidar_ros "$EXE" --ros-args -p serial_port:="$PORT" -p serial_baudrate:=115200 \
     -p frame_id:=laser_link -p angle_compensate:=true -p scan_mode:="$1" >"$2" 2>&1 &
   echo $!
 }
@@ -43,7 +46,7 @@ if [[ -z ${MODES:-} ]]; then
   grep -iE 'model|firmware|hardware|serial|health|mode' "$OUT_BASE/modes.log" | head -20
   if ! grep -qiE 'S/N|firmware' "$OUT_BASE/modes.log"; then
     echo "The lidar does not answer on $PORT. The driver said:"; tail -n 8 "$OUT_BASE/modes.log"
-    echo "Check: round part spinning? lidar connected to the VM? another rplidar_node running (pgrep -af rplidar_node)? Then unplug, wait 5 s, plug in, reconnect it to the VM."
+    echo "Check: round part spinning? lidar connected to the VM? another driver running (pgrep -af rplidar_)? Then unplug, wait 5 s, plug in, reconnect it to the VM."
     exit 1
   fi
   MODES=$(grep -oE "(Standard|Express|Boost|Sensitivity|Stability|DenseBoost)" "$OUT_BASE/modes.log" | sort -u | tr '\n' ' ')

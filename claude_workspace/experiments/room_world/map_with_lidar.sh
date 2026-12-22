@@ -35,7 +35,7 @@ if [[ $SOURCE == rplidar ]]; then
   [[ -r $PORT && -w $PORT ]] || { echo "No read/write on $PORT: join 'dialout' (sudo usermod -aG dialout \$USER, log in again), or use huy-vm / the Pi."; exit 1; }
   args=(-p serial_port:="$PORT" -p serial_baudrate:=115200 -p frame_id:="$LASER" -p angle_compensate:=true)
   [[ -n ${SCAN_MODE:-} ]] && args+=(-p scan_mode:="$SCAN_MODE")
-  ros2 run rplidar_ros rplidar_node --ros-args "${args[@]}" > "$OUT/rplidar.log" 2>&1 & pids+=($!)
+  ros2 run rplidar_ros rplidar_composition --ros-args "${args[@]}" > "$OUT/rplidar.log" 2>&1 & pids+=($!)
 fi
 # odometry that never moves, and the lidar at the base (its height does not matter for a 2D map)
 ros2 run tf2_ros static_transform_publisher --frame-id odom --child-frame-id "$BASE" --ros-args -p use_sim_time:=$st > "$OUT/tf_odom.log" 2>&1 & pids+=($!)
