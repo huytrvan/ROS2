@@ -70,7 +70,7 @@ for name, vx, vy, wz in moves:
     else: run(name + ' stop', 0, 0, 0, 3.0)
     run('gap', 0, 0, 0, 1.0)
 with open(sys.argv[1] + '/imu.csv', 'w', newline='') as f:
-    w = csv.writer(f); w.writerow(['t', 'phase', 'roll_rate', 'pitch_rate', 'ax', 'ay', 'az']); w.writerows(rows)
+    w = csv.writer(f, lineterminator='\n'); w.writerow(['t', 'phase', 'roll_rate', 'pitch_rate', 'ax', 'ay', 'az']); w.writerows(rows)
 def rms(sel): 
     v = [math.hypot(r[2], r[3]) for r in sel]
     return math.sqrt(sum(x * x for x in v) / len(v)) if v else float('nan')
