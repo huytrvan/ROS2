@@ -318,13 +318,20 @@ Find `      odom0: /mecanum_drive_controller/odometry`, replace with:
 (The offline test flags this as L8-1.)
 
 ### L8-2: serial port until the udev rule exists
-`lesson8_ws/src/rmitbot_description/urdf/rmitbot_ros2_control.xacro`, lines 7 and 8: swap which line is commented, so
-`/dev/ttyUSB0` is active and `/dev/esp32` commented. Swap back once `/dev/esp32` exists (L9-1). (This pair is a
-configuration toggle, not old code, so keeping both lines is fine.)
+`lesson8_ws/src/rmitbot_description/urdf/rmitbot_ros2_control.xacro`, find `<param name="port">/dev/esp32</param>`,
+replace `/dev/esp32` with `/dev/ttyUSB0`. Change it back once `/dev/esp32` exists (L9-1). The [NOTE] above the line
+says the same (since 22 Dec there are no commented-out lines, so the second port is in the note, not a commented line).
+
+### L8-4: IMU covariances (found 22 Dec 2026)
+`lesson8_ws/src/rmitbot_controller/config/rmitbot_controller.yaml`, block `imu_sensor_broadcaster:`. It sets only
+`sensor_name` and `frame_id`, so `static_covariance_orientation`, `..._angular_velocity` and `..._linear_acceleration`
+are the defaults, all 0. That tells the EKF the IMU is perfect, so it follows the drifting DMP yaw completely. After the
+IMU check (`claude_workspace/methods/sensor_checks_imu_lidar.md`), add the measured variances as 9-value row-major
+matrices (diagonal only), e.g. `static_covariance_angular_velocity: [vx, 0, 0, 0, vy, 0, 0, 0, vz]`.
 
 ### L8-3: bringup with the ESP32 on the PC
-`lesson8_ws/src/rmitbot_bringup/launch/rmitbot.launch.py`: in the return list, `# controller,` and `# localization,`
--> uncomment both for the "ESP32 on the computer" test (PDF 2.1). On the Pi (PDF 2.2) run `controller.launch.py` and
+`lesson8_ws/src/rmitbot_bringup/launch/rmitbot.launch.py`: add `controller,` and `localization,` to the return list
+(the [NOTE] there marks the place) for the "ESP32 on the computer" test (PDF 2.1). On the Pi (PDF 2.2) run `controller.launch.py` and
 `localization.launch.py` there instead. One copy only, never both.
 
 Done checklist:
@@ -350,8 +357,8 @@ Trap: ESP32 boards often use the same CP2102 chip as the RPLIDAR adapter (`10c4:
 from `udevadm info -a -n /dev/ttyUSB0 | grep '{serial}' | head -1`, or use `/dev/serial/by-id/`.
 
 ### L9-2: bringup
-`lesson9_ws/src/rmitbot_bringup/launch/rmitbot.launch.py`: uncomment `controller`, `localization`, `rplidar`, `slamtoolbox`
-for a first all-on-PC test. Until udev exists, apply the L8-2 port swap here too.
+`lesson9_ws/src/rmitbot_bringup/launch/rmitbot.launch.py`: add `controller,`, `localization,`, `rplidar,`, `slamtoolbox,`
+to the return list (the [NOTE]s there mark the place) for a first all-on-PC test. Until udev exists, apply the L8-2 port swap here too.
 
 Done checklist:
 - [ ] `ros2 run rplidar_ros rplidar_composition --ros-args -p serial_port:=/dev/ttyUSB0 -p frame_id:=laser_link -p angle_compensate:=true -p scan_mode:=Standard`, RViz (fixed frame `laser_link`) shows the room

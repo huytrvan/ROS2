@@ -154,3 +154,23 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   (lesson 8): repeat the 10-turn test on the robot with a tape mark on the floor.
 - The ±1 deg ripple in the plot is timing skew between `/odom`, `/odom_ekf` (30 Hz) and the Gazebo pose at 57 deg/s,
   not noise in the estimate. Results: `results/paths_2026-12-22_lesson3_ekf/` (paths.png, spin.csv).
+
+### F17. Lesson 6 AprilTag is behind the ed3_room wall (open, 22 Dec 2026)
+- `--sim 6`: "AprilTag not seen from the start point". The tag model is at x = 3.8 m (`model.sdf` `<pose>`). Since
+  17 Dec the world is `ed3_room.sdf`, whose `wall_mid` at x = 1 m (y -3 to 2) stands between the spawn point and the tag.
+  In the course's `room_8x8.world` there is no such wall. Fix (Huy's choice): move the tag in front of the wall, or drive
+  through the 1 m gap before looking. The live test only skips this check, so it does not fail.
+
+### F18. Commented-out code removed from every lesson workspace (22 Dec 2026)
+- Huy: "clean up all commented code ... for all lesson ws". Tool: `experiments/cascade/clean_commented_code.py` (dry run
+  prints the diff; `--write` applies). 151 files in lessons 1-10 and `rmit_ros2_ws`, 647 lines removed. Not `ed3_lab_ws` (Duy's).
+- Rules: code in a comment is deleted (git has it). Prose stays (licence text and bullet notes included; the first dry
+  run would have deleted those, so the classifier was tightened before writing). Switches became one [NOTE]:
+  Xbox vs keyboard, nodes that run on the Pi (L8-3, L9-2), `/dev/ttyUSB0` vs `/dev/esp32` (L8-2), the course world,
+  lesson 7's IMU calls, the EKF's 15-value legend. `rplidar_ros` became a real `exec_depend` in lessons 9, 10 and
+  `rmit_ros2_ws` (they drive the real lidar) and was dropped in lessons 4-6.
+- Checked: every .py / .yaml / .xml / .xacro / .sdf parses; `rmitbot_firmware` builds in lessons 7-10 and rmit; offline
+  test unchanged (only the old L8-1). The PlatformIO firmware copies in lessons 7-10 were only reviewed by diff
+  (commented debug prints, an old PID line, an empty `while (1)` block).
+- Left on purpose: stray copy files with spaces in the name (`nav2_params copy.yaml`, `room_8x8 copy.sdf`): deleting
+  tracked files is not allowed without Huy.

@@ -525,7 +525,7 @@ lesson_checks() {   # lesson_checks N
     l=$(launch_list "$dir/src/rmitbot_bringup/launch/rmitbot.launch.py")
     grep -qE '^\s*controller\s*,' <<<"$l" && grep -qE '^\s*localization\s*,' <<<"$l" &&
       ok "L8-3 the bringup starts controller and localization (ESP32 on the PC)" ||
-      todo "L8-3 controller / localization are commented out in rmitbot.launch.py" "uncomment them for the ESP32-on-the-PC test (or run them on the Pi)"
+      todo "L8-3 controller / localization are not in the rmitbot.launch.py list (they run on the Pi)" "for the ESP32-on-the-PC test add them to the LaunchDescription list (see the [NOTE] there)"
     hand "/imu about 10 Hz and steady when still" "Carry-and-yaw test: the fused odometry turns, the wheel odometry does not" \
          "IMU axes: nose down / roll left give the right signs"
     ;;
@@ -547,7 +547,7 @@ lesson_checks() {   # lesson_checks N
     local miss=() i
     for i in controller localization rplidar slamtoolbox; do grep -qE "^\s*$i\s*," <<<"$l" || miss+=("$i"); done
     (( ${#miss[@]} == 0 )) && ok "L9-2 the bringup starts controller, localization, rplidar and SLAM" ||
-      todo "L9-2 still commented out in rmitbot.launch.py: ${miss[*]}" "uncomment them for the all-on-the-PC test"
+      todo "L9-2 not in the rmitbot.launch.py list: ${miss[*]}" "for the all-on-the-PC test add them to the LaunchDescription list (see the [NOTE] there)"
     hand "RViz shows the room from the real lidar" "A box in front of the robot shows in front in RViz" "Map of the lab saved"
     ;;
   11)

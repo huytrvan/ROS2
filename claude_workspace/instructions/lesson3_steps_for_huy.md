@@ -5,8 +5,8 @@
 > - `--sim 3`: everything passes once the test's own transform-check bug was fixed (`../findings/bugs_and_fixes.md` F14).
 > - `--path 3` (new): the lesson's "Future works" measurement (F16).
 >
-> **Left for you:** A (old-code comment clean-up, 3 files), B (run the two tests yourself), C (report screenshots).
-> Once you say "lesson 3 is done", Claude cascades A to lessons 4 to 6.
+> **Left for you:** B (run the two tests yourself), C (report screenshots). A's clean-up was done by Claude in every
+> lesson workspace on 22 Dec (Huy: "clean up all commented code"); A's [NOTE] why-comments are still yours to add if you want them.
 
 Lesson 3 (`03 - ROS2 - Robot Localization.pdf`) adds an IMU and fuses it with the wheel odometry in an EKF
 (`robot_localization`). The EKF publishes `odom -> base_footprint`, so the controller must not
@@ -18,65 +18,21 @@ git keeps the old version.
 
 ---
 
-## A. Clean up the old-code comments (and say why the values are what they are)
+## A. Old-code comments: done by Claude, 22 Dec 2026 (optional why-comments left for you)
 
-### A1. `lesson3_ws/src/rmitbot_localization/config/ekf.yaml`
-Find:
-```yaml
-      # IMU Configuration
-      # imu0 : /imu/out # This is the IMU topic published by the IMU driver (gazebo pluggin or real IMU)
-      imu0 : /imu
-```
-Replace with:
-```yaml
-      # IMU Configuration
-      # [NOTE] /imu is the topic the Gazebo bridge (gazebo.launch.py) publishes; the real IMU in lesson 8 must use the same name.
-      imu0 : /imu
-```
-Find:
-```yaml
-      odom0_differential: true
-      # odom0_differential: false
-```
-Replace with:
-```yaml
-      # [NOTE] true = the EKF uses the change in the wheel pose, not the pose itself, so wheel drift does not pull the estimate back.
-      odom0_differential: true
-```
-Optional, below `imu0_config: [...]` (the block itself stays as it is):
-```yaml
-      # [NOTE] From the IMU: roll, pitch, yaw and yaw rate. From the wheels: x, y, yaw, vx, vy and yaw rate.
-      # In a 10-turn spin the wheels lose 7.4 deg (they slip); the EKF follows the IMU yaw and stays at 0.0 deg (--path 3).
-```
+Removed in every lesson workspace with `claude_workspace/experiments/cascade/clean_commented_code.py`. In lesson 3
+that was `# imu0 : /imu/out`, `# odom0_differential: false`, the two old IMU origins and `# remappings=[('/imu', ...)]`.
+The 15-value legend in `ekf.yaml` became one [NOTE] line.
 
-### A2. `lesson3_ws/src/rmitbot_description/urdf/rmitbot_imu.xacro`
-Find:
-```xml
-        <!-- <origin xyz="0 0 0.1" rpy="0 0 0" /> -->
-        <!-- ED3 (Duy): centre of the base plate, 0.06 above floor -->
-        <!-- <origin xyz="0 0 0.0115" rpy="0 0 0" /> -->
-        <origin xyz="0 0 0.06" rpy="0 0 0" /> <!-- ED3 (Duy): base_link is now on the floor (was +0.0485) -->
-```
-Replace with:
-```xml
-        <!-- [NOTE] ED3 (Duy): centre of the base plate, 0.06 m above the floor (base_link is on the floor). Measure it on the real robot. -->
-        <origin xyz="0 0 0.06" rpy="0 0 0" />
-```
+Optional, if you want the why in the code (`lesson3_ws/src/rmitbot_localization/config/ekf.yaml`):
+- above `imu0 : /imu`:
+  `# [NOTE] /imu is the topic the Gazebo bridge (gazebo.launch.py) publishes; the real IMU in lesson 8 must use the same name.`
+- above `odom0_differential: true`:
+  `# [NOTE] true = the EKF uses the change in the wheel pose, not the pose itself, so wheel drift does not pull the estimate back.`
+- below `imu0_config: [...]`:
+  `# [NOTE] In a 10-turn spin the wheels lose 7.4 deg (they slip); the EKF follows the IMU yaw and stays at 0.0 deg (--path 3).`
 
-### A3. `lesson3_ws/src/rmitbot_description/launch/gazebo.launch.py`
-Find (and delete the line):
-```python
-        # remappings=[('/imu', '/imu/out')], 
-```
-Optionally put this above `gz_ros2_bridge = Node(`:
-```python
-    # [NOTE] /imu must be bridged, otherwise the EKF only gets wheel odometry (ekf.yaml imu0: /imu).
-```
-
-Not changed on purpose: `# teleopjoy,` in `rmitbot.launch.py`. It is an alternative you swap in (Duy's comment
-explains it), not old code.
-
-After A: rebuild (`cd ~/Downloads/ROS2/lesson3_ws && source ../run_colcon.bash`), then B.
+After that: `cd ~/Downloads/ROS2/lesson3_ws && source ../run_colcon.bash`, then B.
 
 ---
 

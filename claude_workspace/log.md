@@ -67,6 +67,14 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   The spin is in `--path` (lesson 2) too. Results: `results/paths_2026-12-22_lesson3_ekf/`.
 - Lesson 3 instructions: `instructions/lesson3_steps_for_huy.md` (A comment clean-up, B tests, C report items).
 
+## 22 Dec 2026, later: commented code, lidar values, sensor checks
+- Commented-out code removed from all lesson workspaces (F18); switches kept as [NOTE]s; test and checklist wording updated.
+- Lidar values checked against the A1M8 vendor pages: range right; Duy's 10 Hz is the maximum, the default is 5.5 Hz.
+  The real count and rate depend on the scan mode: measure with `experiments/lidar_check/` (needs dialout: VM or Pi).
+- IMU: Harry's firmware uses the 6-axis game rotation vector (no compass). `experiments/imu_check/` sketch: WHO_AM_I,
+  magnetometer ID, bias and noise. New L8-4: `imu_sensor_broadcaster` covariances are all 0 (EKF trusts the IMU fully).
+- F17: lesson 6 AprilTag sits behind the ed3_room wall.
+
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
 1. Unnamed wheel `<collision>` x4 in `rmitbot_platform.xacro` (G9). All 11 other workspaces still have `name="wheel"`.
@@ -82,4 +90,6 @@ Then: offline test for all, `--sim 3` .. `--sim 6`.
   (rqt_graph, PlotJuggler); real Xbox pad.
 - Huy: lesson 3 steps A-C (`instructions/lesson3_steps_for_huy.md`); then Claude cascades A to lessons 4-6.
 - F9: why a pushed, parked robot slides in Gazebo.
-- Measure: payload_z, lift bottom height, wheel track.
+- Measure: payload_z, lift bottom height, wheel track; real lidar (`experiments/lidar_check/`) and IMU (`experiments/imu_check/`),
+  then put the numbers into the sim and L8-4 (`methods/sensor_checks_imu_lidar.md`).
+- F17: move the lesson 6 AprilTag in front of the ed3_room wall (Huy's choice).
