@@ -202,7 +202,7 @@ Visualization Manager:
         Filter size: 100
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /odometry/filtered
+        Value: /odom_ekf
       Value: true
     - Alpha: 1
       Autocompute Intensity Bounds: true
