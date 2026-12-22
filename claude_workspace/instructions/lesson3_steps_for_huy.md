@@ -81,7 +81,16 @@ the real robot (lesson 8) with a tape mark on the floor and compare `/odom` and 
    ```bash
    cd /tmp && ros2 run tf2_tools view_frames
    ```
-   Open `frames_<date>.pdf`. The `odom -> base_footprint` arrow must say `Broadcaster: /ekf_filter_node`.
+   Open `frames_<date>.pdf`. Every arrow says `Broadcaster: default_authority`: in ROS 2 Jazzy, `view_frames` cannot see
+   which node sent a transform (corrected 22 Dec 2026; this step used to say it would show `/ekf_filter_node`).
+   Prove the EKF owns `odom -> base_footprint` like this instead:
+   - The arrow's rate is about 30 Hz = `frequency: 30.0` in `ekf.yaml`. The wheel controller runs at 100 Hz (`update_rate`).
+   - `ros2 param get /mecanum_drive_controller enable_odom_tf` prints `False`.
+   - `ros2 topic info /tf -v` lists `ekf_filter_node`, `robot_state_publisher` **and** `mecanum_drive_controller`: the
+     controller always creates its `/tf` publisher, `enable_odom_tf: false` only stops it sending. So this list alone
+     does not prove who sends `odom -> base_footprint`.
+   - Fixed joints (`base_footprint -> base_link`, `imu_link`, `electronics_link`) show buffer length 0.0 and rate
+     10000: they are sent once on `/tf_static`, not missing.
    If it names the controller, `enable_odom_tf` is wrong. Save the PDF for the report.
 2. **RViz.** Fixed frame `odom`, add two Odometry displays (`/odom` and `/odom_ekf`), drive in circles with the
    keyboard: the two arrows slowly separate in yaw.
