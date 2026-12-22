@@ -7,8 +7,12 @@ log/
 __pycache__/
 *.pyc
 .vscode/
+*.code-workspace
 .pio/
 
+# TF tree files from view_frames
+frames_*.gv
+frames_*.pdf
 
 # Logs, measurements and plots from setup_ros2_ubuntu.sh and test_ros2_packages.sh
 logs/
