@@ -12,7 +12,12 @@ File: `lesson6_ws/src/rmitbot_vision/config/apriltag_params.yaml`, line 5
 8 black (its border and pattern), 1 white. The PDF counted 6 of 8, but 6 is only the pattern inside the border.
 Measured on the same pictures: 0.1215 gives 5 to 6% too short, 0.1296 is right to 1.5% (F31).
 
-**Printed tag on the real robot:** do not copy this number. Measure the black square with a ruler, outer edge to outer edge.
+**Simulation = real life (Huy, 23 Dec):** the yaml must hold the black square of the tag the camera is looking at. 0.1296 is right for the simulated tag. When the
+door tags are printed (no size is fixed yet):
+1. Print at 100% ("actual size", not "fit to page"), keep the white edge around the black square.
+2. Measure the black square with a ruler, outer edge to outer edge = B. Put B in the yaml of the real robot.
+3. Make the simulated tag the same: in `models/apriltag_36h11_0/model.sdf` both `<size>` lines become B / 0.8, and lesson 6's yaml gets B too.
+Printing the whole picture, white edge included, at 162 mm gives B = 129.6 mm: then simulation and real life match with no further change.
 
 ## B. What you need to understand (the lecturer may ask)
 - **Chain:** Gazebo camera -> `/camera/image` and `/camera/camera_info` -> `apriltag_node` -> `/detections` (which tag) and TF `tag36h11:0` (where it is).

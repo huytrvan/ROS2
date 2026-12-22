@@ -3,7 +3,7 @@
 # by side, light as in ed3_room, no robot, no window), and each picture is measured with 0.1215 (6/8, PDF) and 0.1296 (8/10, black square of the picture). ~40 s. 23 Dec 2026.
 # Usage: [ENGINE=ogre2] [EMISSIVE="0 0 0 1"] bash run.sh [OUT_DIR]     ENGINE = Gazebo's renderer (lesson 6 sensors: ogre). Own ROS_DOMAIN_ID and GZ_PARTITION; kills only what it started.
 if [[ $$ != $(ps -o pgid= -p $$ | tr -d ' ') ]]; then exec setsid -w bash "$0" "$@"; fi
-cleanup() { trap '' TERM; kill -- -$$ 2>/dev/null; }
+cleanup() { trap '' TERM; kill -- -$$ 2>/dev/null; sleep 1; pgrep -g $$ | grep -vx $$ | xargs -r kill -9 2>/dev/null; }   # some apriltag nodes ignore the first signal
 trap cleanup EXIT; trap 'exit 130' INT TERM
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
 OUT=$(realpath -m "${1:-$REPO/logs/lesson6_tag/$(date +%F_%H%M%S)}"); mkdir -p "$OUT"
