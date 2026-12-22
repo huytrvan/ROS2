@@ -108,6 +108,13 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - `--sim 3` passes on the school PC (22 Dec, 16:17, Huy's run: 14 of 14 live checks).
 - `run_colcon.bash --lesson N` (or `N`, `rmit`, `lab`) builds a workspace from any folder; the old way still works. A wrong
   lesson name stops before anything is killed or deleted. Tested on scratch workspaces with a stand-in `pkill`.
+- `test_ros2_packages.sh` reworked after Huy's questions (why skipped, why by hand, shorter): `--lesson N` runs checklist +
+  `--sim` + `--path`; passed groups are one line (`-v` = all); skips say when they matter; "Left for you" at the end; passed
+  live tests are remembered in `logs/passed/`. New live checks: lift keys and key release in the real keyboard node, who sends
+  `odom -> base_footprint` + the view_frames PDF. New offline checks: RViz odometry topics (F23), outdated builds (F24).
+- Huy, lesson 3: steps F (keyboard stop, 5.56 m/s^2 measured now) and G (RViz `/odom_efk` typo), then `--lesson 3`.
+- Rebuilt lessons 1, 2, 4, 5, 6 and `ed3_lab_ws` (F24). Live tests pass in lessons 2 to 6, `--path` in 2 and 3. Steps F and G
+  tried on a scratch copy: key release 0.51 m/s^2, RViz check passes.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:

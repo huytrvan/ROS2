@@ -410,6 +410,7 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
   ideas (slam_toolbox params, lifecycle nodes, TF, map files), add a short "what you need to understand" section.
 - No old-code comments any more (git is the history). Commit when a task is done; push only when asked.
 - `archive/` is no longer tracked (git history keeps the files); `logs/` is git-ignored.
+- `test_ros2_packages.sh --lesson N` = everything for one lesson (22 Dec 2026); the modes below are its parts.
 - Test modes now: offline, `--env`, `--sim N`, `--tip` (tipping), `--path` (MATLAB WP1 paths). On Mint (20 Dec): `--sim 2` passes (stop distance left as a decision); `--tip` reports the 15 N push failing at the lift top for 0.001 / 1 kg (a design finding); `--path` passes; 21 Dec on the VM `huy-vm`: steps A-C are in lesson 2 (Claude did B and C on request) and `--sim 2` passes with them, pad lift included; step D (measure payload_z) is open. Lesson 2 cascaded to all 11 workspaces the same day (see the log). 22 Dec (school PC): `--sim 3 4 5 6` pass after two
   test fixes (F14 tf2_echo + pipefail, F15 ed3_room wall in front of the spawn point), Nav2 goal included; new `--path 3`
   (EKF): 10 turns in place, wheels 7.4 deg off, EKF 0.0 deg (F16). Lesson 3 steps for Huy: `instructions/lesson3_steps_for_huy.md`.
@@ -418,5 +419,5 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
 - 22 Dec evening (school PC): lesson 3 runs live; F20 keyboard window (xterm stand-in), F21 Ogre 1 plugin, F22 keyboard
   release jolt (Huy applies `instructions/lesson3_steps_for_huy.md` step F himself, then Claude cascades to 2, 4-6). Huy's
   uncommitted ogre2 + `ekf.yaml` [NOTE] edits are his: leave them. Handover entry at the end of `claude_workspace/log.md`.
-- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F22),
+- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F24),
   `instructions/lessons_2-11_checklist.md` (replaces the study-project checklist named in 9.5), `methods/`.

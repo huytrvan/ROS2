@@ -56,4 +56,5 @@ Total empty 9.90 kg (Gazebo `gz model -l` agrees: `../experiments/tipping_debug/
 | odom vs Gazebo | < 0.15 m, < 0.15 rad | after forward, strafe and turn (~1.6 m); the fixed model gives 0.012 m, 0.002 rad |
 | t95 | 0.7 to 1.5 s | the 0.5 m/s^2 limiter gives 0.95 s |
 | lift stops after release | < 6 mm | braking distance 0.0225^2 / (2 x 0.1) = 2.5 mm plus controller lag |
+| key release (keyboard) | peak < 1.0 m/s^2 | the ramp is 0.5; a dead stop is several m/s^2 (F22), so 1.0 separates them |
 | parked (Xbox lift) | < 0.02 m/s, < 0.05 rad/s | choice: noise level of `/odom` when standing still |

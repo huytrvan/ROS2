@@ -233,3 +233,15 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 - Fix tested on a scratch copy (`experiments/strafe_shake/test_key_release.sh`, key U held 3 s through a pseudo-terminal
   with Mint's 0.5 s / 33 Hz auto-repeat). Current node: no command until it was closed, peak 11.9 m/s^2. Fixed node:
   zero after 0.67 s, peak 0.07 m/s^2, rocking at noise. Edits for Huy: `instructions/lesson3_steps_for_huy.md` step F.
+
+## F23: RViz in lesson 3 listens to `/odom_efk` (22 Dec 2026)
+- The EKF Odometry display in `lesson3_ws/.../display.rviz` has a typo from the initial course file; the topic is `/odom_ekf`.
+  RViz shows no error for a topic nobody publishes, it just draws nothing. Only lesson 3 has it.
+- Found when the offline test got a check of the RViz odometry topics. Huy fixes it: `lesson3_steps_for_huy.md` step G.
+
+## F24: "built" did not mean "built from today's code" (22 Dec 2026)
+- `--sim 2` failed on the school PC: `teleopjoy.launch.py` could not find `rmitbot_teleop_joy_lift.py`. The code came with a
+  `git pull` on 22 Dec, but the workspace was last built on 20 Dec, before that script was in `CMakeLists.txt`. Six workspaces
+  were outdated this way (1, 2, 4, 5, 6, `ed3_lab_ws`); the test called them all "built".
+- Fix: rebuilt; the test now flags a workspace whose `CMakeLists.txt`, `package.xml`, `.cpp` or `.hpp` is newer than its build.
+  Rule: after a `git pull`, rebuild (`run_colcon.bash --lesson N`) if one of those changed.

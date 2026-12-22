@@ -5,7 +5,7 @@
 > - `--sim 3`: everything passes once the test's own transform-check bug was fixed (`../findings/bugs_and_fixes.md` F14).
 > - `--path 3` (new): the lesson's "Future works" measurement (F16).
 >
-> **Left for you:** B (run the two tests yourself), C (report screenshots), D (RViz colours), E (later, after the IMU check), F (keyboard stop fix). A's clean-up was done by Claude in every
+> **Left for you:** B (run the two tests yourself), C (report screenshots), D (RViz colours), E (later, after the IMU check), F (keyboard stop fix), G (RViz topic typo, one word). A's clean-up was done by Claude in every
 > lesson workspace on 22 Dec (Huy: "clean up all commented code"); A's [NOTE] why-comments are still yours to add if you want them.
 
 Lesson 3 (`03 - ROS2 - Robot Localization.pdf`) adds an IMU and fuses it with the wheel odometry in an EKF
@@ -37,6 +37,9 @@ After that: `cd ~/Downloads/ROS2/lesson3_ws && source ../run_colcon.bash`, then 
 ---
 
 ## B. Run the tests
+
+Both at once: `bash test_ros2_packages.sh --lesson 3` (checklist + `--sim 3` + `--path 3`).
+`--sim` = does everything work; `--path` = how accurate is it.
 
 ```bash
 cd ~/Downloads/ROS2 && bash test_ros2_packages.sh --sim 3
@@ -75,7 +78,11 @@ the real robot (lesson 8) with a tape mark on the floor and compare `/odom` and 
 
 ---
 
-## C. Report items (need your screen)
+## C. Report items
+
+Since 22 Dec 2026 `--lesson 3` does items 1, 3 and 4 for you: it checks who sends `odom -> base_footprint` and saves
+`logs/tf_tree/lesson3_frames.pdf`, plots the drift (`logs/paths/<date>_lesson3/paths.png`) and presses `r` / `f` in the real
+keyboard node. What follows is how to do it by hand (worth knowing if the lecturer asks).
 
 1. **TF tree.** With the sim running (`ros2 launch rmitbot_bringup rmitbot.launch.py`):
    ```bash
@@ -271,6 +278,16 @@ No rebuild needed (the script is installed as a link, gotcha G7); relaunch. Then
    (from `~/Downloads/ROS2`). Claude's run of these exact edits on a scratch copy gave:
    - **Before:** no command until the node was closed; peak 11.9 m/s², body rocking 0.37 rad/s.
    - **After:** zero sent 0.67 s after release; peak 0.07 m/s²; rocking at noise level (0.0007 rad/s).
+
+---
+
+## G. RViz: the EKF arrows never show (F23, 22 Dec 2026)
+**Why:** the second Odometry display listens to `/odom_efk`, a typo from the course file. No such topic exists, so RViz only
+ever drew the wheel odometry.
+
+File: `lesson3_ws/src/rmitbot_description/rviz/display.rviz`. Find `        Value: /odom_efk`, replace with
+`        Value: /odom_ekf`. Relaunch, turn in place: red arrows = wheels, green = EKF. Do this with RViz closed (it can
+overwrite the file when you save its config).
 
 ---
 

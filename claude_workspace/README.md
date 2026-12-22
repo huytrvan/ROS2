@@ -17,7 +17,7 @@ Scripts in `experiments/` were run from the scratch folder of the session that w
 that folder; each needs a built `lesson2_ws`, `source install/setup.bash`, and its own `ROS_DOMAIN_ID` / `GZ_PARTITION`
 (see `../CLAUDE.md` section 6). Kill a test sim by its partition marker (`findings/bugs_and_fixes.md` F6).
 
-The main test and install scripts are at the repo root: `test_ros2_packages.sh` (offline, `--sim N`, `--tip`, `--path`, `--env`)
+The main test and install scripts are at the repo root: `test_ros2_packages.sh` (`--lesson N` = everything for one lesson; parts: offline, `--sim N`, `--path N`, `--tip`, `--env`)
 and `setup_ros2_ubuntu.sh`. Their logs go to `../logs/` (git-ignored); copy a result here when it matters for the report.
 
 Open work is in `log.md`, "Next".

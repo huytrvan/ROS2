@@ -40,6 +40,20 @@ roll, pitch, lift holds) -> `/cmd_vel` type and subscriber (`ros2 topic info -v`
   CSV to `logs/lesson2_measurements/<date>/`, plus `drive.png`, `lift.png`, and `graph.png` (node/topic graph built
   with `rclpy` graph queries, drawn by Graphviz `dot`; same content as rqt_graph's "Nodes/Topics (all)").
 
+### 3.1 Keyboard, who owns the transform, remembered results (22 Dec 2026)
+- **Keyboard:** the launch file starts the keyboard node in `xterm`. The test puts its own `xterm` first on the PATH: a
+  Python stand-in that runs the same node in a pseudo-terminal and types what arrives in a pipe. So the lesson's own
+  launch arguments and remaps are tested (`/cmd_vel_keyboard` + twist_mux in lessons 5, 6). Keys: `r r` (+0.04 m), `f f`
+  (back), then `,` held 1.3 s with a 0.5 s auto-repeat delay and ~33 keys/s, and released. The peak deceleration is read
+  from the `/odom` speed over 0.1 s windows: the ramp gives ~0.5 m/s^2, a dead stop several m/s^2 (F22).
+- **Who sends `odom -> base_footprint`:** TF in Jazzy carries no sender name, so two facts are combined: the controller's
+  live `enable_odom_tf` is False, and the `view_frames` rate is `ekf.yaml`'s `frequency` within 20% (the controller runs at
+  100 Hz). The PDF is kept in `logs/tf_tree/`.
+- **Run live tests one at a time.** Three at once (lessons 2, 4, 6) slowed Gazebo to about 1/5 speed (`/imu` 18 Hz instead
+  of 100) and gave false failures in 4 and 6; alone, both pass. A low `/imu` or `/scan` rate is the sign.
+- **Remembered results:** a passed `--sim` / `--path` leaves a stamp in `logs/passed/` with the test's start time. The offline
+  checklist then reports it as passed, or asks for a new run when a file in the lesson's `src/` is newer (RViz files excepted).
+
 ## 4. Tipping runs (`--tip`)
 ### 4.1 Hand calculation (in the script, class `Model`)
 Read from the URDF made by xacro with the payload argument:

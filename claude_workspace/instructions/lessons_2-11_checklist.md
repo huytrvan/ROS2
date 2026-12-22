@@ -146,13 +146,15 @@ publishes `odom -> base_footprint`, so the controller must not (`enable_odom_tf:
 
 Code: correct (`enable_odom_tf: false`; EKF reads `/odom` and `/imu`; output `/odom_ekf`; IMU bridged). Lesson 2
 cascade is in (`16f1bd8`). Only old-code comments are left: **steps in `lesson3_steps_for_huy.md`** (A: ekf.yaml,
-rmitbot_imu.xacro, gazebo.launch.py; B: tests; C: report screenshots).
+rmitbot_imu.xacro, gazebo.launch.py; B: tests; C: report items; F: keyboard stop; G: RViz topic typo).
 
 Done checklist:
 - [x] Builds; `bash test_ros2_packages.sh --sim 3` passes (22 Dec, school PC, after the test fix F14)
 - [x] `/imu` ~100 Hz; `/odom_ekf` publishes; `odom -> base_footprint` exists (checked by `--sim 3`)
-- [ ] `ros2 run tf2_tools view_frames`: `odom -> base_footprint` from **ekf_filter_node**. Save the PDF for the report.
-- [ ] Lift `r` / `f` still works in the keyboard window (`--sim 3` checks `/lift_goal`)
+- [x] `odom -> base_footprint` comes from the EKF (30.2 Hz, controller `enable_odom_tf` False); PDF in `logs/tf_tree/` (`--sim 3`)
+- [x] Lift `r` / `f` work in the keyboard node (`--sim 3` presses the keys since 22 Dec)
+- [ ] Step F: releasing a key slows down on the ramp (`--sim 3` measures it: 5.56 m/s^2 now, should be ~0.5)
+- [ ] Step G: RViz shows the EKF arrows (`/odom_efk` -> `/odom_ekf`)
 - [x] Future works (quantify the orientation error): `bash test_ros2_packages.sh --path 3`. 10 turns in place:
       wheels 7.41 deg off, EKF 0.00 deg (F16; the sim IMU has no yaw drift, so repeat on the real robot in lesson 8)
 - [ ] Step A comment clean-up, then Claude cascades it to lessons 4-6
