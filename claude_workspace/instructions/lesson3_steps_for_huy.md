@@ -282,12 +282,45 @@ No rebuild needed (the script is installed as a link, gotcha G7); relaunch. Then
 ---
 
 ## G. RViz: the EKF arrows never show (F23, 22 Dec 2026)
-**Why:** the second Odometry display listens to `/odom_efk`, a typo from the course file. No such topic exists, so RViz only
-ever drew the wheel odometry.
+**Why:** the second Odometry display listens to `/odom_efk`, a wrong name that was there from the first commit. No such
+topic exists, and RViz gives no error, so it only ever drew the wheel odometry.
 
-File: `lesson3_ws/src/rmitbot_description/rviz/display.rviz`. Find `        Value: /odom_efk`, replace with
-`        Value: /odom_ekf`. Relaunch, turn in place: red arrows = wheels, green = EKF. Do this with RViz closed (it can
-overwrite the file when you save its config).
+### G1. Fix the topic (with RViz closed)
+In `lesson3_ws/src/rmitbot_description/rviz/display.rviz`, line 229, change `/odom_efk` to `/odom_ekf`:
+```yaml
+        Value: /odom_ekf
+```
+RViz must be closed, because it can overwrite this file. Change the value; only commenting the line out leaves the display
+without a topic.
+
+### G2. Your comment (in the launch file)
+RViz rewrites `display.rviz` when you save its config and drops every comment, so the comment goes where the file is loaded.
+In `lesson3_ws/src/rmitbot_description/launch/display.launch.py`, find:
+```python
+    # Path to the rviz config file
+```
+Replace with:
+```python
+    # Path to the rviz config file
+    # [BUG] display.rviz listened to /odom_efk (typo). Nobody publishes that topic, so RViz drew no EKF arrows and gave
+    # no error. The EKF publishes /odom_ekf (remap in localization.launch.py).
+```
+
+### G3. Check it
+`bash test_ros2_packages.sh 3`: the RViz line is no longer under "Left for you". Then relaunch and turn in place: red arrows
+= wheels, green = EKF. No rebuild needed.
+
+### G4. The same kind of bug in later lessons
+| File (`.../src/rmitbot_description/rviz/display.rviz`) | Line | Find | Replace with |
+|---|---|---|---|
+| `lesson8_ws` | 192 | `/mecanum_drive_controller/odometry` | `/odom` |
+| `lesson8_ws` | 231 | `/odometry/filtered` | `/odom_ekf` |
+| `lesson9_ws` | 203 | `/odometry/filtered` | `/odom_ekf` |
+| `lesson10_ws` | 205 | `/odometry/filtered` | `/odom_ekf` |
+| `ed3_lab_ws` | 205 | `/odometry/filtered` | `/odom_ekf` |
+
+These displays use the original topic names, but the launch files rename both topics. `rmit_ros2_ws` does not rename the EKF
+output, so its RViz is right.
 
 ---
 

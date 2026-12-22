@@ -115,6 +115,8 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - Huy, lesson 3: steps F (keyboard stop, 5.56 m/s^2 measured now) and G (RViz `/odom_efk` typo), then `--lesson 3`.
 - Rebuilt lessons 1, 2, 4, 5, 6 and `ed3_lab_ws` (F24). Live tests pass in lessons 2 to 6, `--path` in 2 and 3. Steps F and G
   tried on a scratch copy: key release 0.51 m/s^2, RViz check passes.
+- RViz topic check extended to every lesson with Odometry displays; it also flags lessons 8, 9, 10. Edits for Huy (also
+  `ed3_lab_ws`, which has no offline checklist): `lesson3_steps_for_huy.md` step G.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:

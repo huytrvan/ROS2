@@ -426,16 +426,31 @@ check_ekf() {   # check_ekf N WSDIR
 }
 
 KEYFIX="claude_workspace/instructions/lesson3_steps_for_huy.md, step F (then Claude copies it to lessons 2, 4, 5, 6)"
-check_rviz_odom() {   # check_rviz_odom WSDIR: RViz draws the wheel and the EKF odometry, from topics that exist
-  local f="$1/src/rmitbot_description/rviz/display.rviz" t
-  t=$(python3 - "$f" 2>/dev/null <<'PYEOF'
+check_rviz_odom() {   # check_rviz_odom N WSDIR: every Odometry display in RViz reads a topic somebody publishes
+  # RViz gives no error for a topic nobody publishes, it just draws nothing (F23). The right names come from the
+  # lesson's own launch files, because most lessons rename both topics.
+  local n=$1 dir=$2 f="$2/src/rmitbot_description/rviz/display.rviz" t good=1 shown want line
+  local wheels=/mecanum_drive_controller/odometry ekf=/odometry/filtered
+  grep -qE '^[^#]*mecanum_drive_controller/odometry:=/?odom\b' "$dir/src/rmitbot_controller/launch/controller.launch.py" 2>/dev/null && wheels=/odom
+  grep -qE "^[^#]*'odometry/filtered', *'/?odom_ekf'" "$dir"/src/rmitbot_localization/launch/*.py 2>/dev/null && ekf=/odom_ekf
+  shown=$(python3 - "$f" 2>/dev/null <<'PYEOF'
 import sys, yaml
 for d in yaml.safe_load(open(sys.argv[1]))['Visualization Manager']['Displays']:
     if d['Class'].endswith('/Odometry'): print(d['Topic']['Value'])
 PYEOF
-  ) || return 0
-  if grep -qx /odom <<<"$t" && grep -qx /odom_ekf <<<"$t"; then ok "RViz draws both /odom and /odom_ekf"
-  else todo "RViz does not draw both odometries: its Odometry displays read $(tr '\n' ' ' <<<"$t")(should be /odom and /odom_ekf)" "${f#"$REPO"/}: fix the topic name"; fi
+  )
+  [[ -n $shown ]] || return 0      # this lesson's RViz draws no odometry
+  while read -r t; do
+    [[ $t == "$wheels" || $t == "$ekf" ]] && continue
+    good=0; want=$wheels; [[ $t == *filtered* || $t == *e[fk][fk]* ]] && want=$ekf
+    line=$(grep -nE "^\s*Value: $t\s*$" "$f" | head -1 | cut -d: -f1)
+    todo "RViz listens to $t, which nobody publishes: those arrows never show" \
+         "${f#"$REPO"/}, line ${line:-?}: change $t to $want (with RViz closed)"
+  done <<<"$shown"
+  if (( good && n == 3 )) && ! { grep -qx "$wheels" <<<"$shown" && grep -qx "$ekf" <<<"$shown"; }; then
+    good=0; todo "RViz draws only one of $wheels and $ekf" "add an Odometry display for the other: lesson 3 compares them"
+  fi
+  (( good )) && ok "RViz odometry displays read real topics ($(tr '\n' ' ' <<<"$shown" | sed 's/ $//'))"
 }
 
 check_port() {   # check_port WSDIR
@@ -483,6 +498,7 @@ lesson_checks() {   # lesson_checks N
   check_model "$n" "$dir"
   check_controller_yaml "$dir"
   check_ekf "$n" "$dir"
+  check_rviz_odom "$n" "$dir"
   case $n in
   1)
     hand "RViz shows the robot; joint_state_publisher_gui moves the wheels"
@@ -517,7 +533,6 @@ lesson_checks() {   # lesson_checks N
          "For the report: open the CSVs from --sim 2 in PlotJuggler (Data > Load CSV) and take the screenshots"
     ;;
   3)
-    check_rviz_odom "$dir"
     if [[ " ${SIM[*]} " != *" 3 "* ]] && ! grep -q key_timeout "$dir/src/rmitbot_controller/scripts/rmitbot_teleop_keyboard.py"; then
       todo "Keyboard: releasing a key stops the robot dead instead of on the 0.5 m/s² ramp (F22)" "$KEYFIX"
     fi

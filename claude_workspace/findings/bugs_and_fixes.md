@@ -235,9 +235,12 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   zero after 0.67 s, peak 0.07 m/s^2, rocking at noise. Edits for Huy: `instructions/lesson3_steps_for_huy.md` step F.
 
 ## F23: RViz in lesson 3 listens to `/odom_efk` (22 Dec 2026)
-- The EKF Odometry display in `lesson3_ws/.../display.rviz` has a typo from the initial course file; the topic is `/odom_ekf`.
-  RViz shows no error for a topic nobody publishes, it just draws nothing. Only lesson 3 has it.
-- Found when the offline test got a check of the RViz odometry topics. Huy fixes it: `lesson3_steps_for_huy.md` step G.
+- The EKF Odometry display in `lesson3_ws/.../display.rviz` has a wrong name, there since the first commit; the topic is `/odom_ekf`.
+  RViz shows no error for a topic nobody publishes, it just draws nothing.
+- Same effect in lessons 8, 9, 10 and `ed3_lab_ws`: RViz reads `/odometry/filtered` (lesson 8 also
+  `/mecanum_drive_controller/odometry`), but the launch files rename these to `/odom_ekf` and `/odom`.
+- Found when the offline test got a check of the RViz odometry topics. The test now checks every lesson
+  that draws odometry, against the names in its own launch files. Huy fixes them: `lesson3_steps_for_huy.md` step G.
 
 ## F24: "built" did not mean "built from today's code" (22 Dec 2026)
 - `--sim 2` failed on the school PC: `teleopjoy.launch.py` could not find `rmitbot_teleop_joy_lift.py`. The code came with a

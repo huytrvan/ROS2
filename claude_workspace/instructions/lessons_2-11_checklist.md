@@ -319,6 +319,9 @@ Find `      odom0: /mecanum_drive_controller/odometry`, replace with:
 ```
 (The offline test flags this as L8-1.)
 
+### L8-5: RViz listens to the old topic names (F23, 22 Dec 2026)
+Also lessons 9, 10 and `ed3_lab_ws`. One word each: table in `lesson3_steps_for_huy.md` step G4.
+
 ### L8-2: serial port until the udev rule exists
 `lesson8_ws/src/rmitbot_description/urdf/rmitbot_ros2_control.xacro`, find `<param name="port">/dev/esp32</param>`,
 replace `/dev/esp32` with `/dev/ttyUSB0`. Change it back once `/dev/esp32` exists (L9-1). The [NOTE] above the line
