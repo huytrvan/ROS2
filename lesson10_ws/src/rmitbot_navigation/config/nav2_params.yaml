@@ -73,14 +73,14 @@ controller_server:
       min_speed_theta: 0.0
       acc_lim_x: 2.0
       acc_lim_y: 2.0
-      acc_lim_theta: 3.0
+      acc_lim_theta: 1.0 # [NOTE] To match the limiter in 'rmitbot_controller.yaml'
       decel_lim_x: -2.0
       decel_lim_y: -2.0
-      decel_lim_theta: -3.0
+      decel_lim_theta: -1.0 # [NOTE] To match the limiter in 'rmitbot_controller.yaml'
       vx_samples: 10
       vy_samples: 10 #1
       vtheta_samples: 10
-      sim_time: .4 #0.8 #1.7
+      sim_time: 1.0 # [BUG] The robot needs to look 1 s ahead. With the original 0.4 s value set, the robot stalled at wall corners, etc. This change has the biggest impact compare to all team's edit here.
       linear_granularity: 0.02 # 0.05
       angular_granularity: 0.02 # 0.025
       transform_tolerance: 0.4
@@ -92,7 +92,7 @@ controller_server:
       critics: ["BaseObstacle", "GoalAlign", "GoalDist", "Oscillation", "PathAlign", "PathDist", "PreferForward", "RotateToGoal", "Twirling"]
 
       BaseObstacle:
-        scale: 0.
+        scale: 0.02 # [BUG] The original 0 value switches the obstacle check of the path follower off.
       
       GoalAlign:
         scale: 0. #0. 
@@ -143,7 +143,7 @@ local_costmap:
         enabled: true
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 10.0
-        inflation_radius: 0.2
+        inflation_radius: 0.4 # [NOTE] Must be larger than robot_radius (0.3)
       obstacle_layer:
         enabled: true
         plugin: "nav2_costmap_2d::ObstacleLayer"
@@ -190,8 +190,8 @@ global_costmap:
         map_subscribe_transient_local: True
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 10.0
-        inflation_radius: 0.4
+        cost_scaling_factor: 4.0 # [NOTE] Lower = cost is reduced more slowly, so the path planning keeps away from walls more gracefully.
+        inflation_radius: 0.7 # [NOTE] Must be larger than robot_radius (0.3)
       always_send_full_costmap: True
 
 # ========================================================
@@ -241,7 +241,7 @@ behavior_server:
     simulate_ahead_time: 2.0
     max_rotational_vel: 1.0
     min_rotational_vel: 0.4
-    rotational_acc_lim: 3.2
+    rotational_acc_lim: 1.0 # [NOTE] To match the limiter in 'rmitbot_controller.yaml'
 
 
 # ========================================================
