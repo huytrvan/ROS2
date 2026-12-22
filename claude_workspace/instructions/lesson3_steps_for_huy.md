@@ -5,8 +5,10 @@
 > - `--sim 3`: everything passes once the test's own transform-check bug was fixed (`../findings/bugs_and_fixes.md` F14).
 > - `--path 3` (new): the lesson's "Future works" measurement (F16).
 >
-> **Left for you:** B (run the two tests yourself), C (report screenshots), D (RViz colours), E (later, after the IMU check), F (keyboard stop fix), G (RViz topic typo, one word). A's clean-up was done by Claude in every
-> lesson workspace on 22 Dec (Huy: "clean up all commented code"); A's [NOTE] why-comments are still yours to add if you want them.
+> **Done by Huy, 22 Dec 2026 (evening):** A (comments), E2 (EKF uses the IMU yaw rate), F (keyboard stop), G (RViz topic).
+> Reviewed and cascaded by Claude: keyboard to lessons 2, 4, 5, 6, `ed3_lab_ws`; IMU / EKF settings to 4, 5, 6; RViz topics to
+> 8, 9, 10, `ed3_lab_ws`.
+> **Left for you:** E1 only: replace the three placeholder numbers in `rmitbot_imu.xacro` once the real IMU is measured.
 
 Lesson 3 (`03 - ROS2 - Robot Localization.pdf`) adds an IMU and fuses it with the wheel odometry in an EKF
 (`robot_localization`). The EKF publishes `odom -> base_footprint`, so the controller must not
@@ -126,6 +128,10 @@ ones; that is the 7.4 deg of B2.
 ---
 
 ## E. Later, once the real IMU is measured: make the sim IMU drift like the real one
+**Status:** E2 is done. E1's lines exist with placeholders (`stddev` 2e-4 = the course value, bias 0). Never leave the values
+blank: Gazebo reads a blank as 0 without an error. Tried with a made-up bias of 0.002 rad/s: after 10 turns the EKF is
+7.5 deg off (0.002 x 65 s), so the bias really reaches the EKF. `--path 3` reads the bias and expects that drift.
+
 **Why:** the Gazebo IMU's orientation is ground truth, so the sim EKF can never drift in yaw (F16). The real
 ICM-20948 runs a 6-axis fusion without a compass, so its yaw is integrated gyro and drifts. Until the sim does the
 same, `--path 3` shows the best case only.

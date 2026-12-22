@@ -50,7 +50,7 @@ The sketch has not been compiled or run yet: there is no PlatformIO on the schoo
 |---|---|---|
 | gyro noise std (rad/s) | sim: `rmitbot_imu.xacro` `<angular_velocity><noise><stddev>` | 2e-4 (course) |
 | accel noise std (m/s²) | sim: `<linear_acceleration><noise><stddev>` | 1.7e-2 (course) |
-| gyro bias (rad/s) | sim: `<bias_mean>` / `<bias_stddev>` in the same noise blocks | none |
+| gyro bias (rad/s) | sim: `<bias_mean>` / `<bias_stddev>` in the same noise blocks | 0 (placeholder, lessons 3-6, ed3_lab) |
 | gyro z variance, yaw drift | real: `imu_sensor_broadcaster` `static_covariance_angular_velocity`, `static_covariance_orientation` (lesson 8 `rmitbot_controller.yaml`) | **all 0 (default)** |
 | gyro bias offsets | the chip: `setBiasGyroX/Y/Z()` (SparkFun DMP functions), only if the DMP's own calibration is not enough | not used |
 
@@ -58,7 +58,8 @@ The sketch has not been compiled or run yet: there is no PlatformIO on the schoo
   follows the drifting DMP yaw completely. Set them from the measurements before tuning anything else (checklist L8-4).
 - **The sim is too kind.** The Gazebo IMU's orientation is ground truth, whatever the gyro noise. For a sim that drifts
   like the real IMU, fuse only the IMU yaw rate in the sim EKF (`imu0_config`: yaw false, vyaw true), with the measured
-  gyro bias in the xacro. Not done yet: a choice for lesson 3 once the real numbers exist.
+  gyro bias in the xacro. Yaw false is set in lessons 3 to 6 (22 Dec 2026); the bias is still a placeholder (0). The real
+  robot's lessons (8 to 10) and `ed3_lab_ws` still fuse yaw: decide after the 10-minute still test.
 
 ## 2. Lidar (RPLIDAR A1M8)
 

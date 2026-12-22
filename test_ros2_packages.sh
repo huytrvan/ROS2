@@ -917,7 +917,8 @@ while p.poll() is None:
 PYEOF
   chmod +x "$TMP/bin/xterm"; }
 
-# Presses keys like a person: r r (raise), f f (lower), then holds ',' (backward) and lets go.
+# Presses keys like a person: r r (raise), f f (lower), then holds ',' (backward) and lets go,
+# then the same with 'j' (turn left): a release must stop the turning too (22 Dec 2026: a missing th = 0.0).
 # Prints LIFT|rise|left over  and  STOP|speed at release|peak deceleration (over 0.1 s, from /odom).
 write_keys_py() { cat >"$TMP/keys.py" <<'PYEOF'
 import os, sys, time, rclpy
@@ -928,7 +929,7 @@ rclpy.init(); n = Node('keyboard_test'); S = {'lift': None}; V = []
 def js(m):
     if 'lift_carriage_joint' in m.name: S['lift'] = m.position[m.name.index('lift_carriage_joint')]
 n.create_subscription(JointState, '/joint_states', js, 20)
-n.create_subscription(Odometry, '/odom', lambda m: V.append((m.header.stamp.sec + m.header.stamp.nanosec * 1e-9, m.twist.twist.linear.x)), 100)
+n.create_subscription(Odometry, '/odom', lambda m: V.append((m.header.stamp.sec + m.header.stamp.nanosec * 1e-9, m.twist.twist.linear.x, m.twist.twist.angular.z)), 100)
 keys = os.open(sys.argv[1], os.O_RDWR)
 def spin(sec, until=lambda: False):
     t = time.time()
@@ -941,20 +942,22 @@ for _ in range(2): press('r'); spin(0.3)
 spin(6, lambda: S['lift'] > p0 + 0.038); up = S['lift'] - p0
 for _ in range(2): press('f'); spin(0.3)
 spin(6, lambda: S['lift'] < p0 + 0.002); print('LIFT|%.3f|%.3f' % (up, S['lift'] - p0), flush=True)
-press(','); spin(0.5)                                  # key down, then the 0.5 s auto-repeat delay
-t = time.time()
-while time.time() - t < 0.8: press(','); spin(0.03)     # auto-repeat, ~33 per second
-i = len(V) - 1; spin(3.5); W = V[i:]                    # let go
+def hold(k):
+    press(k); spin(0.5); t = time.time()                # key down, then the 0.5 s auto-repeat delay
+    while time.time() - t < 0.8: press(k); spin(0.03)   # auto-repeat, ~33 per second
+    i = len(V) - 1; spin(3.5); return V[i:]             # let go
+W = hold(',')
 peak = 0.0; j = 0
 for k in range(len(W)):
     while W[k][0] - W[j][0] > 0.1: j += 1
     if W[k][0] - W[j][0] > 0.05: peak = max(peak, abs(W[k][1] - W[j][1]) / (W[k][0] - W[j][0]))
-print('STOP|%.2f|%.2f|%.2f' % (abs(W[0][1]), peak, abs(W[-1][1])))
+print('STOP|%.2f|%.2f|%.2f' % (abs(W[0][1]), peak, abs(W[-1][1])), flush=True)
+W = hold('j'); print('TURN|%.2f|%.2f' % (abs(W[0][2]), abs(W[-1][2]))); press('k'); spin(1.0)
 PYEOF
 }
 
 keyboard_test() {   # the lesson's keyboard node: lift keys, and what happens when a driving key is released
-  local res up left v peak end
+  local res up left v peak end turn tend
   res=$(timeout 60 python3 "$TMP/keys.py" "$ROSTEST_KEYS" 2>/dev/null)
   IFS='|' read -r _ up left <<<"$(grep '^LIFT|' <<<"$res")"
   if awk -v u="${up:-0}" -v l="${left:-9}" 'BEGIN {exit !(u > 0.03 && u < 0.05 && l < 0.005 && l > -0.005)}'; then
@@ -965,6 +968,9 @@ keyboard_test() {   # the lesson's keyboard node: lift keys, and what happens wh
     bad "Keyboard: holding ',' gave ${v:-no} m/s, ${end:-?} m/s left 3.5 s after release" "keyboard node, twist_mux (lessons 5, 6), /cmd_vel"
   elif awk -v p="$peak" 'BEGIN {exit !(p < 1.0)}'; then ok "Keyboard: releasing a key slows down on the ramp (peak $peak m/s², limit 0.5)"
   else todo "Keyboard: releasing a key stops the robot dead (peak $peak m/s², the ramp is 0.5) (F22)" "$KEYFIX"; fi
+  IFS='|' read -r _ turn tend <<<"$(grep '^TURN|' <<<"$res")"
+  if awk -v v="${turn:-0}" -v e="${tend:-9}" 'BEGIN {exit !(v > 0.3 && e < 0.05)}'; then ok "Keyboard: releasing a turning key stops the turn"
+  else bad "Keyboard: turning at ${turn:-no} rad/s, still ${tend:-?} rad/s 3.5 s after the key was released" "rmitbot_teleop_keyboard.py, the key == '' branch: set th = 0.0 as well as x, y, z"; fi
 }
 
 tf_test() {   # tf_test N WSDIR: who publishes odom -> base_footprint, and the view_frames PDF for the report
@@ -1742,9 +1748,12 @@ path_test() {   # path_test N: the four WP1 paths + a 10-turn spin, headless; le
       good=1
       awk -v p="$per" 'BEGIN {exit !(p < 1)}' ||
         { good=0; todo "$name: wheel odometry yaw $hog deg off Gazebo ($per deg per turn)" "check k (sum_of_robot_center_projection_on_X_Y_axis) and wheel friction (G9); see $out/paths.png"; }
-      [[ -z $ekf ]] || awk -v h="$hkg" 'BEGIN {exit !(h < 1)}' ||
-        { good=0; bad "$name: EKF yaw $hkg deg off Gazebo (wheels alone $hog deg)" "ekf.yaml imu0_config (yaw, vyaw); /imu frame imu_link in TF?"; }
-      (( good )) && ok "$name: wheels $hog deg off Gazebo ($per per turn, they slip)$([[ -n $ekf ]] && echo ", EKF $hkg deg (best case: the simulated IMU's heading never drifts, a real one does)")"
+      # The EKF follows the gyro, so a gyro bias set in rmitbot_imu.xacro (step E) must show up as bias x time.
+      local bias exp; bias=$(sed -n '/<angular_velocity>/,/<\/angular_velocity>/p' "$dir/src/rmitbot_description/urdf/rmitbot_imu.xacro" 2>/dev/null | grep -oE '<bias_mean>[^<]+' | tail -1 | cut -d'>' -f2)
+      exp=$(awk -v b="${bias:-0}" -v t="$T" 'BEGIN {e = b*t*57.2958; if (e < 0) e = -e; printf "%.2f", e}')
+      [[ -z $ekf ]] || awk -v h="$hkg" -v e="$exp" 'BEGIN {d = h-e; if (d < 0) d = -d; exit !(d < 1)}' ||
+        { good=0; bad "$name: EKF yaw $hkg deg off Gazebo, expected about $exp from the gyro bias (wheels alone $hog deg)" "ekf.yaml imu0_config (yaw, vyaw); /imu frame imu_link in TF?"; }
+      (( good )) && ok "$name: wheels $hog deg off Gazebo ($per per turn, they slip)$([[ -n $ekf ]] && echo ", EKF $hkg deg ($([[ $exp == 0.00 ]] && echo "best case: no gyro bias set yet, a real IMU drifts" || echo "the gyro bias of $bias rad/s predicts $exp"))")"
       continue
     fi
     good=1

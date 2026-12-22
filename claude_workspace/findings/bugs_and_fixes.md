@@ -248,3 +248,10 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   were outdated this way (1, 2, 4, 5, 6, `ed3_lab_ws`); the test called them all "built".
 - Fix: rebuilt; the test now flags a workspace whose `CMakeLists.txt`, `package.xml`, `.cpp` or `.hpp` is newer than its build.
   Rule: after a `git pull`, rebuild (`run_colcon.bash --lesson N`) if one of those changed.
+
+## F25: letting go of a turning key kept the robot turning (22 Dec 2026)
+- In the key-release branch (F22 fix, lesson 3) `th = 0.0` was missing next to `x`, `y`, `z`. On release the node then sent
+  "no translation, same turn rate", and since `th` stayed non-zero it re-sent that every 0.7 s, so the controller's 1.0 s
+  timeout never fired: the robot would turn until another key was pressed.
+- The live test missed it, because it only released `,` (backward). It now also holds `j` (turn left), lets go, and checks
+  that the turn stops. Fixed before the cascade.

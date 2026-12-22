@@ -419,5 +419,5 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
 - 22 Dec evening (school PC): lesson 3 runs live; F20 keyboard window (xterm stand-in), F21 Ogre 1 plugin, F22 keyboard
   release jolt (Huy applies `instructions/lesson3_steps_for_huy.md` step F himself, then Claude cascades to 2, 4-6). Huy's
   uncommitted ogre2 + `ekf.yaml` [NOTE] edits are his: leave them. Handover entry at the end of `claude_workspace/log.md`.
-- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F24),
+- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F25),
   `instructions/lessons_2-11_checklist.md` (replaces the study-project checklist named in 9.5), `methods/`.

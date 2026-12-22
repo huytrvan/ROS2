@@ -153,11 +153,12 @@ Done checklist:
 - [x] `/imu` ~100 Hz; `/odom_ekf` publishes; `odom -> base_footprint` exists (checked by `--sim 3`)
 - [x] `odom -> base_footprint` comes from the EKF (30.2 Hz, controller `enable_odom_tf` False); PDF in `logs/tf_tree/` (`--sim 3`)
 - [x] Lift `r` / `f` work in the keyboard node (`--sim 3` presses the keys since 22 Dec)
-- [ ] Step F: releasing a key slows down on the ramp (`--sim 3` measures it: 5.56 m/s^2 now, should be ~0.5)
-- [ ] Step G: RViz shows the EKF arrows (`/odom_efk` -> `/odom_ekf`)
+- [x] Step F: releasing a key slows down on the ramp and stops a turn (`--sim 3`; Huy, 22 Dec, cascaded to 2, 4, 5, 6, ed3_lab)
+- [x] Step G: RViz shows the EKF arrows (`/odom_efk` -> `/odom_ekf`; Huy, 22 Dec)
+- [ ] Step E1: real gyro z noise and bias in `rmitbot_imu.xacro` (after `imu_check` on the robot)
 - [x] Future works (quantify the orientation error): `bash test_ros2_packages.sh --path 3`. 10 turns in place:
       wheels 7.41 deg off, EKF 0.00 deg (F16; the sim IMU has no yaw drift, so repeat on the real robot in lesson 8)
-- [ ] Step A comment clean-up, then Claude cascades it to lessons 4-6
+- [x] Step A comments (Huy, 22 Dec), cascaded to lessons 4-6
 
 ---
 
@@ -320,7 +321,7 @@ Find `      odom0: /mecanum_drive_controller/odometry`, replace with:
 (The offline test flags this as L8-1.)
 
 ### L8-5: RViz listens to the old topic names (F23, 22 Dec 2026)
-Also lessons 9, 10 and `ed3_lab_ws`. One word each: table in `lesson3_steps_for_huy.md` step G4.
+Also lessons 9, 10 and `ed3_lab_ws`. Fixed 22 Dec 2026 (table in `lesson3_steps_for_huy.md` step G4).
 
 ### L8-2: serial port until the udev rule exists
 `lesson8_ws/src/rmitbot_description/urdf/rmitbot_ros2_control.xacro`, find `<param name="port">/dev/esp32</param>`,

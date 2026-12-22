@@ -117,6 +117,11 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   tried on a scratch copy: key release 0.51 m/s^2, RViz check passes.
 - RViz topic check extended to every lesson with Odometry displays; it also flags lessons 8, 9, 10. Edits for Huy (also
   `ed3_lab_ws`, which has no offline checklist): `lesson3_steps_for_huy.md` step G.
+- Huy finished lesson 3 (keyboard stop, RViz topic, EKF yaw rate, comments). Review: restored a missing `th = 0.0` (F25), put
+  placeholders in the blank IMU noise values, corrected three comments, moved the RViz comment from `ed3_lab_ws` to lesson 3.
+  Cascaded: keyboard -> 2, 4, 5, 6, ed3_lab; IMU / EKF -> 4, 5, 6 (yaw stays on for the real robot, 8-10, and ed3_lab); RViz
+  topics -> 8, 9, 10, ed3_lab. `--sim` 2 to 6 and `--path` 2, 3 pass. Lesson 4's first drive failed once while lesson 3 ran
+  beside it and passed alone. Huy's `ogre2` edits (`gazebo.launch.py`) are still uncommitted.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
@@ -131,7 +136,7 @@ Then: offline test for all, `--sim 3` .. `--sim 6`.
 - Huy, lesson 2: step D (measure payload_z, then Claude changes the 0.06 default in every workspace); decide the stop
   distance (0.302 m vs ASM1 DI6 0.3 m) and the tipping finding (15 N push at the lift top fails empty / 1 kg); screenshots
   (rqt_graph, PlotJuggler); real Xbox pad.
-- Huy: lesson 3 steps B-D and F (`instructions/lesson3_steps_for_huy.md`; F = keyboard stop fix); then Claude cascades F (and A leftovers) to lessons 2, 4-6.
+- Huy: lesson 3 step E1 (real gyro numbers) after the IMU check on the robot; everything else in lesson 3 is done.
 - F9: why a pushed, parked robot slides in Gazebo.
 - Measure: payload_z, lift bottom height, wheel track; real lidar (`experiments/lidar_check/`) and IMU (`experiments/imu_check/`),
   then put the numbers into the sim and L8-4 (`methods/sensor_checks_imu_lidar.md`).
