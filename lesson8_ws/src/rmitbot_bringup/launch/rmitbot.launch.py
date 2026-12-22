@@ -51,9 +51,8 @@ def generate_launch_description():
     # RPI:  controller, localization
     return LaunchDescription([
         display,
-        # controller,
+        # [NOTE] controller and localization run on the Pi; to run everything on the PC, add them to this list (checklist L8-3 / L9-2).
         teleopkeyboard,
         # [NOTE] Keyboard and Xbox both publish '/cmd_vel' to run one at a time (twist_mux picks between them in lesson 5).
-        # teleopjoy,
-        # localization,
+        # [NOTE] Xbox pad instead of the keyboard: put teleopjoy in this list in place of teleopkeyboard.
     ])
