@@ -107,12 +107,18 @@ The driver part first ran on 22 Dec 2026 on `huy-vm` (F27: driver name).
 | **Sensitivity** | 7.3 Hz | 720 | **8 %** | 0.996 m | 1.0 mm / 4.1 mm |
 | Boost | 7.3 Hz | 720 | 10 % | 0.996 m | 2.7 mm / 14.6 mm |
 | Express | 7.3 Hz | 360 | 22 % | 0.996 m | 1.2 mm / 5.4 mm |
-| Standard (lessons 9, 10, rmit) | 7.4 Hz | 360 | **53 %** | 1.011 m | 0.8 mm / too few beams |
+| Standard (lessons 9, 10, rmit) | 7.4 Hz | 360 | **53 %** | 1.011 m (lidar had turned, see below) | 0.8 mm / too few beams |
 | Stability | no scan in 260 s | | | | |
 
 - **Use Sensitivity.** Standard takes only 2000 points/s: 2000 / 7.4 = 270 per turn, so at least a quarter of its 360 slots must stay empty.
 - **0 deg = the narrow (motor) end**, positive angles to the left (the wall on the right was at -90 deg, 0.34 m). With `laser_joint` rpy 0
   the narrow end must face the front of the robot.
 - The 4 mm at 1 m is within the tape's tolerance, so it is not a lidar error figure. The noise does not depend on the tape.
+- **The lidar was not fixed to the table.** Huy: the motor jerks at every start and turned it, so he straightened it by hand each time.
+  Lines fitted to the wall and the panel behind it show it: tilt about -2 deg in Boost, Express and Sensitivity, about +8.5 deg in Standard
+  (11 deg turned), while the distances to both stayed within 1 mm (turned in place, did not slide). At that angle the 0 deg beam meets the
+  panel slantwise: 1.011 m x cos(8.5 deg) = 1.000 m, so Standard's extra 11 mm is **not** a range error of the mode. Its 53 % missing points are
+  not explained by the turn. The exact 0 deg direction is only known to a few degrees: align it on the robot against a wall (lesson 9).
+- Next time: tape or screw the plate down before starting the driver. On the robot it must be screwed down, or every start turns the map.
 - Sim vs real: sim 10 Hz (real 7.3), sim noise std 10 mm (real 1 to 4 mm: the sim is pessimistic, keep it), sim 1 deg step (real 0.5).
 - Not measured: a flat target at 2 and 3 m, dark or shiny surfaces, and the sector the mast blocks (on the robot, lesson 9).

@@ -397,6 +397,8 @@ from `udevadm info -a -n /dev/ttyUSB0 | grep '{serial}' | head -1`, or use `/dev
                 'scan_mode': 'Sensitivity',  # [NOTE] Measured on our A1M8: 8% of the points missing, against 53% in Standard
 ```
 **Why:** more points on the walls for SLAM. Mount the lidar with its **narrow (motor) end towards the front of the robot**: that is 0 deg.
+Screw it down: the motor's jerk at start turned it about 11 deg on the bench. Then park the robot square to a wall and check in RViz that the scan
+line is square too; if not, correct the yaw in `laser_joint` (`rmitbot_laser.xacro`, third `rpy` value).
 Numbers: `methods/sensor_checks_imu_lidar.md` section 2.
 
 ### L9-2: bringup
