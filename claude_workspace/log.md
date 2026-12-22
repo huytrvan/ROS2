@@ -105,6 +105,9 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - Answered for the team: velocity ramp on the ESP32 vs Pi (both: ROS limiter for planned motion, firmware ramp/watchdog as
   the safety layer); obstacle scenarios per ASM1 (blocked corridor, one obstacle on 10 m; no ceiling detection).
 - Unpushed: c949dda, c3cf173, bddcd0e, 82a0380, d9acfa9, b7c54bd and this log commit. Push only when Huy asks.
+- `--sim 3` passes on the school PC (22 Dec, 16:17, Huy's run: 14 of 14 live checks).
+- `run_colcon.bash --lesson N` (or `N`, `rmit`, `lab`) builds a workspace from any folder; the old way still works. A wrong
+  lesson name stops before anything is killed or deleted. Tested on scratch workspaces with a stand-in `pkill`.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:

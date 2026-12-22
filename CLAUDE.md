@@ -16,9 +16,9 @@ and re-verify before acting on "current state" claims.
 ## 2. Layout
 `/home/huy/Downloads/ROS2/` = **one git repo** (branch `main`, remote `origin` = github.com/huytrvan/ROS2, public).
 - `lesson1_ws` .. `lesson8_ws`: independent colcon workspaces (`src/` committed; `build/ install/ log/` ignored).
-- `run_colcon.bash`: `pkill -f "gz sim"` (kills ALL gz sims, intended), then, **only if run from inside a
-  `lessonN_ws` folder**, does `rm -rf build install log` and `colcon build --symlink-install`.
-  Run it as `source ../run_colcon.bash` or `bash ../run_colcon.bash` from inside the lesson folder.
+- `run_colcon.bash`: `pkill -f "gz sim"` (kills ALL gz sims, intended), then `rm -rf build install log` and
+  `colcon build --symlink-install` in one workspace. From any folder: `bash run_colcon.bash --lesson 3` (or just `3`;
+  also `rmit`, `lab`). With no argument it builds the `lessonN_ws` you are in (`source ../run_colcon.bash`), as before.
 - The original per-lesson course repos (clones of github.com/ROS2-rmitbot/lessonN_ws, tracked build output)
   had their `.git` moved, not deleted, to `~/Downloads/ROS2_old_git/lessonN_git`. Restore by moving back.
 - Commit trailer used: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Commit and push only
