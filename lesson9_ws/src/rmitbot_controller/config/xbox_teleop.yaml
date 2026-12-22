@@ -21,7 +21,6 @@ joy_node:
 
 teleop_twist_joy_node:
   ros__parameters:
-    # require_enable_button: false   # true = must hold LB (button 6) to drive
     # Hold LB to drive. Without it teleop_twist_joy keeps publishing zero twists,
     # which would block navigation in twist_mux / let a bumped stick move the real robot.
     require_enable_button: true

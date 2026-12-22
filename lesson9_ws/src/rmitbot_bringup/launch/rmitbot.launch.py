@@ -58,10 +58,8 @@ def generate_launch_description():
     # RPI:  controller, localization, rplidar, slamtoolbox
     return LaunchDescription([
         display,
-        # controller,
+        # [NOTE] controller and localization run on the Pi; to run everything on the PC, add them to this list (checklist L8-3 / L9-2).
         teleopkeyboard,
         # [NOTE] Keyboard and Xbox both publish '/cmd_vel' to run one at a time (twist_mux picks between them in lesson 5).
-        # localization,
-        # rplidar, 
-        # slamtoolbox, 
+        # [NOTE] rplidar and slamtoolbox run on the Pi too; for the all-on-the-PC test add them to this list (checklist L9-2).
     ])
