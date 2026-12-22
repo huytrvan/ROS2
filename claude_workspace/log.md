@@ -147,6 +147,12 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   (`instructions/lesson6_steps_for_huy.md`), then `--sim 6`.** Tag stays at x 3.8 m as in the PDF.
 - **Camera on the mast with a tilt servo** (Huy: the lecturer may hang tags at any height). Tested in a copy: the robot finds tags at 0.2, 1.15 and 1.7 m by itself,
   44 of 44 checks. Steps: `instructions/lesson6_steps_for_huy.md`. Tag limits: `methods/tag_limits.md`. `--sim 6` now measures the tilt too. F33, F34 found on the way.
+- **Random hospital wards** (`experiments/random_ward/`, Huy's idea): normal, hard, impossible, repeatable by seed. Found F35 (goals outside the map) at once.
+- **DWB against MPPI measured, MPPI picked** (`methods/nav_tuning.md`): same goals reached, half the twitches, less load. One-setting-at-a-time table with `tune.py`.
+  Pi 5 budget estimate 52 to 62% while driving, limit 80% (`methods/pi_budget.md`); measure with `experiments/pi_budget/pi_load.py` on the Pi.
+- **MPPI touched walls in 3 of 7 ward runs (F36);** without driving backwards 11 of 11 passed, DWB without it 1 of 6. MPPI is final.
+  Collision Monitor tried and left out: no clear gain with people. Open: distance to people, F37 (wrong position at the start).
+- **Next: Huy's edits** `instructions/lesson5_mppi_steps_for_huy.md` (4 edits) and `instructions/lesson6_steps_for_huy.md`, then cascade Nav2 to lessons 6 and 10.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:

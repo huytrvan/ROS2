@@ -1,0 +1,5 @@
+goal 1: gave up after 83 s, drove 19.0 m (shortest -), 242 cm from the goal, 15 recoveries
+closest thing: wall at 68 s, robot at (6.42, -4.17), heading -43 deg
+closest to a thing 27 cm, to a person 24 cm
+came as near as 1.8 m to the goal
+PASS impossible 5

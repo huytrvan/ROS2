@@ -1,0 +1,6 @@
+goal 1: called off after 183 s, drove 49.6 m (shortest -), 669 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 50 cm (at 1 s)
+closest thing: wall at 113 s, robot at (-0.21, 1.18), heading 179 deg
+closest to a thing 18 cm, to a person 6 cm
+came as near as 1.8 m to the goal
+PASS impossible 7

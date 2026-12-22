@@ -326,3 +326,20 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 - **Seen:** `--sim 6`: goal ABORTED without moving. `nav.log`: "Timed out while waiting for action server to acknowledge goal request for compute_path_to_pose". Next goal worked.
 - **Cause:** `default_server_timeout: 20` (ms) in `bt_navigator`, Nav2's default. One late answer is enough; the Pi is slower than this PC, so expect it more often there.
 - **Fix:** 200 ms. It is only a waiting limit, so normal driving does not get slower.
+
+## F35: Nav2 refuses every goal outside the mapped area (23 Dec 2026), 3 lines for Huy
+- **Seen:** random ward `hard`: goal ABORTED at once, robot never moved. Also when the robot itself stood just outside the map ("Start Coordinates outside bounds").
+- **Fix:** `global_costmap`: `rolling_window: true`, `width: 30`, `height: 30`. Nav2 then plans in a 30 x 30 m area, unknown space counts as free, and the route is redrawn
+  as the lidar sees walls. The route planner's own load stays about the same (2 to 4% of a core here).
+- **Side effect:** without any way to the goal the robot looks into every room first. The delivery program needs its own time limit.
+
+## F36: MPPI touched walls and door posts (23 Dec 2026), 1 line for Huy
+- **Seen:** 3 of 7 random ward runs touched something. The repeats did not, closest 1 cm.
+- **Likely cause (not proven):** it drove backwards 7 to 16% of the time in the repeats, and the lidar is blind for 60 deg behind the robot.
+- **Fix:** `vx_min: 0.0`. Then 11 of 11 runs passed, closest 10 cm. DWB cannot do without reversing (1 of 6). Details: `methods/nav_tuning.md`.
+- When Nav2 is stuck it can still back up a little by itself (its recovery), so the space behind the robot is not always safe.
+
+## F37: the robot is sometimes wrong about its own position right at the start (23 Dec 2026), OPEN
+- **Seen:** `ward_check.py` compares the map position with Gazebo: up to 20, 29 and 50 cm off in the first second of hard 8, normal 4 and impossible 7; those runs passed.
+- **Maybe related:** hard 6 with the Collision Monitor gave up after 4 s because Nav2 thought the robot stood in an obstacle. Position error was not measured in that run.
+- **Cause not known.** Next: record both positions from the spawn on, robot standing still.

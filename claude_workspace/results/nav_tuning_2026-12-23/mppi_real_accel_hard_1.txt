@@ -1,0 +1,4 @@
+goal 1: too slow after 173 s, drove 15.4 m (shortest 18.3), 1061 cm from the goal, 11 recoveries
+goal 2: reached after 61 s, drove 6.5 m (shortest 18.3), 9 cm from the goal, 0 recoveries
+closest to a thing 1 cm, to a person 51 cm
+FAIL hard 1

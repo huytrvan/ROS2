@@ -1,0 +1,8 @@
+    # [NOTE] MPPI (see ASM1 Proposal, DI10): each time it tries 'batch_size' random paths, scores them with the critics and drives the weighted average.
+    FollowPath:
+      plugin: "nav2_mppi_controller::MPPIController"
+      motion_model: "Omni" # [NOTE] Mecanum wheels can also drive sideways.
+      batch_size: 1000 # [NOTE] 500 touched a wall in our test, 2000 is smoother but needs twice the processor time.
+      wz_max: 1.5
+      vx_min: 0.0 # [NOTE] No driving backwards: the lidar cannot see behind the robot. It turns or slides sideways instead.
+      critics: ["ConstraintCritic", "CostCritic", "GoalCritic", "GoalAngleCritic", "PathAlignCritic", "PathFollowCritic", "PathAngleCritic", "TwirlingCritic"]

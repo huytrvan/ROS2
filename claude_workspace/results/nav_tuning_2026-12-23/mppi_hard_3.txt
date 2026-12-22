@@ -1,0 +1,4 @@
+goal 1: reached after 97 s, drove 30.6 m (shortest 20.4), 5 cm from the goal, 0 recoveries
+goal 2: reached after 66 s, drove 22.0 m (shortest 20.4), 14 cm from the goal, 0 recoveries
+closest to a thing 15 cm, to a person 10 cm
+PASS hard 3

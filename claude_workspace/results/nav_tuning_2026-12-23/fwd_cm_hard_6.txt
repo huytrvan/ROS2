@@ -1,0 +1,5 @@
+goal 1: gave up after 4 s, drove 0.0 m (shortest 18.0), 763 cm from the goal, 0 recoveries
+goal 2: wrong place after 4 s, drove 0.8 m (shortest 18.0), 67 cm from the goal, 3 recoveries
+closest thing: wall at 6 s, robot at (0.67, -0.16), heading 1 deg
+closest to a thing 52 cm, to a person 439 cm
+FAIL hard 6

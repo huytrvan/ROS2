@@ -1,0 +1,5 @@
+goal 1: reached after 134 s, drove 37.7 m (shortest 20.5), 7 cm from the goal, 0 recoveries
+goal 2: reached after 73 s, drove 21.8 m (shortest 20.5), 5 cm from the goal, 0 recoveries
+closest thing: wall at 88 s, robot at (7.42, -3.74), heading 41 deg
+closest to a thing 21 cm, to a person 18 cm
+PASS hard 5

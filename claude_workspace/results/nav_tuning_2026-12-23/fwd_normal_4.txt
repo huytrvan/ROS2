@@ -1,0 +1,8 @@
+goal 1: reached after 47 s, drove 14.8 m (shortest 14.5), 14 cm from the goal, 0 recoveries
+goal 2: reached after 25 s, drove 6.9 m (shortest 6.7), 10 cm from the goal, 0 recoveries
+goal 3: reached after 12 s, drove 3.8 m (shortest 3.8), 7 cm from the goal, 0 recoveries
+goal 4: reached after 49 s, drove 10.9 m (shortest 10.5), 5 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 29 cm (at 1 s)
+closest thing: wall at 50 s, robot at (9.22, -5.50), heading 14 deg
+closest to a thing 24 cm
+PASS normal 4
