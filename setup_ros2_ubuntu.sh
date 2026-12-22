@@ -313,6 +313,9 @@ install_nosudo() {
 #!/bin/sh
 # Stand-in for xterm. The lesson launch files run: xterm -e <command>
 [ "$1" = -e ] && shift
+# [BUG] A terminal started from another GNOME Terminal (e.g. VS Code opened from one) inherits
+# GNOME_TERMINAL_SCREEN; once that window is closed, gnome-terminal fails with "Failed to get screen".
+unset GNOME_TERMINAL_SCREEN GNOME_TERMINAL_SERVICE
 env_file=$(mktemp)
 export -p >"$env_file"      # hand the ROS environment to the new window
 exec gnome-terminal --wait -- bash -c 'source "$0"; rm -f "$0"; exec "$@"' "$env_file" "$@"

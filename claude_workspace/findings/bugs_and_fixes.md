@@ -192,3 +192,14 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   Not yet checked: VS Code reopening a `platformio.ini` folder (it should find Core and install nothing), a first ESP32 build.
 - Still true afterwards: building works without sudo, flashing needs read/write on `/dev/ttyUSB0` (group `dialout`,
   needs sudo). On the school PC, flash from huy-vm or the Pi.
+
+### F20. Keyboard teleop window does not open from a VS Code terminal (fixed in the setup script 22 Dec 2026)
+- `ros2 launch rmitbot_bringup rmitbot.launch.py` (lesson 3, school PC): `[xterm-5] # Error creating terminal: Failed to get
+  screen from object path /org/gnome/Terminal/screen/...`, then the xterm process "finished cleanly": no keyboard window.
+- Cause: the nosudo `xterm` stand-in (`~/ros2_env/extra/xterm`, written by `setup_ros2_ubuntu.sh`) runs `gnome-terminal`.
+  VS Code was opened from a GNOME Terminal window, so its terminals inherit `GNOME_TERMINAL_SCREEN` naming that window;
+  once it is closed, gnome-terminal asks for a screen that no longer exists.
+- Fix: the stand-in unsets `GNOME_TERMINAL_SCREEN` and `GNOME_TERMINAL_SERVICE` before exporting the environment and
+  starting gnome-terminal (setup script and the installed copy). Not yet confirmed by a relaunch.
+- Meanwhile: run the keyboard node in a terminal of its own (`ros2 run rmitbot_controller rmitbot_teleop_keyboard.py
+  --ros-args -p use_sim_time:=true -p stamped:=true`).
