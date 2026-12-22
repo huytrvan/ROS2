@@ -91,10 +91,7 @@ void IMUCalibrate()
     Serial.print(acc_calib[1], 6);
     Serial.print(", ");
     Serial.println(acc_calib[2], 6);
-    // while (1)
-    // {
     //     /* code */
-    // }
     
 }
 

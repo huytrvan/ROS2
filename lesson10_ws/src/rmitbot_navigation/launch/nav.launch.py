@@ -1,28 +1,9 @@
-# import os
-# from ament_index_python.packages import get_package_share_directory
-# from launch import LaunchDescription
-# from launch.launch_description_sources import PythonLaunchDescriptionSource
-# from launch_ros.substitutions import FindPackageShare
-# from launch.actions import IncludeLaunchDescription
-# from launch.substitutions import PathJoinSubstitution
 
-# def generate_launch_description():
-#     nav2_launch = IncludeLaunchDescription(
 #         PythonLaunchDescriptionSource(
 #             PathJoinSubstitution([
-#                 FindPackageShare('nav2_bringup'),
-#                 'launch',
 #                 'navigation_launch.py'
-#             ])
-#         ),
-#         launch_arguments={
-#             'use_sim_time': 'false',
-#             'params_file': os.path.join(get_package_share_directory('rmitbot_navigation'),
-#                                         'config', 'nav2_params.yaml'),
 #         }.items(), 
-#     )
 
-#     return LaunchDescription([nav2_launch])
 
 import os
 from ament_index_python.packages import get_package_share_directory
@@ -51,8 +32,6 @@ def generate_launch_description():
         launch_arguments={
             'use_sim_time': True,
             'params_file': nav_config_file,
-            # 'autostart': 'False',
-            # 'use_composition': 'True',
         }.items(), 
     )
     
@@ -87,7 +66,6 @@ def generate_launch_description():
         name=       'behavior_server',
         output=     'screen',
         parameters=[{'use_sim_time': False}, nav_config_file], 
-        # remappings=[('/cmd_vel', '/cmd_vel_bt_server')]
         remappings=[('/cmd_vel', '/cmd_vel_navigation_unstamped')]  # ED3 (Duy): recoveries (spin, back up) now reach the wheels
         )
     
@@ -118,7 +96,6 @@ def generate_launch_description():
         )
     
     return LaunchDescription([
-        # nav2_launch, 
         nav2_planner, 
         nav2_controller,
         nav2_bt_navigator, 
