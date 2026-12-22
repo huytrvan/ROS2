@@ -212,7 +212,7 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 - Fix (no lesson change): `micromamba install --freeze-installed gz-rendering8-ogre` (2 packages, nothing else changed;
   dry run first), and the setup script now installs it as an extra. The apt route (VM, Pi) ships Ogre 1 with Gazebo.
 
-### F22. "Shaking" when strafing with the keyboard = the controller's timeout stop skips the ramp (found 22 Dec 2026, open)
+### F22. "Shaking" when strafing with the keyboard = the controller's timeout stop skips the ramp (found 22 Dec 2026; fix in lesson 3 steps F, Huy edits)
 - Huy: with `u o m >` and the Shift (strafe) keys the base shakes; guessed the 0.5 m/s^2 ramp is too steep.
 - Measured (`experiments/strafe_shake/run_shake.sh`, lesson 3 headless, 0.5 m/s, results `results/strafe_shake_2026-12-22/`):
   - With commands sent continuously, there is no shaking. Speeding up, steady speed and braking on a zero command all stay
@@ -230,3 +230,6 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
      decelerate at the tipping-safe rate, not cut to zero.
   - Nav2 and the Xbox node publish continuously (and send zero on release), so they do not hit this. It is the keyboard,
     and any dropped link.
+- Fix tested on a scratch copy (`experiments/strafe_shake/test_key_release.sh`, key U held 3 s through a pseudo-terminal
+  with Mint's 0.5 s / 33 Hz auto-repeat). Current node: no command until it was closed, peak 11.9 m/s^2. Fixed node:
+  zero after 0.67 s, peak 0.07 m/s^2, rocking at noise. Edits for Huy: `instructions/lesson3_steps_for_huy.md` step F.

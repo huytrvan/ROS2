@@ -5,7 +5,7 @@
 > - `--sim 3`: everything passes once the test's own transform-check bug was fixed (`../findings/bugs_and_fixes.md` F14).
 > - `--path 3` (new): the lesson's "Future works" measurement (F16).
 >
-> **Left for you:** B (run the two tests yourself), C (report screenshots), D (RViz colours), E (later, after the IMU check). A's clean-up was done by Claude in every
+> **Left for you:** B (run the two tests yourself), C (report screenshots), D (RViz colours), E (later, after the IMU check), F (keyboard stop fix). A's clean-up was done by Claude in every
 > lesson workspace on 22 Dec (Huy: "clean up all commented code"); A's [NOTE] why-comments are still yours to add if you want them.
 
 Lesson 3 (`03 - ROS2 - Robot Localization.pdf`) adds an IMU and fuses it with the wheel odometry in an EKF
@@ -167,6 +167,110 @@ The `vyaw` entry (4th row, 3rd value) is already `true`, so the EKF integrates t
 
 Whether lesson 8 (real robot) should fuse yaw or only the yaw rate is a separate decision. Make it after the
 10-minute still test on the robot.
+
+---
+
+## F. Keyboard: stop on the ramp when a key is released (F22, 22 Dec 2026)
+**Why:** the keyboard node sends a command only when a key is pressed, and a terminal cannot see a key being let go.
+After release, `mecanum_drive_controller` waits `reference_timeout: 1.0` s and then sets the wheels straight to zero,
+**skipping the 0.5 m/s² ramp**. Measured in Gazebo: 8.5 m/s² (forward), 11.9 (strafe), 23.0 (diagonal), 8.3 (arc). That
+is the "shaking" on `u o m >` and the Shift keys, and well above ASM1's 0.5 m/s² cap (DI5) and the ~4.6 m/s² tipping
+estimate. The ramp itself is fine: with a command arriving, braking stays smooth. So a gentler ramp would not help.
+
+**The fix:** wait at most `key_timeout` (0.7 s) for a key. If none comes, the key was released, so send **one** zero
+command, which the controller ramps down like any other. 0.7 s is longer than Mint's 0.5 s auto-repeat delay (holding
+a key still counts as one press) and shorter than the controller's 1.0 s timeout. After that one zero the node stays
+silent, so in lessons 5-6 `twist_mux` can still hand over to Nav2. This is what ROS 1's `teleop_twist_keyboard` did
+with its `key_timeout` parameter.
+
+File: `lesson3_ws/src/rmitbot_controller/scripts/rmitbot_teleop_keyboard.py` (four edits). Lessons 2, 4, 5, 6 have the
+same file; Claude cascades it once you say lesson 3 is done.
+
+### F1. Import `select`
+Find:
+```python
+import sys
+import threading
+```
+Replace with:
+```python
+import select
+import sys
+import threading
+```
+
+### F2. `getKey` waits at most `timeout` seconds
+Find:
+```python
+def getKey(settings):
+    if sys.platform == 'win32':
+        # getwch() returns a string on Windows
+        key = msvcrt.getwch()
+    else:
+        tty.setraw(sys.stdin.fileno())
+        # sys.stdin.read() returns a string on Linux
+        key = sys.stdin.read(1)
+        termios.tcsetattr(sys.stdin, termios.TCSADRAIN, settings)
+    return key
+```
+Replace with:
+```python
+def getKey(settings, timeout):
+    if sys.platform == 'win32':
+        # getwch() returns a string on Windows
+        key = msvcrt.getwch()
+    else:
+        tty.setraw(sys.stdin.fileno())
+        # [NOTE] Wait at most 'timeout' s for a key. '' = no key came, i.e. the key was released (a terminal cannot see key-up).
+        ready, _, _ = select.select([sys.stdin], [], [], timeout)
+        key = sys.stdin.read(1) if ready else ''
+        termios.tcsetattr(sys.stdin, termios.TCSADRAIN, settings)
+    return key
+```
+
+### F3. The `key_timeout` parameter
+Find:
+```python
+    turn = node.declare_parameter('turn', 1.0, read_only_descriptor).value
+```
+Replace with:
+```python
+    turn = node.declare_parameter('turn', 1.0, read_only_descriptor).value
+    # [NOTE] key_timeout > the keyboard's auto-repeat delay (Mint: 0.5 s), < the controller's reference_timeout (1.0 s).
+    key_timeout = node.declare_parameter('key_timeout', 0.7, read_only_descriptor).value
+```
+
+### F4. On release, send one zero
+Find:
+```python
+            key = getKey(settings)
+            if key in moveBindings.keys():
+```
+Replace with:
+```python
+            key = getKey(settings, key_timeout)
+            if key == '':
+                # [BUG] Key released. Without this zero the controller's reference_timeout stops the wheels dead, skipping the
+                # 0.5 m/s^2 ramp (8-23 m/s^2 measured, F22). Send one zero, then stay silent so twist_mux can hand over to Nav2.
+                if x == 0.0 and y == 0.0 and z == 0.0 and th == 0.0:
+                    continue
+                x = 0.0
+                y = 0.0
+                z = 0.0
+                th = 0.0
+            elif key in moveBindings.keys():
+```
+Note `if` becomes `elif` on the old line. The rest of the chain (`elif key in speedBindings`, the lift keys, `else`) and
+the `pub.publish(twist_msg)` after it stay as they are: the zero goes out through the same publish.
+
+### F5. Check it
+No rebuild needed (the script is installed as a link, gotcha G7); relaunch. Then:
+1. **By hand:** hold `U` for a few seconds and let go. The robot should slow down over about 1 s, not jolt.
+2. **Measured:**
+   `bash claude_workspace/experiments/strafe_shake/test_key_release.sh lesson3_ws/src/rmitbot_controller/scripts/rmitbot_teleop_keyboard.py U`
+   (from `~/Downloads/ROS2`). Claude's run of these exact edits on a scratch copy gave:
+   - **Before:** no command until the node was closed; peak 11.9 m/s², body rocking 0.37 rad/s.
+   - **After:** zero sent 0.67 s after release; peak 0.07 m/s²; rocking at noise level (0.0007 rad/s).
 
 ---
 

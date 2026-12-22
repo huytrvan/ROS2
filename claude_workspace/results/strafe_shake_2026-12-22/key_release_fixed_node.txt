@@ -1,0 +1,4 @@
+teleop: teleop_new.py, key U, held 3 s
+  commands sent after release: 2, first at +0.67 s: vx 0.00 vy 0.00
+  held, steady: roll/pitch rate peak 0.0006 rad/s
+  after release: peak |ax| 0.07  |ay| 0.06 m/s^2, roll/pitch rate peak 0.0007 rad/s
