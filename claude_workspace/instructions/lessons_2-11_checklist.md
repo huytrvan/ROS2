@@ -176,6 +176,16 @@ Done checklist:
 - [x] lidar sees past the lift carriage (no hit nearer than the furniture, lift at 0 and 0.15 m). Sim only, and the sim lift starts
   0.4 m up: the real lowest carriage (0.179 m in CAD) and the rear gap are checked with the real lidar in lesson 9
 
+### L4-1: scan rate of the real lidar (optional, 22 Dec 2026)
+`lesson4_ws/src/rmitbot_description/urdf/rmitbot_laser.xacro`. Find `<update_rate>10</update_rate>   <!-- ED3 (Duy): RPLIDAR A1-class, 10 Hz -->`, replace with:
+```xml
+            <update_rate>7.3</update_rate>   <!-- [NOTE] Measured on our real A1M8 (bench, 22 Dec 2026); the datasheet maximum is 10 Hz -->
+```
+**Why:** at 0.5 m/s the robot moves 7 cm between scans, not 5 cm, so Nav2 (lessons 5, 6) is tuned on what the real robot sees. Tried on a
+scratch copy: scan on the walls within 7 mm, map median 3.3 cm. Then Claude copies it to lessons 5 and 6.
+**Leave the rest:** noise 0.01 m (real 1 to 4 mm on still, light surfaces, so the sim is on the safe side), 301 points over 300 deg (real 0.5 deg
+steps, so also on the safe side; 300 deg waits for the mast measurement), `slam.yaml`.
+
 ---
 
 ## Lesson 5: Robot Navigation (sim)
@@ -392,6 +402,8 @@ Trap: ESP32 boards often use the same CP2102 chip as the RPLIDAR adapter (`10c4:
 from `udevadm info -a -n /dev/ttyUSB0 | grep '{serial}' | head -1`, or use `/dev/serial/by-id/`.
 
 ### L9-3: scan mode and mounting (measured 22 Dec 2026)
+**Scan mode done** (Huy, lesson 9; cascaded to lesson 10 and `rmit_ros2_ws`). The numbers are from the bench: measure again once the lidar is
+screwed to the robot (`lidar_check.sh`, which also shows what the mast blocks), then update this and the sim.
 `lesson9_ws/src/rmitbot_mapping/launch/rplidar.launch.py`, also in `lesson10_ws` and `rmit_ros2_ws`. Find `'scan_mode': 'Standard',`, replace with:
 ```python
                 'scan_mode': 'Sensitivity',  # [NOTE] Measured on our A1M8: 8% of the points missing, against 53% in Standard
@@ -407,6 +419,7 @@ to the return list (the [NOTE]s there mark the place) for a first all-on-PC test
 
 Done checklist:
 - [ ] `ros2 run rplidar_ros rplidar_composition --ros-args -p serial_port:=/dev/ttyUSB0 -p frame_id:=laser_link -p angle_compensate:=true -p scan_mode:=Sensitivity`, RViz (fixed frame `laser_link`) shows the room
+- [ ] lidar measured again on the robot (rate, missing points, noise, blocked sector, 0 deg against a wall)
 - [ ] same on the Pi over SSH; `/dev/esp32` and `/dev/rplidar` survive swapping USB ports
 - [ ] box in front shows in front in RViz (else `laser_joint` yaw needs pi); build and save a lab map
 

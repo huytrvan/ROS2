@@ -1183,7 +1183,7 @@ sim_test() {   # sim_test N
   if (( n >= 4 )); then
     local hz len
     hz=$(topic_hz /scan)
-    if [[ -n $hz ]] && awk -v h="$hz" 'BEGIN {exit !(h > 5 && h < 15)}'; then ok "/scan at $hz Hz (lidar ~10)"
+    if [[ -n $hz ]] && awk -v h="$hz" 'BEGIN {exit !(h > 5 && h < 15)}'; then ok "/scan at $hz Hz (rmitbot_laser.xacro update_rate; our real A1M8: 7.3)"
     else bad "/scan rate is '${hz:-none}' (expect ~10 Hz)" "laser bridge in gazebo.launch.py; in a VM gpu_lidar can fail"; fi
     len=$(timeout 10 ros2 topic echo /scan --once --no-arr 2>/dev/null | awk '/^ranges:/ {match($0, /length: [0-9]+/); print substr($0, RSTART + 8, RLENGTH - 8)}')
     [[ $len == 301 ]] && ok "/scan has 301 ranges" || bad "/scan has '${len:-?}' ranges (expect 301)" "rmitbot_laser.xacro samples"
