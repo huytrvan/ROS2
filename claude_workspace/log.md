@@ -84,6 +84,28 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - Lesson 3 steps D (RViz arrow colours) and E (sim IMU drifting like the real one, after the IMU check) added.
 - F19: PlatformIO Core is now installed by the setup script with the system Python (the extension's own install broke on this PC).
 
+## 22 Dec 2026, evening: lesson 3 live on the school PC, keyboard fixes (handover point)
+- Huy built and launched lesson 3 (`rmitbot_bringup rmitbot.launch.py`): view_frames tree right, `/odom_ekf` 29.6 Hz,
+  `/cmd_vel` TwistStamped keyboard -> mecanum controller. Jazzy view_frames shows "default_authority", not node names;
+  step C2 corrected to prove the EKF owns `odom->base_footprint` (30 Hz = `ekf.yaml` frequency, controller
+  `enable_odom_tf` False). Static joints show buffer 0.0 / rate 10000 (sent once on `/tf_static`): normal.
+- F20: keyboard window did not open. The nosudo `~/ros2_env/extra/xterm` stand-in (gnome-terminal) inherited a dead
+  `GNOME_TERMINAL_SCREEN` from VS Code (opened via `code .`). Stand-in now unsets it (setup script + installed copy).
+  Relaunching alone did not fix it (checked: later launches still carried the dead screen). The window can also open
+  BEHIND others: look for a window titled "Terminal".
+- F21: empty Gazebo 3D view = Ogre 1 plugin missing on conda (`gz-rendering8-ogre`, now in the setup extras, installed
+  with `--freeze-installed`). **Huy has since switched lessons 1-3, 7-10, rmit to `--render-engine ogre2`** (uncommitted, his
+  edit, with a [NOTE]); he also added [NOTE]s to lesson 3 `ekf.yaml` (uncommitted). Do not commit or revert them for him.
+- F22 (strafe/diagonal "shaking"): measured with `experiments/strafe_shake/run_shake.sh`; continuous commands are smooth,
+  the jolt is the controller's `reference_timeout` stop after a key release (8-23 m/s^2). A gentler ramp would not help
+  (ASM1 DI6 needs the full 0.5 m/s^2 for braking). Fix = keyboard `key_timeout` 0.7 s -> one zero command. **Huy writes it
+  himself: `instructions/lesson3_steps_for_huy.md` step F** (tested on a scratch copy with
+  `experiments/strafe_shake/test_key_release.sh`: 11.9 -> 0.07 m/s^2). After Huy says lesson 3 is done, Claude cascades the
+  keyboard file to lessons 2, 4, 5, 6 (identical copies today). Real robot: the firmware watchdog (U6) should ramp too (report point, Harry).
+- Answered for the team: velocity ramp on the ESP32 vs Pi (both: ROS limiter for planned motion, firmware ramp/watchdog as
+  the safety layer); obstacle scenarios per ASM1 (blocked corridor, one obstacle on 10 m; no ceiling detection).
+- Unpushed: c949dda, c3cf173, bddcd0e, 82a0380, d9acfa9, b7c54bd and this log commit. Push only when Huy asks.
+
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
 1. Unnamed wheel `<collision>` x4 in `rmitbot_platform.xacro` (G9). All 11 other workspaces still have `name="wheel"`.
@@ -97,7 +119,7 @@ Then: offline test for all, `--sim 3` .. `--sim 6`.
 - Huy, lesson 2: step D (measure payload_z, then Claude changes the 0.06 default in every workspace); decide the stop
   distance (0.302 m vs ASM1 DI6 0.3 m) and the tipping finding (15 N push at the lift top fails empty / 1 kg); screenshots
   (rqt_graph, PlotJuggler); real Xbox pad.
-- Huy: lesson 3 steps A-C (`instructions/lesson3_steps_for_huy.md`); then Claude cascades A to lessons 4-6.
+- Huy: lesson 3 steps B-D and F (`instructions/lesson3_steps_for_huy.md`; F = keyboard stop fix); then Claude cascades F (and A leftovers) to lessons 2, 4-6.
 - F9: why a pushed, parked robot slides in Gazebo.
 - Measure: payload_z, lift bottom height, wheel track; real lidar (`experiments/lidar_check/`) and IMU (`experiments/imu_check/`),
   then put the numbers into the sim and L8-4 (`methods/sensor_checks_imu_lidar.md`).
