@@ -21,8 +21,7 @@
     <!-- [Note] Materials colors are defined here once to keep it DRY. -->
     <xacro:include filename="$(find rmitbot_description)/urdf/common_properties.xacro" />
     <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_platform.xacro" />
-    <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_gazebo.xacro" /> <!-- wheel friction (was in the wheel macro) -->
-    <!-- <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_wheel.xacro" /> -->
+    <xacro:include filename="$(find rmitbot_description)/urdf/rmitbot_gazebo.xacro" /> <!-- wheel friction for the mecanum wheels -->
     <!-- wheel macro replaced by the wheels in Duy's platform (rmitbot_wheel.xacro moved to ROS2/archive/lesson1_ws/) -->
 
     <!-- [NOTE] The lift carriage and the payload are in rmitbot_platform.xacro (Duy's CAD). -->
