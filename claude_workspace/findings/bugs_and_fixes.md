@@ -211,3 +211,22 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   environment had only the `ogre2` plugin. Lessons 4-6 do not force an engine (default ogre2), so they showed fine.
 - Fix (no lesson change): `micromamba install --freeze-installed gz-rendering8-ogre` (2 packages, nothing else changed;
   dry run first), and the setup script now installs it as an extra. The apt route (VM, Pi) ships Ogre 1 with Gazebo.
+
+### F22. "Shaking" when strafing with the keyboard = the controller's timeout stop skips the ramp (found 22 Dec 2026, open)
+- Huy: with `u o m >` and the Shift (strafe) keys the base shakes; guessed the 0.5 m/s^2 ramp is too steep.
+- Measured (`experiments/strafe_shake/run_shake.sh`, lesson 3 headless, 0.5 m/s, results `results/strafe_shake_2026-12-22/`):
+  - With commands sent continuously, there is no shaking. Speeding up, steady speed and braking on a zero command all stay
+    at IMU noise (0.0003 rad/s roll/pitch rate). The ramp works on x and y, and odom = Gazebo within 1 cm.
+  - When messages simply stop (a released key: the keyboard node sends only on key presses), `mecanum_drive_controller`
+    hits `reference_timeout: 1.0` and sets the wheels to zero **without the rate limiter**. Peak deceleration: 8.5 (forward),
+    11.9 (strafe), 23.0 (diagonal), 8.3 m/s^2 (arc), against the 0.5 limit (ASM1 DI5) and the ~4.6 m/s^2 tipping estimate.
+    Body rocking peaks at 0.36-0.48 rad/s; wheels skid (odom 27 cm off after the arc stop).
+- So a gentler ramp would not help.
+- Fix options:
+  1. **Keyboard node:** like ROS 1 `teleop_twist_keyboard`'s `repeat_rate` / `key_timeout`. Re-send the last command at
+     ~20 Hz, and send a zero command when no key arrives for ~0.6 s (longer than the keyboard's auto-repeat delay), so the
+     stop goes through the ramp.
+  2. **Real robot, same lesson:** a lost link must also stop on a ramp. The firmware watchdog (U6, 200 ms) should
+     decelerate at the tipping-safe rate, not cut to zero.
+  - Nav2 and the Xbox node publish continuously (and send zero on release), so they do not hit this. It is the keyboard,
+    and any dropped link.

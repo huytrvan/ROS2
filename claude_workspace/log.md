@@ -77,6 +77,7 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - Room worlds: `experiments/room_world/make_world.py` (YAML of measured sizes -> world + lidar-height map),
   `check_world.sh` (lesson 4 robot, lidar vs expected; placeholder tutorial room passed within 6 mm). How-to with the
   iPhone 13 (no LiDAR: tape route) in `methods/room_to_gazebo.md`. Finding: 2D lidar sees only table legs.
+- F22: keyboard 'shaking' = mecanum controller's 1 s timeout stops the wheels without the ramp (up to 23 m/s^2 in sim); fix in the keyboard node (repeat + key_timeout), Huy's choice who writes it.
 - Lidar-only mapping (`map_with_lidar.sh`, real RPLIDAR on a cart, static odometry, slam_toolbox lifecycle activated by
   hand) and map -> world (`make_world.py MAP.yaml`). Gazebo test: median 5 cm, far wall 10 cm short over 6 m.
 - Rule saved (CLAUDE.md 10): ROS 2 code is Huy's; Claude writes peripheral code only, with "what you need to understand".

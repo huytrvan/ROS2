@@ -1,0 +1,12 @@
+end of each move: wheel odometry x y (m) and speed vx vy (m/s) | Gazebo true x y z (m)
+  forward  (i)   odom   2.25  -0.00  v  0.50  0.00 | true   2.24   0.00 -0.000
+  strafe   (J)   odom   2.50   2.25  v -0.00  0.50 | true   2.49   2.24 -0.000
+  diagonal (U)   odom   4.75   4.75  v  0.50  0.50 | true   4.74   4.74 -0.000
+  arc      (u)   odom   4.51   5.61  v  0.50 -0.00 | true   4.50   5.60 -0.000
+IMU roll/pitch rate (rad/s), 3505 samples. At rest: rms 0.0003
+move                      speeding up           steady speed                braking
+                      rms        peak        rms        peak        rms        peak
+forward  (i)       0.0003      0.0007     0.0003      0.0007     0.0003      0.0006
+strafe   (J)       0.0003      0.0006     0.0003      0.0006     0.0003      0.0007
+diagonal (U)       0.0003      0.0006     0.0003      0.0007     0.0003      0.0007
+arc      (u)       0.0003      0.0007     0.0003      0.0007     0.0003      0.0008
