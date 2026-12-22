@@ -277,6 +277,6 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 - **Also found:** `BaseObstacle` scale 0 (no obstacle check in the path follower), local inflation 0.2 m below the robot radius 0.3 m, turning
   acceleration 3.0 against the 1.0 limiter, global path close to walls.
 - **Fix:** 8 yaml lines, `instructions/lesson5_steps_for_huy.md`. After: 12 of 12 reachable goals in 13 to 37 s, no recoveries, 22 to 42 cm clearance
-  (before: 4 to 21 cm in the runs with a correct position). Results: `results/lesson5_nav_2026-12-22/`.
+  (before: 17 to 18 cm in the run done alone). Results: `results/lesson5_nav_2026-12-22/`.
 - **Test traps:** four simulations at once gave position errors up to 1.3 m, so run at most two. A goal outside the mapped area is refused ("outside
   bounds"). The lidar does not see the 60 deg behind the robot: a fence dropped there was driven into.
