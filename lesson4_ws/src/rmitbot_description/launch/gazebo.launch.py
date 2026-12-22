@@ -17,7 +17,7 @@ def generate_launch_description():
     # Path to the package
     pkg_path_description = get_package_share_directory("rmitbot_description")
     # Path to the world file
-    # world_path = os.path.join(pkg_path_description, 'world', 'room_8x8.world')   # lab world, use it to compare with the course answers
+    # [NOTE] To compare with the course answers, use the lab world: 'room_8x8.world' in place of 'ed3_room.sdf'.
     # ED3 (Duy): test world (inner wall with a 1 m gap, beds, cabinet, trolley; no outer walls). Default since 17 Dec 2026 (Huy)
     world_path = os.path.join(pkg_path_description, 'world', 'ed3_room.sdf')
     
@@ -49,7 +49,6 @@ def generate_launch_description():
                     "/imu@sensor_msgs/msg/Imu[gz.msgs.IMU", 
                     "/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan",
                     ], 
-        # remappings=[('/imu', '/imu/out')], 
     )
 
     return LaunchDescription([

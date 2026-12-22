@@ -19,7 +19,6 @@ def generate_launch_description():
     slam_mapping = IncludeLaunchDescription(
         os.path.join(pkg_path_slam_toolbox,"launch","online_async_launch.py"),
         launch_arguments={
-            # 'params_file': config_mapping,
             'slam_params_file': config_mapping,
             'use_sim_time': "true", 
             }.items()
