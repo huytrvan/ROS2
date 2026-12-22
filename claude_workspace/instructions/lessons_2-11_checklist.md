@@ -171,8 +171,8 @@ Done checklist:
 - [x] `--sim 4`; `ros2 topic hz /scan` ~10 Hz, 301 ranges (22 Dec)
 - [x] the scan lines up with the walls: median error 8 mm, no stray beam (`experiments/lesson4_map/run.sh`, 22 Dec)
 - [x] `/map` grows, `map -> odom` exists; saved map vs real room: median 1.2 cm, 95% within 6.2 cm (same run)
-- [ ] Huy: drive it in RViz (both sides of the wall) and take a screenshot. No dots in RViz: set the LaserScan's Reliability to Best Effort
-- [ ] save the map: `ros2 run nav2_map_server map_saver_cli -f ~/ed3_room_map`
+- [x] Huy drove it in RViz, both sides of the wall (22 Dec). No dots in RViz: set the LaserScan's Reliability to Best Effort
+- [x] save the map: `ros2 run nav2_map_server map_saver_cli -f ~/ed3_room_map` (22 Dec, `results/lesson4_map_2026-12-22/huy_loop_map`)
 - [x] lidar sees past the lift carriage (no hit nearer than the furniture, lift at 0 and 0.15 m). Sim only, and the sim lift starts
   0.4 m up: the real lowest carriage (0.179 m in CAD) and the rear gap are checked with the real lidar in lesson 9
 
