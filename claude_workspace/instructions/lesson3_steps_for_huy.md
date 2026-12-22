@@ -119,10 +119,12 @@ line of arrows = driving, a fan = turning in place.
 
 To tell them apart, expand each Odometry display:
 - **Color:** e.g. blue for `/odom`, green for `/odom_ekf`.
-- **Keep:** about 20.
+- **Keep:** 1, so there is one arrow per colour. (Not **Topic → Filter size**, which is a message queue: leave that at 10.)
+- **Shape:** Shaft Radius 0.02, Head Radius 0.05. Keep the length: a long arrow makes a small angle easier to see.
 - **Shape:** Axes, if you prefer.
 
-Save the config (File → Save Config) so it sticks. In a 10-turn spin the `/odom` arrows fall behind the `/odom_ekf`
+Save the config (File → Save Config) so it sticks: with `--symlink-install` RViz writes into the lesson's own
+`src/rmitbot_description/rviz/display.rviz`, so it survives a rebuild. In a 10-turn spin the `/odom` arrows fall behind the `/odom_ekf`
 ones; that is the 7.4 deg of B2.
 
 ---

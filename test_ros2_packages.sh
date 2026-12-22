@@ -617,7 +617,7 @@ lesson_checks() {   # lesson_checks N
       todo "L8-3 controller / localization are not in the rmitbot.launch.py list (they run on the Pi)" "for the ESP32-on-the-PC test add them to the LaunchDescription list (see the [NOTE] there)"
     hand "/imu about 10 Hz and steady when still" "Carry-and-yaw test: the fused odometry turns, the wheel odometry does not" \
          "IMU axes: nose down / roll left give the right signs" \
-         "Measure the real drift: 10 turns in place with tape on the floor, and the IMU standing still for 10 min (claude_workspace/methods/sensor_checks_imu_lidar.md)"
+         "Measure the real drift: 10 turns in place with tape on the floor, and the IMU standing still for 10 min (checklist L8-6)"
     ;;
   9)
     check_port "$dir"

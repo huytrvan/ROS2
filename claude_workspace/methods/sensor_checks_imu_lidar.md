@@ -42,7 +42,7 @@ The sketch has not been compiled or run yet: there is no PlatformIO on the schoo
   (`ros2 topic echo /imu_sensor_broadcaster/imu`, or a bag). Drift / time = deg per minute. This is the DMP's own result,
   including whatever bias correction it does.
 - **10 turns in place against a tape mark** (as `--path 3` in the sim): read the `/odom` and `/odom_ekf` yaw at the
-  mark. Wheel slip per turn and EKF error per turn on our real floor.
+  mark. Wheel slip per turn and EKF error per turn on our real floor. Full procedure and what to do with the result: checklist L8-6.
 
 ### Where the numbers go
 

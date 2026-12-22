@@ -255,3 +255,11 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   timeout never fired: the robot would turn until another key was pressed.
 - The live test missed it, because it only released `,` (backward). It now also holds `j` (turn left), lets go, and checks
   that the turn stops. Fixed before the cascade.
+
+## F26: gyro bias and rounding in the ESP32 firmware (22 Dec 2026, read from the code, not run)
+- **Course firmware (lesson 8):** `MySerial.cpp` prints the IMU values with `Serial.print(x)`, which rounds to 2 decimals. Gyro steps
+  are then 0.01 rad/s (0.57 deg/s, five times a 0.002 rad/s bias) and the quaternion steps are about 1.1 deg of yaw.
+  `IMUCalibrate()` averages 100 reads without checking that a new sample arrived, so zeros and repeats count too and the bias is wrong.
+- **Harry's firmware (the one for the robot):** prints 6 decimals, so no rounding problem, but it has no bias correction at all.
+- Both send the chip's own yaw (DMP quaternion); subtracting a gyro bias in the ESP32 does not change that one.
+- To do: checklist L8-6 step 4.

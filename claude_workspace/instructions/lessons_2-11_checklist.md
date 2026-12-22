@@ -335,6 +335,32 @@ are the defaults, all 0. That tells the EKF the IMU is perfect, so it follows th
 IMU check (`claude_workspace/methods/sensor_checks_imu_lidar.md`), add the measured variances as 9-value row-major
 matrices (diagonal only), e.g. `static_covariance_angular_velocity: [vx, 0, 0, 0, vy, 0, 0, 0, vz]`.
 
+### L8-6: keep the heading error small (22 Dec 2026)
+In the sim, 10 turns leave the wheels 7.42 deg off and the EKF 0.06 deg (no gyro bias set, so a best case). On the robot the two
+sources fail differently: wheel error grows with every **turn**, gyro error grows with **time**. Do L8-1 first, then in this order:
+
+1. **Measure the wheel spacing** (robot switched off): left to right wheel centre / 2 = w, front to rear axle / 2 = l. The code
+   has w = 0.1605, Fusion says 0.1807. `k = l + w` goes in `rmitbot_controller.yaml`
+   (`sum_of_robot_center_projection_on_X_Y_axis`, now 0.2805). If Fusion is right, k is 0.3007 and the wheels are about 26 deg
+   off **per turn** until it is changed. If w changes, the wheel joints in `rmitbot_platform.xacro` change too.
+2. **Turn test, before.** Tape a line on the floor along the robot. Turn slowly (about 0.5 rad/s) until the robot is back on the line.
+   - Yaw from a topic: `ros2 topic echo /odom --once --field pose.pose.orientation`, then `yaw = 2 * atan2(z, w)`. Same for `/odom_ekf`.
+   - Do **1 turn first**. Yaw wraps at 180 deg, so 10 turns are only readable when the error is well below 18 deg per turn.
+   - Then 10 turns left and 10 turns right. `odom angle = 3600 + (end yaw - start yaw)` in the turning direction;
+     `real angle = 3600 + ` what the tape shows. Write down the wheel and the EKF error: this is the "before" row of the report.
+3. **Tune k:** `new k = old k * (odom angle / real angle)`, averaged over left and right. This also removes the average slip.
+   Tune on the real floor only; the sim's k stays geometric. Same k in lessons 7 to 10 and `rmit_ros2_ws`.
+4. **Gyro bias** (firmware, Harry; F26). At start, robot still for 3 s: average gyro z, then subtract it from every reading. Count
+   only **new** samples. 0.002 rad/s left over is about 7 deg per minute.
+   This corrects `gyr`, **not** the chip's own yaw (the DMP quaternion). Lesson 8's EKF uses both, so it only pays off fully if
+   the EKF uses the yaw rate alone (`imu0_config`: yaw false, as in lesson 3). Decide after the 10-minute still test: if the
+   chip's yaw stays steady, keep it.
+5. **Real noise values:** L8-4.
+6. **Turn gently:** the slower the turn and the softer the start, the less the wheels slip.
+7. **Turn test, after:** repeat step 2 for the "after" row.
+8. **What is left** is corrected by the lidar: SLAM / AMCL moves `map -> odom` (lessons 9, 10); an AprilTag can do it at the door.
+   No compass indoors: motors and steel disturb it.
+
 ### L8-3: bringup with the ESP32 on the PC
 `lesson8_ws/src/rmitbot_bringup/launch/rmitbot.launch.py`: add `controller,` and `localization,` to the return list
 (the [NOTE] there marks the place) for the "ESP32 on the computer" test (PDF 2.1). On the Pi (PDF 2.2) run `controller.launch.py` and
@@ -342,6 +368,7 @@ matrices (diagonal only), e.g. `static_covariance_angular_velocity: [vx, 0, 0, 0
 
 Done checklist:
 - [ ] `/imu` ~10 Hz, `/odom_ekf` publishes; still robot: no drift over 1 min
+- [ ] L8-6: wheel spacing measured; 10-turn error of the wheels and the EKF written down before and after
 - [ ] carry-and-yaw test (90 deg by hand); axes: nose down and roll left match x fwd, y left, z up
 - [ ] `view_frames`: `odom -> base_footprint` from `ekf_filter_node`
 
