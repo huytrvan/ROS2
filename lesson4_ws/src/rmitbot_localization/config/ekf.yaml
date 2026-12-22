@@ -10,15 +10,21 @@ ekf_filter_node:
       world_frame: odom           # Defaults to the value of odom_frame if unspecified
 
       # IMU Configuration
-      imu0 : /imu # This is the IMU topic
-      imu0_config: [false, false, false,
-                    true, true, true,
-                    false, false, false,
-                    false, false, true,
-                    false,  false, false]
+      # [NOTE] 
+      # - '/imu' is the topic that the Gazebo bridge (gazebo.launch.py) publishes
+      # - The real IMU in lesson 8 must use the same name as defined here.
+      imu0 : /imu
+      # [NOTE] 
+      # - The IMU does not touch the floor, so wheel slip does not affect it. This keeps the EKF heading error near 0 deg (10 turns: wheels 7.4 deg, EKF 0.02 deg).
+      # - Sim only: The Gazebo IMU yaw is ground truth, so use its yaw rate instead (it drifts like the real gyro once the bias is set in rmitbot_imu.xacro).
+      # - (true = use it).
+      imu0_config: [false, false, false,   # x, y, z,
+                    true, true, false,     # roll, pitch, yaw
+                    false, false, false,   # vx, vy, vz
+                    false, false, true,    # vroll, vpitch, vyaw
+                    false,  false, false]  # ax, ay, az
       imu0_differential: false
       imu0_pose_use_child_frame: false
-      # [NOTE] The 15 values of imu0_config / odom0_config, in order: x, y, z, roll, pitch, yaw, vx, vy, vz, vroll, vpitch, vyaw, ax, ay, az (true = use it).
 
       odom0: /odom
       odom0_config: [true, true, false,     # x, y, z
@@ -26,6 +32,7 @@ ekf_filter_node:
                      true,  true,  false,   # vx, vy, vz
                      false, false, true,    # vroll, vpitch, vyaw
                      false, false, false]   # ax, ay, az
+      # [NOTE] 'odom0_differential: true' means the EKF only listens to what just changed in the wheel pose, not using the wheel pose itself, so past wheel slip cannot pull the robot's estimate off track.
       odom0_differential: true
       odom0_pose_use_child_frame: false
 
