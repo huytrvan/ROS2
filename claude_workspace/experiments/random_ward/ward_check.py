@@ -11,6 +11,10 @@ from gz.msgs10.pose_v_pb2 import Pose_V
 from gz.msgs10.twist_pb2 import Twist
 from rclpy.time import Time
 from tf2_ros import Buffer, TransformListener
+from gz.msgs10.boolean_pb2 import Boolean
+from gz.msgs10.entity_factory_pb2 import EntityFactory
+from gz.msgs10.entity_pb2 import Entity
+import signal, subprocess
 from make_ward import draw
 WARD, OUT = sys.argv[1:3]; w = json.load(open(WARD + '/ward.json')); BOXES = w['walls'] + [t['box'] for t in w['things']]
 HX, HY, PERSON = .17, .18, .25             # half length and width of the robot over its wheels, radius of a person
@@ -61,6 +65,24 @@ if w['level'] == 'normal':                 # known map: tell AMCL where the robo
     for _ in range(3): init.publish(m); time.sleep(1)
 if not until(active, 60): print('NOT STARTED: Nav2 not active after 60 s', flush=True); os._exit(2)
 time.sleep(3); results = []; tried = 99; begin = time.time()
+def fence(on):                             # four walls round the robot: nothing can plan a way out
+    for i, (dx, dy, sx, sy) in enumerate([(.6, 0, .1, 1.3), (-.6, 0, .1, 1.3), (0, .6, 1.1, .1), (0, -.6, 1.1, .1)]):
+        if on:
+            b = f'<box><size>{sx} {sy} 0.5</size></box>'; e = EntityFactory(); e.sdf = f"<sdf version='1.9'><model name='fence{i}'><static>true</static><pose>{pos['rmitbot'][0] + dx} {pos['rmitbot'][1] + dy} 0.25 0 0 0</pose><link name='l'><collision name='c'><geometry>{b}</geometry></collision><visual name='v'><geometry>{b}</geometry></visual></link></model></sdf>"
+            Gz().request('/world/ward/create', e, EntityFactory, Boolean, 3000)
+        else: e = Entity(); e.name = f'fence{i}'; e.type = Entity.MODEL; Gz().request('/world/ward/remove', e, Entity, Boolean, 3000)
+if os.environ.get('DELIVER'):              # deliver.py instead of our own goals: does the robot always end at the dock (0, 0)?
+    how = os.environ['DELIVER']; x, y = w['goals'][0]; at = lambda gx, gy: math.hypot(pos['rmitbot'][0] - gx, pos['rmitbot'][1] - gy); say = lambda t: print(f'{time.time() - begin:4.0f} s  {t}', flush=True)
+    p = subprocess.Popen(['ros2', 'run', 'rmitbot_navigation', 'deliver.py', str(x), str(y)], stdout=open(OUT + '/deliver.log', 'w'), stderr=subprocess.STDOUT, start_new_session=True); say(f'deliver.py started, room at ({x}, {y}), test: {how}')
+    if how == 'ctrlc': until(lambda: at(0, 0) > 3, 60); os.killpg(p.pid, signal.SIGINT); say(f'Ctrl+C, {at(0, 0):.1f} m from the dock')
+    if how == 'trap':
+        until(lambda: at(x, y) < .3, 200); time.sleep(3); fence(True); say(f'boxed in at the room, {at(0, 0):.1f} m from the dock'); time.sleep(75); say(f'box taken away, deliver.py still trying: {p.poll() is None}, {at(0, 0):.1f} m from the dock'); fence(False)
+    done = until(lambda: p.poll() is not None, 700); say(f'deliver.py ended by itself: {done}'); time.sleep(3)
+    if not done: os.killpg(p.pid, signal.SIGKILL)
+    T = [t for t in track if t[0] >= begin]; room = min(math.hypot(t[1] - x, t[2] - y) for t in T); thing, man = min(t[3] for t in T), min(t[4] for t in T)
+    ok = done and p.returncode == 0 and at(0, 0) < .35 and min(thing, man) > 0
+    say(f'{at(0, 0)*100:.0f} cm from the dock, nearest to the room {room:.1f} m, closest to a thing {thing*100:.0f} cm' + (f', to a person {man*100:.0f} cm' if w['walkers'] else ''))
+    print(open(OUT + '/deliver.log').read().strip().splitlines()[-1][:150]); print(f"{'PASS' if ok else 'FAIL'} {w['level']} {w['seed']}, {how}", flush=True); os._exit(0 if ok else 1)
 for i, (x, y) in enumerate(w['goals']):
     g = NavigateToPose.Goal(); g.pose.header.frame_id = 'map'; g.pose.pose.position.x, g.pose.pose.position.y, g.pose.pose.orientation.w = x, y, 1.0; info = {'r': 0}
     f = nav.send_goal_async(g, lambda m: info.update(r=max(info['r'], m.feedback.number_of_recoveries))); t0 = time.time(); limit = 180 if w['level'] == 'impossible' else 60 + 6*w['route_m'][i]

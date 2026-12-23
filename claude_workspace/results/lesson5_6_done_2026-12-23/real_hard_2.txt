@@ -1,0 +1,6 @@
+goal 1: too slow after 175 s, drove 51.7 m (shortest 18.6), 391 cm from the goal, 0 recoveries
+goal 2: reached after 53 s, drove 15.3 m (shortest 18.6), 6 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 4 cm (at 32 s)
+closest thing: wall at 12 s, robot at (1.74, -0.98), heading -14 deg
+closest to a thing 21 cm, to a person 7 cm
+FAIL hard 2

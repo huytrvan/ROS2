@@ -1,0 +1,6 @@
+   0 s  deliver.py started, room at (9.286, -6.4), test: ctrlc
+  12 s  Ctrl+C, 3.0 m from the dock
+  22 s  deliver.py ended by itself: True
+  25 s  9 cm from the dock, nearest to the room 9.8 m, closest to a thing 43 cm
+[INFO] [1798012582.504610119] [basic_navigator]: Back at the dock, NOT delivered
+PASS normal 1, ctrlc

@@ -25,15 +25,9 @@ need about 0.7 GB, plus Linux.
 3. RViz never on the Pi. Build with `-DCMAKE_BUILD_TYPE=Release`.
 4. SLAM off once the map is saved (AMCL instead).
 
-## Tray height for each person (later, optional)
-- **How:** robot parked, camera tilts up, a small face detector finds the head, the lidar gives the distance: head height = lens height + distance x tan(angle).
-  Elbow = about 0.63 x body height, tray 5 to 10 cm below it (ASM1).
-- **Accuracy (calculated, not tested):** typically 3 cm, 95% within 8 cm, with 5 cm distance error, 1.5 deg servo error and normal differences between people.
-- **Cost: small.** OpenCV's YuNet face detector is published at 6 ms per 160 x 120 picture on the older Pi 4. Five pictures per second for 3 s while parked, when the path
-  follower rests, stays below 5% of the Pi. A whole-body pose model costs 5 to 10 times more and is not needed.
-- **Gain: limited.** The lift stops at 1.0 m, and 1.0 m is right for a person of about 1.67 m. Everybody taller gets 1.0 m anyway.
-- **Rule:** never while driving, no picture is stored, and if no face is found the tray goes to 1.0 m. ASM1 lists this as future work, so do it last.
+## Tray height for each person: dropped (Huy, 23 Dec 2026)
+At the hand-off the lift goes all the way up to the top limit switch (ASM1: tray at 1.0 m). Hardware is frozen this week: no height sensor, only the limit switches.
+So no face detection runs on the Pi, and the 80% budget above does not need room for it.
 
 Sources: Pi 5 benchmark https://www.raspberrypi.com/news/benchmarking-raspberry-pi-5/ ; Pi 5 with Nav2:
-https://groups.google.com/g/hbrobotics/c/Rrh5IJ3zsAU , https://discourse.openrobotics.org/t/feel-like-turtlebot4-navigation-is-a-house-of-cards-for-my-robot/54323 ;
-YuNet: https://github.com/opencv/opencv_zoo/blob/main/benchmark/README.md
+https://groups.google.com/g/hbrobotics/c/Rrh5IJ3zsAU , https://discourse.openrobotics.org/t/feel-like-turtlebot4-navigation-is-a-house-of-cards-for-my-robot/54323

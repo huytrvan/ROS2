@@ -3,6 +3,8 @@
 bash run.sh hard 7                 # level and seed; 2 to 5 min, no windows. WINDOW=1 bash run.sh hard 7 shows Gazebo
 NAV_PARAMS=my_nav2.yaml bash run.sh hard 7     # the same ward with other Nav2 settings
 ```
+`DELIVER=ok bash run.sh hard 5` (or `ctrlc`, `trap`) runs `deliver.py` instead: PASS only if the robot ends at the dock. Needs that script in `lesson5_ws`.
+
 The same level and seed always give the same ward, so a failure can be driven again. Result: `../../../logs/random_ward/hard_7/` (`summary.txt`, `path.png`).
 
 | Level | Map | People | Blocked | Passes when |

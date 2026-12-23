@@ -156,4 +156,6 @@ Moving 0.3 of that each picture brings it to the middle without swinging past.
 - **Print:** 100% size, white edge kept. Measure the black square with a ruler and put that into the yaml. 162 mm over everything gives 129.6 mm, the same as here.
 - **Servo:** the angle must reach ROS, and the MG90S hangs on the second ESP32, so this needs Harry (he turned the tilt down in week 8). Not in
   `RmitbotInterface` as it is now: that plugin would treat the servo as a fifth wheel.
+- **The servo stays (Huy, 23 Dec 2026): required, the one exception to the hardware freeze.** If it ever fails, camera fixed at 1.15 m, looking straight ahead: it sees whole tags whose middle is about 0.76 to 1.54 m high from 1 m
+  away, and 0.31 to 1.99 m from 2 m (calculated: half the picture is 240 pixels, focal length 528). Lower or higher tags are missed.
 - **Measure:** height of the lens and how far it is in front of or behind the wheel centre, then change `xyz` in B.

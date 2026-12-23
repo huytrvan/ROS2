@@ -1,0 +1,7 @@
+   0 s  deliver.py started, room at (9.286, -6.4), test: trap
+  52 s  boxed in at the room, 11.3 m from the dock
+ 127 s  box taken away, deliver.py still trying: True, 11.3 m from the dock
+ 186 s  deliver.py ended by itself: True
+ 189 s  9 cm from the dock, nearest to the room 0.1 m, closest to a thing 19 cm
+[INFO] [1798011868.712954913] [basic_navigator]: Back at the dock, delivered
+PASS normal 1, trap

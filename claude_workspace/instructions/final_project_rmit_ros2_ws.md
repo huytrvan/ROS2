@@ -13,10 +13,10 @@ Nothing below is started. The ROS 2 code is Huy's to write (`../../CLAUDE.md` se
 | Lesson 9 | lidar on the Pi | `rplidar.launch.py` exists, but `rpi.launch.py` does not start it (it starts rsp, controller, localization) |
 | Lessons 9, 10 | SLAM | `slam.launch.py` exists, but neither `pc.launch.py` nor `rpi.launch.py` starts it |
 | Lesson 3 | keyboard with the lift keys and the smooth stop (F22, F25) | uses the stock `teleop_twist_keyboard`, so a released key stops the wheels dead |
-| Lesson 2 | lift | fixed joint; the second ESP32 drives the real lift, so decide how ROS sends it a height |
+| Lesson 2 | lift | fixed joint; the second ESP32 drives the real lift, only up to the top switch or down to the bottom switch, no height (Huy, 23 Dec 2026): decide how ROS sends up / down and hears that a switch was reached |
 | Lesson 8 | IMU covariances (L8-4) and yaw or yaw rate only | after the IMU is measured |
-| Lesson 11 | camera at 320 x 240 | still 640 x 480 |
-| ASM1 DI10 | MPPI Omni (L5-1, optional) | DWB |
+| Lesson 11 | camera stays at 640 x 480, about 10 pictures per second (320 x 240 cannot read the tag from 2 m) | 640 x 480 already |
+| Lesson 5, ASM1 DI10 | MPPI Omni without reversing, goals outside the map (`lesson5_mppi_steps_for_huy.md`) | DWB |
 
 ## Worth taking from the archived `ed3_lab_ws`
 Get a file back with `git show 0bb7e49:ed3_lab_ws/<path>`:

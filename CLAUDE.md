@@ -413,6 +413,10 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
   test the team on it.** Claude writes only peripheral code that is not core to understanding ROS 2 (tests, world
   generators, measurement and setup scripts, optional extras such as the Xbox lift node). When such code uses ROS 2
   ideas (slam_toolbox params, lifecycle nodes, TF, map files), add a short "what you need to understand" section.
+- **Hardware freeze (Huy, 23 Dec 2026):** no new hardware this week. The lift has no height sensor, only the limit switches; at the hand-off it goes
+  all the way up to the top switch. The tray height per person (camera) is dropped. The camera tilt servo (MG90S, lesson 6)
+  is the one exception: it is required.
+- **The robot must return to its dock in every case (Huy, 23 Dec 2026):** `deliver.py`, `instructions/lesson5_return_to_dock_for_huy.md`.
 - **Rule (Huy, 22 Dec 2026): read the lesson's PDF before calling it done.** They are in
   `~/[Study] Course Tutor/ED3/Canvas Content/02 - Resources and Materials/files` (`NN - ROS2 - Robot ....pdf`, `pdftotext -layout`).
   Check every task and "future work" in it, not only our checklist.
@@ -427,5 +431,5 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
 - 22 Dec evening (school PC): lesson 3 runs live; F20 keyboard window (xterm stand-in), F21 Ogre 1 plugin, F22 keyboard
   release jolt (Huy applies `instructions/lesson3_steps_for_huy.md` step F himself, then Claude cascades to 2, 4-6). All
   done, cascaded and committed the same evening, his ogre2 edits included. Handover entry at the end of `claude_workspace/log.md`.
-- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F37),
+- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F39),
   `instructions/lessons_2-11_checklist.md` (replaces the study-project checklist named in 9.5), `methods/`.

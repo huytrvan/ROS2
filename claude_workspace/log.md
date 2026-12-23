@@ -152,7 +152,10 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   Pi 5 budget estimate 52 to 62% while driving, limit 80% (`methods/pi_budget.md`); measure with `experiments/pi_budget/pi_load.py` on the Pi.
 - **MPPI touched walls in 3 of 7 ward runs (F36);** without driving backwards 11 of 11 passed, DWB without it 1 of 6. MPPI is final.
   Collision Monitor tried and left out: no clear gain with people. Open: distance to people, F37 (wrong position at the start).
-- **Next: Huy's edits** `instructions/lesson5_mppi_steps_for_huy.md` (4 edits) and `instructions/lesson6_steps_for_huy.md`, then cascade Nav2 to lessons 6 and 10.
+- **23 Dec, afternoon: lessons 5 and 6 done in the code.** Huy made the edits, Claude fixed the typing slips with Huy's OK (F38), Nav2 file copied to lessons 6 and 10.
+  Real files: `--sim 5` 41 passed, `--sim 6` 48 passed, obstacle events, normal ward 1 passed. Hard 2 too slow twice (F39). Results: `results/lesson5_6_done_2026-12-23/`.
+- **Decisions (Huy):** hardware frozen, except the camera tilt servo; no tray height per person, lift goes up to the top switch; the robot always returns to its dock.
+- **Next: Huy adds `deliver.py`** (`instructions/lesson5_return_to_dock_for_huy.md`), then Claude copies it to lessons 6 and 10. Tell Harry: MPPI, and the servo angle must reach ROS.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:

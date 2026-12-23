@@ -1,0 +1,5 @@
+   0 s  deliver.py started, room at (5.395, 1.9), test: ok
+ 183 s  deliver.py ended by itself: True
+ 186 s  4 cm from the dock, nearest to the room 0.0 m, closest to a thing 21 cm, to a person 16 cm
+[INFO] [1798011581.038445837] [basic_navigator]: Back at the dock, delivered
+PASS hard 5, ok

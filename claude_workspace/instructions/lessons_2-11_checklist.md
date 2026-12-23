@@ -496,7 +496,7 @@ is `rmit_ros2_ws/src/rmitbot_vision`.
 1. Pi: `sudo apt install ros-jazzy-usb-cam ros-jazzy-image-transport-plugins v4l-utils`
 2. `v4l2-ctl --list-devices`; set `video_device` in `rmit_ros2_ws/src/rmitbot_vision/config/camera_param.yaml`
    (now `/dev/video2`; often `/dev/video0` on the Pi).
-3. Find `      image_width: 640` / `      image_height: 480`, replace with `320` / `240`
+3. Keep `image_width: 640` / `image_height: 480`. (Changed 23 Dec 2026: 320 x 240 cannot read our door tag from 2 m, `methods/tag_limits.md`. Fewer pictures per second save time instead.)
    (`# [NOTE] less lag over Wi-Fi (PDF lesson 11)`).
 4. Pi: `ros2 launch rmitbot_vision vision.launch.py`; PC: RViz -> Image, `/image_raw` (or `/image_raw/compressed`).
 

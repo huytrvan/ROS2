@@ -303,7 +303,7 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   slip in the simulation, 50 cm from anything.
 
 ## F30: Nav2 sometimes hangs at start (22 Dec 2026)
-- **Seen:** 2 of 12 starts. `nav.log`: "failed to send response to /planner_server/change_state (timeout)", then nothing; the robot ignores every goal.
+- **Seen:** 2 of 12 starts, again on 23 Dec (normal ward 1). `nav.log`: "failed to send response to /planner_server/change_state (timeout)", then nothing; the robot ignores every goal.
 - **Cause:** one start-up reply between Nav2's lifecycle manager and its servers is lost. Not tied to a setting (seen with DWB and with MPPI; both started on the next try).
 - **What to do:** close the launch and start again. Check: `ros2 lifecycle get /bt_navigator` must say `active`.
 
@@ -343,3 +343,15 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 - **Seen:** `ward_check.py` compares the map position with Gazebo: up to 20, 29 and 50 cm off in the first second of hard 8, normal 4 and impossible 7; those runs passed.
 - **Maybe related:** hard 6 with the Collision Monitor gave up after 4 s because Nav2 thought the robot stood in an obstacle. Position error was not measured in that run.
 - **Cause not known.** Next: record both positions from the spawn on, robot standing still.
+
+## F38: the offline test called files fine that could not start (23 Dec 2026), fixed
+- **Seen:** Huy's lesson 5 and 6 edits had typing slips: `FollowPath` indented outside `ros__parameters`, controller names spelled three ways, joint name different in two
+  xacro files, `.` instead of `,` in a launch file, a wrong script name. The test only searched for words, so it passed.
+- **Fix:** `check_files` in `test_ros2_packages.sh` (every lesson): Python parses, every setting is under `ros__parameters`, controllers match between list, own block and
+  launch file, ros2_control joints exist, started scripts exist and are executable. Not caught: a wrong number (camera height 0.115 instead of 1.15).
+
+## F39: without a map, a person in the corridor can send the robot back (23 Dec 2026), OPEN
+- **Seen:** hard ward 2 took over 175 s in 2 of 2 runs today (113 s last night). In both it turned round in the lower corridor at 65 to 75 s, drove back to the start,
+  then came again: `results/lesson5_6_done_2026-12-23/hard_2_turns_back_for_a_person.png`.
+- **Likely cause:** a person walks in that corridor, Nav2 sees it as blocked and picks a way through space it does not know yet. Not proven, the costmap was not recorded.
+- **Cost:** about 70 s. `deliver.py` allows 180 s per try and two tries. With a saved map there is no unknown space to try, so make the map first.

@@ -388,6 +388,59 @@ check_model() {   # check_model N WSDIR
   fi
 }
 
+write_files_py() { cat >"$TMP/files.py" <<'PYEOF'
+# Typing slips that only show when the robot starts. Prints one line per problem: file|what is wrong.
+import ast, glob, os, re, sys, yaml
+ws, urdf = sys.argv[1] + '/src/', sys.argv[2]
+def out(f, t): print(f"{os.path.relpath(f, ws)}|{t}")
+def find(pat): return [f for f in glob.glob(ws + pat, recursive=True) if '/_v1/' not in f]
+for f in find('**/*.py'):                                   # Python that does not parse
+    try: ast.parse(open(f).read())
+    except SyntaxError as e: out(f, f'line {e.lineno}: {e.msg}: {(e.text or "").strip()[:60]}')
+def leaves(x, path=()):
+    if isinstance(x, dict) and x:
+        for k, v in x.items(): yield from leaves(v, path + (str(k),))
+    else: yield path
+for f in find('*/config/*.yaml'):                           # a setting outside ros__parameters stops the node
+    try: d = yaml.safe_load(open(f))
+    except yaml.YAMLError as e: out(f, 'not valid YAML: ' + str(e).replace('\n', ' ')[:120]); continue
+    if 'ros__parameters' not in open(f).read(): continue
+    wrong = sorted({'/'.join(p[:2]) for p in leaves(d) if 'ros__parameters' not in p})
+    for w in wrong: out(f, f'{w} is not under ros__parameters (indent it further)')
+for f in find('*/launch/*.py'):                             # a launch file starts a script that does not exist
+    for pkg, exe in re.findall(r"^[^#\n]*package\s*=\s*['\"](rmitbot_\w+)['\"][,.]?\s*\n[^#\n]*executable\s*=\s*['\"]([\w.]+\.py)['\"]", open(f).read(), re.M):
+        if not glob.glob(f'{ws}{pkg}/**/{exe}', recursive=True): out(f, f'starts {exe}, but {pkg} has no such file')
+for f in find('*/CMakeLists.txt'):                          # installed scripts must be marked executable
+    for x in re.findall(r'scripts/[\w.]+', ' '.join(re.findall(r'PROGRAMS(.*?)DESTINATION', re.sub(r'#.*', '', open(f).read()), re.S))):
+        g = os.path.join(os.path.dirname(f), x)
+        if not os.path.exists(g): out(f, f'installs {x}, which does not exist')
+        elif not os.access(g, os.X_OK): out(g, f'not marked as executable, ros2 launch cannot start it: chmod +x {os.path.relpath(g, os.path.dirname(sys.argv[1]))}')
+cy, cl = ws + 'rmitbot_controller/config/rmitbot_controller.yaml', ws + 'rmitbot_controller/launch/controller.launch.py'
+if os.path.exists(cy) and os.path.exists(cl):               # controller names: list, own block and spawner must be the same word
+    d = yaml.safe_load(open(cy)); src = re.sub(r'#.*', '', open(cl).read())
+    listed = {k for k, v in d['controller_manager']['ros__parameters'].items() if isinstance(v, dict) and 'type' in v}
+    spawned = set(re.findall(r"['\"](\w+_(?:controller|broadcaster))['\"]", src)) - {'rmitbot_controller'}
+    for c in sorted(spawned - listed): out(cy, f'controller.launch.py starts {c}, which is not in the controller_manager list {sorted(listed)}')
+    for c in sorted(listed - spawned): out(cy, f'{c} is in the controller_manager list, but controller.launch.py does not start it')
+    for c in sorted(listed - set(d) - {'joint_state_broadcaster'}): out(cy, f'{c} has no settings block of its own with that name')
+if os.path.exists(urdf):                                    # every ros2_control joint must be a joint of the robot
+    t = open(urdf).read(); ctl = ''.join(re.findall(r'<ros2_control.*?</ros2_control>', t, re.S)); body = re.sub(r'<ros2_control.*?</ros2_control>', '', t, flags=re.S)
+    have = set(re.findall(r'<joint[^>]*name="([^"]+)"', body))
+    for j in re.findall(r'<joint[^>]*name="([^"]+)"', ctl):
+        if j not in have: out(ws + 'rmitbot_description/urdf/rmitbot_ros2_control.xacro', f'{j} is no joint of the robot (another name in the other xacro files?)')
+PYEOF
+}
+
+check_files() {   # check_files N WSDIR: typing slips in launch files, scripts, yaml and names
+  local f t res rc
+  (( HAVE_ROS )) || { skip "Typing check of the files: needs ROS's Python"; return; }
+  [[ -f $TMP/files.py ]] || write_files_py
+  res=$(python3 "$TMP/files.py" "$2" "$TMP/l$1.urdf" 2>"$TMP/files.err"); rc=$?
+  (( rc == 0 )) || bad "The typing check itself failed" "$(tail -n 1 "$TMP/files.err" | cut -c1-160)"
+  if [[ -n $res ]]; then while IFS='|' read -r f t; do bad "$t" "$f"; done <<<"$res"
+  elif (( rc == 0 )); then ok "Launch files, scripts, yaml and controller / joint names fit together"; fi
+}
+
 check_controller_yaml() {   # check_controller_yaml WSDIR
   local dir=$1 cy="$1/src/rmitbot_controller/config/rmitbot_controller.yaml" decs d badd=0 tf
   [[ -f $cy ]] || return 0
@@ -496,6 +549,7 @@ lesson_checks() {   # lesson_checks N
   [[ -d $dir/src ]] || { skip "$ws is not in the repo"; return; }
   info "$dir"
   check_model "$n" "$dir"
+  check_files "$n" "$dir"
   check_controller_yaml "$dir"
   check_ekf "$n" "$dir"
   check_rviz_odom "$n" "$dir"
@@ -573,7 +627,6 @@ lesson_checks() {   # lesson_checks N
       grep -qE '^\s*size:\s*0\.1296' "$dir"/src/rmitbot_vision/config/*.yaml 2>/dev/null &&
         ok "AprilTag size 0.1296 m (black square = 8 of the picture's 10 squares)" ||
         bad "AprilTag size is not 0.1296 m: distances come out wrong (0.1215 from the PDF: 5% too short)" "apriltag_params.yaml: size: 0.1296, see lesson6_steps_for_huy.md"
-      hand "Decide whether the camera must ride the tray (it is on base_link now)"
     fi
     if (( n == 10 )); then
       local lp="$dir/src/rmitbot_bringup/launch"
@@ -592,8 +645,7 @@ lesson_checks() {   # lesson_checks N
            "2D Goal Pose: the real robot drives there and avoids a box" "htop on the Pi while navigating (ASM1 U24)"
     else
       passed_note sim "$n" "$dir" "Nav2 drives to a goal by itself$( (( n == 6 )) && echo ', camera, AprilTag')"
-      hand "A box on the path: the robot goes around it" "A key press overrides Nav2 (twist_mux)" \
-           "A blocked goal triggers recoveries that move the wheels"
+      (( n == 5 )) && hand "New box on the path, key press during Nav2, boxed in: bash claude_workspace/experiments/lesson5_nav/run.sh events (4 min), or try it in RViz + Gazebo"
     fi
     ;;
   7)
@@ -644,8 +696,8 @@ lesson_checks() {   # lesson_checks N
   11)
     local cp="$dir/src/rmitbot_vision/config/camera_param.yaml" w dev
     w=$(yaml_val "$cp" image_width); dev=$(yaml_val "$cp" video_device)
-    [[ $w == 320 ]] && ok "L11 camera at 320 x $(yaml_val "$cp" image_height) (less Wi-Fi lag)" ||
-      todo "L11 camera still at ${w:-?} x $(yaml_val "$cp" image_height)" "camera_param.yaml: image_width 320, image_height 240"
+    [[ $w == 640 ]] && ok "L11 camera at 640 x $(yaml_val "$cp" image_height) (320 x 240 cannot read our door tag from 2 m)" ||
+      todo "L11 camera at ${w:-?} x $(yaml_val "$cp" image_height): too small to read our door tag from 2 m" "camera_param.yaml: image_width 640, image_height 480 (methods/tag_limits.md)"
     if [[ -e $dev ]]; then ok "Camera device $dev exists here"
     else skip "Camera device $dev not on this machine (find it on the Pi: v4l2-ctl --list-devices)"; fi
     hand "ros2 topic hz /image_raw on the PC: 10 frames/s or more (ASM1 U9)" "Calibration redone for your webcam" \

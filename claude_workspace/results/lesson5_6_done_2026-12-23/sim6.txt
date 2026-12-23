@@ -1,0 +1,40 @@
+Lesson 6: Vision, camera + AprilTag (sim)
+  ✔ 11 checks passed
+
+Lesson 6 live test in Gazebo: does everything work?
+    Starting lesson 6 (Gazebo and RViz open for 1 to 3 minutes and close by themselves; don't touch them)
+  ✔ Controllers active: joint_state_broadcaster mecanum_drive_controller lift_controller
+  ✔ Stands still for 8 s: odom drift 0.000 m, 0.000 rad
+  ✔ Gazebo: no sinking or tipping (height change 0.0000 m, roll -0.000, pitch -0.000 rad)
+  ✔ Lift holds its height with the carriage mass (moved 0.0000 m in 8 s)
+  ✔ /cmd_vel: TwistStamped, publisher count 2, subscriber mecanum_drive_controller
+  ✔ /odom published (renamed from mecanum_drive_controller/odometry)
+  ✔ Drives backward: 0.79 m (expect ~0.8)
+  ✔ Strafes left: 0.79 m (mecanum sideways)
+  ✔ Turns left: 1.34 rad (expect ~1.35)
+  ✔ RViz and Gazebo agree after driving (odometry vs true pose: 0.016 m, 0.003 rad)
+  ✔ Keyboard: r r raises the lift 0.038 m, f f brings it back
+  ✔ Keyboard: releasing a key slows down on the ramp (peak 0.52 m/s², limit 0.5)
+  ✔ Keyboard: releasing a turning key stops the turn
+  ✔ Lift follows /lift_goal: 0.10 m asked, 0.100 m reached
+  ✔ /imu publishes (93.945 Hz)
+  ✔ /odom_ekf publishes (EKF output)
+  ✔ odom -> base_footprint comes from the EKF (30.234 Hz, ekf.yaml says 30.0; controller enable_odom_tf: False)
+    TF tree for the report: logs/tf_tree/lesson6_frames.pdf
+  ✔ /scan at 7.222 Hz (rmitbot_laser.xacro update_rate; our real A1M8: 7.3)
+  ✔ /scan has 301 ranges
+  ✔ /map is published (SLAM is building a map)
+  ✔ map -> odom transform exists (SLAM corrects drift)
+  ✔ Nav2 is active
+  ✔ Nav2 drove the robot back to the start by itself (goal SUCCEEDED)
+  ✔ /camera/image publishes (13.013 Hz)
+  ✔ /camera/camera_info publishes
+    Camera -0.05 m in front of the robot's centre, 1.15 m high; tag 0.20 m high
+  ✔ The robot tilts the camera to the tag by itself: 26 deg (+ = down), 0 s
+  ✔ AprilTag id 0 from 2.21 m: position 3.8 cm off by camera alone, 1.9 cm off on the map (scatter 0.0 cm, 95 samples)
+  ✔ The robot tilts the camera to the tag by itself: 43 deg (+ = down), 0 s
+  ✔ AprilTag id 0 from 1.40 m: position 1.7 cm off by camera alone, 3.4 cm off on the map (scatter 0.0 cm, 85 samples)
+    AprilTag first detected from 2.80 m on this drive
+test_ros2_packages.sh: line 129: 578451 Killed                  ( set +u; cd "$dir" && source install/setup.bash > /dev/null 2>&1; PATH="$TMP/bin:$PATH" exec setsid ros2 launch rmitbot_bringup rmitbot.launch.py ) > "$slog" 2>&1
+
+✔ No problems: 48 passed, 8 to do, 2 skipped
