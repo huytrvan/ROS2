@@ -33,11 +33,11 @@ smoother_server:
 # ========================================================
 controller_server:
   ros__parameters:
-    controller_frequency: 30. #20.
+    controller_frequency: 20.0 # [NOTE] MPPI algorithm plans in steps of 0.05 s = 1/20.
     costmap_update_timeout: 0.30
-    min_x_velocity_threshold: 0.02
-    min_y_velocity_threshold: 0.02
-    min_theta_velocity_threshold: 0.05
+    min_x_velocity_threshold: 0.001 # [NOTE] MPPI algorithm must see slow speeds too, else it thinks the robot is standing still.
+    min_y_velocity_threshold: 0.001 # [NOTE] MPPI algorithm must see slow speeds too, else it thinks the robot is standing still.
+    min_theta_velocity_threshold: 0.001 # [NOTE] MPPI algorithm must see slow speeds too, else it thinks the robot is standing still.
     failure_tolerance: 0.3
     odom_topic: "odom_ekf"
     odom_duration: 0.3
@@ -59,69 +59,22 @@ controller_server:
       yaw_goal_tolerance: 0.2 #0.2
 
 
-    # DWB CONTROLLER
+    # [NOTE]
+    # - We use MPPI algorithm (see ASM1 Proposal, DI10) because our tests show that MPPI performs better while using less compute than DWB algorithm.
+    # - How MPPI works: each time NAV2 tries 'batch_size' random paths, then scores them with the critics and finally, drives ExcelBot using the weighted average of those paths.
     FollowPath:
-      plugin: "dwb_core::DWBLocalPlanner"
-      debug_trajectory_details: True
-      min_vel_x: -0.4 # -0.7
-      min_vel_y: -0.4 # -0.7
-      max_vel_x: 0.4 # 0.7
-      max_vel_y: 0.4 # 0.7
-      max_vel_theta: 1.5
-      min_speed_xy: 0.
-      max_speed_xy: 0.4 # 0.7
-      min_speed_theta: 0.0
-      acc_lim_x: 0.5
-      acc_lim_y: 0.5
-      acc_lim_theta: 1.0 # [NOTE] To match the limiter in 'rmitbot_controller.yaml'
-      decel_lim_x: -0.5
-      decel_lim_y: -0.5
-      decel_lim_theta: -1.0 # [NOTE] To match the limiter in 'rmitbot_controller.yaml'
-      vx_samples: 10
-      vy_samples: 10 #1
-      vtheta_samples: 10
-      sim_time: 1.0 # [BUG] The robot needs to look 1 s ahead. With the original 0.4 s value set, the robot stalled at wall corners, etc. This change has the biggest impact compare to all team's edit here.
-      linear_granularity: 0.02 # 0.05
-      angular_granularity: 0.02 # 0.025
-      transform_tolerance: 0.4
-      xy_goal_tolerance: 0.1 #0.2
-      trans_stopped_velocity: 0.05
-      short_circuit_trajectory_evaluation: True
-      limit_vel_cmd_in_traj: False
-      stateful: True
-      critics: ["BaseObstacle", "GoalAlign", "GoalDist", "Oscillation", "PathAlign", "PathDist", "PreferForward", "RotateToGoal", "Twirling"]
-
-      BaseObstacle:
-        scale: 0.02 # [BUG] The original 0 value switches the obstacle check of the path follower off.
-      
-      GoalAlign:
-        scale: 0. #0. 
-        forward_point_distance: .5
-
-      PathAlign: 
-        scale: 0.
-        forward_point_distance: .5
-
-      PreferForward:
-        scale: 0.
-      
-      GoalDist:
-        scale: 1.
-      
-      Oscillation:
-        scale: 1.
-      
-      PathDist:
-        scale: 2. #0.5
-      
-      RotateToGoal:
-        scale: 5. #5.
-        slowing_factor: 1.0
-        lookahead_time: 1.0
-        xy_goal_tolerance: 0.1 #0.2
-      
-      Twirling: 
-        scale: 1. # 1.0
+      plugin: "nav2_mppi_controller::MPPIController"
+      motion_model: "Omni" # [NOTE] Use this because mecanum wheels can also drive sideways.
+      batch_size: 1000 # [NOTE] 500 touched a wall in our test, 2000 is smoother but needs twice the processor time. 1000 is a nice heuristic middle ground.
+      wz_max: 1.5
+      vx_min: 0.0 # [NOTE] No driving backwards because the lidar cannot see behind the robot (i.e. the lidar sees only 300 deg, not the 60 deg behind the robot due to the carriage/lift mast). Therefore, ExcelBot must only consider moves that turn or slide sideways.
+      critics: [
+        "ConstraintCritic", # [NOTE] Constraint (within the speed limits)
+        "CostCritic", # [NOTE] Cost (away from obstacles)
+        "GoalCritic", "GoalAngleCritic", # [NOTE] Goal and GoalAngle (arrive)
+        "PathAlignCritic", "PathFollowCritic", # [NOTE] PathAlign and PathFollow (stay on the route and follow with it as close as possible)
+        "PathAngleCritic",  # [NOTE] PathAngle (face the route)
+        "TwirlingCritic"] # [NOTE] Twirling (do not spin for nothing).
 
 # ========================================================
 # part of controller_server and planner_server
@@ -170,6 +123,9 @@ global_costmap:
       robot_radius: 0.3
       resolution: 0.05
       track_unknown_space: true
+      rolling_window: true # [NOTE] The route planner (Theta*) plans in a 30 x 30 m area around the robot, mapped or not. Without this, Nav2 refuses every goal outside the map.
+      width: 30
+      height: 30
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
@@ -203,7 +159,7 @@ bt_navigator:
     robot_base_frame: base_footprint
     odom_topic: odom_ekf
     bt_loop_duration: 10
-    default_server_timeout: 20
+    default_server_timeout: 200 # [BUG] ms. With 20 a goal was aborted because the planner answered a little late; the Pi is slower.
     wait_for_service_timeout: 1000
     action_server_result_timeout: 900.0
     navigators: ["navigate_to_pose", "navigate_through_poses"]
