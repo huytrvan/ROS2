@@ -609,6 +609,8 @@ lesson_checks() {   # lesson_checks N
     ;;
   5|6|10)
     local np="$dir/src/rmitbot_navigation/config/nav2_params.yaml" vx
+    if launch_list "$dir/src/rmitbot_navigation/launch/twistmux.launch.py" | grep -q accel_limit; then ok "Hard acceleration limit is the last step before the wheels"
+    else todo "No hard acceleration limit: 0.75 m/s² is exceeded in fast curves and when commands stop" "claude_workspace/instructions/accel_limit_steps_for_huy.md"; fi
     if [[ -f $np ]]; then
       if grep -qE '^[^#]*nav2_mppi_controller::MPPIController' "$np"; then
         ok "L5-1 MPPI controller in use"
@@ -658,8 +660,10 @@ lesson_checks() {   # lesson_checks N
       else todo "L7-1 encoder still divides by 4 (whole numbers): counts are lost" "MyEncoder.cpp line 25: / 4.0"; fi
       if grep -qE '^\s*SerialWatchdog\s*\(' "$fw/src/main.cpp"; then ok "L7-2 watchdog is called in loop()"
       else todo "L7-2 no watchdog: the wheels keep going if ROS or the cable dies" "see L7-2 in claude_workspace/instructions/lessons_2-11_checklist.md"; fi
+      if grep -qE '^platform\s*=\s*espressif32\s*$' "$fw/platformio.ini"; then todo "L7-5 platformio.ini has no version: PlatformIO installs 9.0.0, which does not compile" "platform = espressif32@8.0.0"
+      else ok "L7-5 platformio.ini names a platform version"; fi
     else
-      skip "L7-1 / L7-2 firmware: Harry's 'DC Motor Control' folder not found (set FIRMWARE_DIR=...)"
+      skip "L7-1 / L7-2 / L7-5 firmware: Harry's 'DC Motor Control' folder not found (set FIRMWARE_DIR=...)"
     fi
     if grep -q 'states_data.size()' "$dir/src/rmitbot_firmware/src/rmitbot_interface.cpp"; then ok "L7-3 damaged serial lines are skipped"
     else todo "L7-3 one damaged serial line stops the whole robot link" "claude_workspace/instructions/lesson7_steps_for_huy.md, step A"; fi

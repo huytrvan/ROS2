@@ -1,0 +1,7 @@
+hard ward 5: goals [(5.395, 1.9), (0.0, 0.0)], shortest way [20.5, 20.5] m (without the barrier [6.8, 6.8] m), 2 walkers
+goal 1: reached after 99 s, drove 28.8 m (shortest 20.5), 8 cm from the goal, 0 recoveries
+goal 2: reached after 82 s, drove 21.7 m (shortest 20.5), 6 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 6 cm (at 176 s)
+closest thing: wall at 51 s, robot at (7.42, -3.42), heading 59 deg
+closest to a thing 22 cm, to a person 15 cm
+PASS hard 5

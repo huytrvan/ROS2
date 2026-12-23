@@ -365,3 +365,15 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   wheels, but the link stays dead until ROS is launched again, so both sides are needed.
 - **F22 is in lesson 7 too:** the standard keyboard program brakes at 3.5 m/s2 (simulated motors) when a key is let go, ours at 0.5.
 - **Cannot be fixed in software here:** if the ESP32 itself hangs, the motor drivers keep the last power. Only the emergency stop helps.
+
+## F41: our hard limit of 0.75 m/s2 is exceeded today (23 Dec 2026), steps written for Huy
+- **Huy's limit:** 0.75 m/s2, not even a spike. **Measured** (`lesson5_nav/run.sh accel`, results `results/accel_limit_2026-12-23/`): Nav2 driving 0.73 and 0.80, full speed with
+  full turn 0.85, commands that stop coming 5.0.
+- **Causes:** the wheel controller limits x, y and turning separately; it ignores the push in a curve (speed x turn rate); and after `reference_timeout` it stops without a ramp (F22).
+- **Tried:** Nav2's velocity smoother as the last step with 0.35 per axis: 6 of 7 cases, still 0.78 at full speed with full turn, and a longer stop.
+- **Fix (tested in a copy, 7 of 7):** `accel_limit.py` after `twist_mux`, 0.5 + 0.2 = 0.7 in total. `instructions/accel_limit_steps_for_huy.md`.
+- **My first test drove into the wall at x = 1** and showed 1.3 to 2.8 in Gazebo; moved to open floor.
+
+## F42: Harry's firmware does not compile with today's PlatformIO default (23 Dec 2026)
+- `platform = espressif32` without a version installs 9.0.0 (Arduino 4.0.0); ESP32Encoder 0.11 needs `driver/pcnt.h`, which is gone there.
+- **Fix:** `platform = espressif32@8.0.0` (Arduino 3.3.12). Compiled: original and with the encoder and watchdog fixes. My guess before ("too old") was wrong.

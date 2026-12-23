@@ -1,0 +1,15 @@
+  goal 3.0 0.3: status 4 (4 = arrived)
+  goal 0.0 0.0: status 4 (4 = arrived)
+  goal 3.0 0.3: status 4 (4 = arrived)
+  goal 0.0 0.0: status 5 (4 = arrived)
+  goal 3.0 0.3: status 4 (4 = arrived)
+  goal -1.2 -0.8: status 4 (4 = arrived)
+largest acceleration, m/s2 (limit 0.75)              wheels  Gazebo  speed x turn
+Nav2 round the wall and back                           0.73    0.70    0.11   ok
+Nav2, goal cancelled while driving                     0.50    0.50    0.11   ok
+Nav2, a key press takes over (full speed sideways)     5.00    3.31    0.04   over
+commands: forward, then at once backward               0.64    0.70    0.00   ok
+commands: diagonal, then at once the other way         0.71    0.71    0.00   ok
+commands: full speed and full turn (1.5 rad/s)         0.85    0.80    0.75   over
+commands stop coming at full speed                     5.00    3.48    0.00   over
+FAIL: 3 of 7 over 0.75

@@ -84,8 +84,9 @@ install(
 ## C. Harry's firmware (`Team-KISS-ED3/DC Motor Control`, his repo: agree it with Harry)
 1. **L7-2 watchdog, must be in before the first drive on the floor.** Code: `lessons_2-11_checklist.md`, L7-2.
 2. **L7-1:** `src/MyEncoder.cpp` line 25, `/ 4` becomes `/ 4.0`. Speed is then read in steps of 0.05 rad/s instead of 0.19.
-3. **Ask Harry which `platform` he builds with.** The code uses `ledcAttach`, which needs Arduino core 3; `platform = espressif32` in his
-   `platformio.ini` probably fetches core 2, where it does not compile. His own build used core 3 (IDF 5.5.5). Not tried here yet.
+3. **`platformio.ini`:** `platform = espressif32` becomes `platform = espressif32@8.0.0`. Without the number PlatformIO now installs 9.0.0 (Arduino 4.0.0), and the
+   encoder library does not compile with it (`driver/pcnt.h: No such file`). 8.0.0 is Arduino 3.3, the same as Harry's own build.
+   Compiled here on 23 Dec: Harry's original and the version with 1 and 2 both work (26% of the flash). Not flashed yet.
 
 ## D. Check
 ```bash
@@ -103,7 +104,7 @@ Use the VM or the Pi: on the school PC your account may not open serial ports (n
    Negative = that encoder's A and B pins are swapped (Harry).
 2. **Wheels in the air, motor power on, hand on the emergency stop.** Press `z` until the speed is 0.1 m/s, then `i`. All four must turn forward.
    One wheel racing to full speed = its motor and encoder disagree in sign: stop.
-3. **Still in the air:** drive and pull the USB cable. The wheels must stop within about 1 s.
+3. **Still in the air:** drive and pull the USB cable. The wheels must slow down and stop within about 2 s.
 4. **On the floor, lift down,** 0.1 m/s first, then 0.5 m/s. RViz (`ros2 launch rmitbot_bringup rmitbot.launch.py`) moves the same way.
 5. **Measure robot against RViz** (the PDF's future work). Tape measure, three runs each, use the average:
    - 2 m forward: new `wheels_radius` = 0.0485 x real distance / `/odom` distance
@@ -119,7 +120,7 @@ Use the VM or the Pi: on the school PC your account may not open serial ports (n
 - **Who stops the robot:** no `/cmd_vel` for 1 s: the controller. ROS or the cable dead: the watchdog in the ESP32. ESP32 itself hangs: **only the
   emergency stop**, the motor drivers keep the last power.
 - **After a pulled cable** ROS switches the hardware off and says so in red. Plug in and launch again; it does not reconnect by itself.
-- The watchdog stops hard, without the 0.5 m/s² ramp. First test with the lift down.
+- The watchdog brakes at 0.5 m/s², starting 0.5 s after the last packet, so from 0.5 m/s the robot still rolls about 0.5 m. First test with the lift down.
 
 ## Limits of the test
 The motors, wheels and IMU are simulated (34 rad/s at full power, 0.1 s reaction, my assumption), so braking values are not the real robot's.

@@ -3,7 +3,8 @@
 # a box dropped on the path, and a goal nobody can reach (boxed in). Prints clearance, speed and the result. About 3 to 5 min each. 22 Dec 2026.
 # Run at most two at once: four gave position errors of up to 1.3 m (F28).
 # jerk: records speed and acceleration by hand and with Nav2 (jerk_check.py, jerk_plot.py). LESSON5_WS=DIR tests a copy, NAV_PARAMS=FILE another Nav2 yaml.
-# Usage: bash run.sh tour|events|jerk [OUT_DIR]     Own ROS_DOMAIN_ID and GZ_PARTITION; kills only what it started.
+# accel: the largest acceleration in any situation against our hard limit 0.75 m/s2 (accel_check.py).
+# Usage: bash run.sh tour|events|jerk|accel [OUT_DIR]     Own ROS_DOMAIN_ID and GZ_PARTITION; kills only what it started.
 if [[ $$ != $(ps -o pgid= -p $$ | tr -d ' ') ]]; then exec setsid -w bash "$0" "$@"; fi
 cleanup() {   # stop everything this test started; after 4 s by force, some ROS programs ignore the stop signal and then use a full core for ever
   trap '' TERM; kill -- -$$ 2>/dev/null
@@ -34,6 +35,6 @@ if [[ -n ${NAV_PARAMS:-} ]]; then   # the same launch file with another yaml: te
 fi
 ros2 launch $NAV > "$OUT/nav.log" 2>&1 &
 python3 "$HERE/load_sample.py" $$ "$OUT" &   # processor time and memory of every program
-PY=nav_check.py; [[ $TEST == jerk ]] && PY=jerk_check.py
+PY=nav_check.py; [[ $TEST == jerk ]] && PY=jerk_check.py; [[ $TEST == accel ]] && PY=accel_check.py
 python3 "$HERE/$PY" "$SDF" "$OUT" "$TEST" | tee "$OUT/summary.txt"
 python3 "$HERE/load_sample.py" show "$OUT" | tee "$OUT/load.txt"

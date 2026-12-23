@@ -25,6 +25,9 @@ def send():
 n.create_timer(.05, send); threading.Thread(target=lambda: rclpy.spin(n), daemon=True).start()
 def odom(): o = got['odom'].pose.pose; return o.position.x, o.position.y, 2*math.atan2(o.orientation.z, o.orientation.w)
 def speed(): t = got['odom'].twist.twist; return math.hypot(t.linear.x, t.linear.y)
+def brake():                                                              # how hard the robot stopped at the end, from its true wheel speeds
+    T = [[float(x) for x in l.split(',')] for l in open(OUT + '/true.csv').read().splitlines()[1:-1]]; v = [(t[0], .0485/4*sum(t[5:9])) for t in T]; top = max(x for _, x in v)
+    e = max(i for i, x in enumerate(v) if x[1] > .9*top); b = [i for i in range(e, len(v)) if v[i][1] < .1*top]; return top, .8*top/(v[b[0]][0] - v[e][0]) if b else 0.
 def go(v, t): cmd[:] = v; time.sleep(t); cmd[:] = [0., 0., 0.]; time.sleep(1.8)
 t0 = time.time()
 while time.time() - t0 < 25 and not ('odom' in got and 'joints' in got): time.sleep(.1)
@@ -51,14 +54,12 @@ if CASE in ('silent', 'half', 'unplug'):                                  # ROS 
     if CASE != 'unplug': cmd[:] = [0., 0., 0.]; time.sleep(1); tell('back'); time.sleep(1); cmd[:] = [.3, 0., 0.]; time.sleep(2); say(abs(speed() - .3) < .05, f'ESP32 sends again: /odom says {speed():.2f} m/s, commanded 0.30')
 if CASE == 'key':                                                         # the lesson's own keyboard launch file, bin/xterm holds the key i for 3 s
     talk[0] = False; k = subprocess.Popen(['ros2', 'launch', 'rmitbot_controller', 'teleopkeyboard.launch.py'], stdout=open(OUT + '/key.log', 'w'), stderr=subprocess.STDOUT, start_new_session=True); time.sleep(11); os.killpg(k.pid, signal.SIGINT)
-    T = [[float(x) for x in l.split(',')] for l in open(OUT + '/true.csv').read().splitlines()[1:-1]]; v = [(t[0], .0485/4*sum(t[5:9])) for t in T]; top = max(x for _, x in v)
-    if top < .3: say(False, f'key i held: top speed only {top:.2f} m/s')
-    else:
-        e = max(i for i, x in enumerate(v) if x[1] > .9*top); b = min(i for i in range(e, len(v)) if v[i][1] < .1*top); g = .8*top/(v[b][0] - v[e][0])
-        say(g < .8, f'key i held 3 s: {top:.2f} m/s, after letting go it brakes at {g:.1f} m/s2 (limit 0.5)')
+    top, g = brake()
+    say(top > .3 and g < .8, f'key i held 3 s: {top:.2f} m/s, after letting go it brakes at {g:.1f} m/s2 (limit 0.5)')
 if CASE == 'crash':
-    cmd[:] = [.3, 0., 0.]; time.sleep(2); subprocess.run(['pkill', '-9', '-g', str(ros.pid), '-f', 'ros2_control_node']); time.sleep(3); v = true()[1]
+    cmd[:] = [.5, 0., 0.]; time.sleep(2.5); subprocess.run(['pkill', '-9', '-g', str(ros.pid), '-f', 'ros2_control_node']); time.sleep(3); v = true()[1]
     say(max(abs(x) for x in v) < .5, f'ROS crashes while driving: 3 s later the wheels do {max(abs(x) for x in v):.1f} rad/s')
+    if max(abs(x) for x in v) < .5: say(brake()[1] < .75, f'it brakes at {brake()[1]:.1f} m/s2 (hard limit 0.75)')
 for p in (ros,):
     try: os.killpg(p.pid, signal.SIGINT); p.wait(5)
     except Exception: pass

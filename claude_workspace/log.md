@@ -158,6 +158,8 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
 - **Next: Huy adds `deliver.py`** (`instructions/lesson5_return_to_dock_for_huy.md`), then Claude copies it to lessons 6 and 10. Tell Harry: MPPI, and the servo angle must reach ROS.
 - **23 Dec, lesson 7 started:** PDF and both firmwares read, pretend ESP32 written (`experiments/virtual_esp32/`, `--sim 7`). Driving, wheel order and `/odom` are right.
   Cable faults and a ROS crash leave the wheels turning (F40). Steps: `instructions/lesson7_steps_for_huy.md`. When Huy is done: copy A and B to lessons 8, 9, 10.
+- **23 Dec, hard limit 0.75 m/s2 (Huy):** measured, exceeded today (F41); `accel_limit.py` keeps it in all 7 cases. Huy adds it to lesson 5, then copy to 6 and 10, later `rmit_ros2_ws`.
+- **Firmware compiled here** with `espressif32@8.0.0` (F42), 6 GB in `~/.platformio`. Not flashed.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:

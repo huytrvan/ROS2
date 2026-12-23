@@ -305,7 +305,7 @@ Done checklist:
 - [x] PDF read, launch file and firmware tested against each other with a pretend ESP32 (23 Dec)
 - [ ] L7-3 damaged serial lines, L7-4 keyboard (Huy, steps A and B)
 - [ ] L7-1, L7-2 in Harry's repo (step C)
-- [ ] firmware builds and flashes (PlatformIO; ask Harry about the `platform` line)
+- [ ] firmware builds and flashes (PlatformIO; `platform = espressif32@8.0.0`, compiled here 23 Dec, not flashed yet)
 - [ ] lifted-wheel test: roll each wheel forward by hand, its `/joint_states` speed is positive and has the right name
 - [ ] ESP32 on the PC (`/dev/ttyUSB0`): bringup, active controllers, keyboard drives, RViz agrees
 - [ ] then the Pi: `controller.launch.py` on the Pi (the PDF's `rmit_controller` is a typo), display + keyboard on the PC
@@ -327,26 +327,28 @@ Replace with:
 `Team-KISS-ED3/DC Motor Control/src/MySerial.cpp`:
 1. After `unsigned long Serial_time = 0;` add `unsigned long lastPacketMs = 0; // [NOTE] watchdog: time of the last valid wheel packet`
 2. In `applyPacket`, after `rearRight.setTarget(targets[3]);` add `    lastPacketMs = millis();`
-3. At the end of the file:
+3. At the end of the file (brakes softly, because of our 0.75 m/s² limit):
 ```cpp
-// [NOTE] Watchdog: no valid packet for 0.5 s (about 50 missed packets at 100 Hz) -> all wheel targets 0.
+// [NOTE] Watchdog: no valid packet for 0.5 s (ROS or the cable is dead) -> brake softly to 0.
+// 0.1 rad/s less every 10 ms = 10 rad/s^2 at the wheel = 0.5 m/s^2 for the robot. A hard stop would break our 0.75 m/s^2 limit.
 void SerialWatchdog(MotorChannel &frontLeft, MotorChannel &frontRight,
                     MotorChannel &rearLeft, MotorChannel &rearRight)
 {
-    const unsigned long WATCHDOG_MS = 500;
-    if (millis() - lastPacketMs > WATCHDOG_MS)
+    static unsigned long lastStepMs = 0;
+    if (millis() - lastPacketMs < 500 || millis() - lastStepMs < 10)
+        return;
+    lastStepMs = millis();
+    for (MotorChannel *wheel : {&frontLeft, &frontRight, &rearLeft, &rearRight})
     {
-        frontLeft.setTarget(0.0);
-        frontRight.setTarget(0.0);
-        rearLeft.setTarget(0.0);
-        rearRight.setTarget(0.0);
+        const double target = wheel->getTarget();
+        wheel->setTarget(target > 0 ? fmax(target - 0.1, 0.0) : fmin(target + 0.1, 0.0));
     }
 }
 ```
 `include/MySerial.h`, after the `SerialDataWrite` line:
 `void SerialWatchdog(MotorChannel &frontLeft, MotorChannel &frontRight, MotorChannel &rearLeft, MotorChannel &rearRight);`
 `src/main.cpp`, in `loop()` after `SerialDataWrite(...)`: `  SerialWatchdog(frontLeftMotor, frontRightMotor, rearLeftMotor, rearRightMotor);`
-Caution: a hard stop skips the 0.5 m/s^2 limiter; test with the lift **low** first. Tell Harry (his repo).
+Tested with the pretend ESP32 (brakes at 0.5 m/s²) and compiled for the real one (23 Dec). First test with the lift **low**. Tell Harry (his repo).
 
 ---
 
