@@ -1,0 +1,84 @@
+## b127b
+strip 12.7 mm. Shock = change of speed over 0.1 s, m/s2
+lift   speed   along the floor   up/down   largest tilt   body lifted by   over it
+low    0.10         1.29          0.38         3.0 deg               7 mm          yes
+low    0.15         3.30          0.84         3.0 deg               7 mm          yes
+low    0.20         2.69          0.74         3.0 deg               6 mm          yes
+low    0.30         0.84          1.55         5.9 deg              13 mm          yes
+low    0.50         4.08          2.46         5.6 deg              12 mm          yes
+top    0.10         2.00          0.45         3.1 deg               7 mm          yes
+top    0.15         3.17          0.87         3.1 deg               8 mm          yes
+top    0.20         3.12          0.91         3.1 deg               7 mm          yes
+top    0.30         4.99          1.66        11.5 deg              26 mm          yes
+top    0.50         3.92          1.47         3.6 deg              13 mm          yes
+
+## b100
+strip 10.0 mm. Shock = change of speed over 0.1 s, m/s2
+lift   speed   along the floor   up/down   largest tilt   body lifted by   over it
+low    0.10         0.60          0.32         2.4 deg               5 mm          yes
+low    0.15         1.22          0.46         2.4 deg               5 mm          yes
+low    0.20         0.97          0.79         3.5 deg               7 mm          yes
+low    0.30         2.81          0.87         2.7 deg               7 mm          yes
+low    0.50         1.27          1.62         3.7 deg               8 mm          yes
+top    0.10         3.24          0.74         2.4 deg               6 mm          yes
+top    0.15         3.21          0.52         2.4 deg               5 mm          yes
+top    0.20         2.64          0.65         2.5 deg               5 mm          yes
+top    0.30         2.88          0.97         4.9 deg              10 mm          yes
+top    0.50         4.00          2.69         3.1 deg              13 mm          yes
+
+## b127c
+strip 12.7 mm. Shock = change of speed over 0.1 s, m/s2
+lift   speed   along the floor   up/down   largest tilt   body lifted by   wheels count   really drove   over it
+low    0.10         0.87          0.38         3.0 deg               6 mm   1.34 m       1.31 m        yes
+low    0.15         1.64          0.57         3.0 deg               6 mm   1.39 m       1.34 m        yes
+low    0.20         2.46          0.79         4.1 deg               9 mm   1.43 m       1.37 m        yes
+low    0.30         3.62          1.20         3.9 deg               8 mm   1.57 m       1.44 m        yes
+low    0.50         3.14          1.96         4.7 deg              11 mm   1.68 m       1.66 m        yes
+top    0.10         3.89          0.90         3.0 deg               7 mm   3.09 m       1.57 m        yes
+top    0.15         3.04          0.73         3.0 deg               7 mm   0.44 m       1.34 m        yes
+top    0.20         4.24          1.04         3.1 deg               7 mm   1.05 m       1.37 m        yes
+top    0.30         3.14          1.69         7.0 deg              15 mm   0.92 m       1.44 m        yes
+top    0.50         5.06          2.60         4.0 deg              15 mm   1.06 m       1.65 m        yes
+
+## s127
+strip 12.7 mm. Shock = change of speed over 0.1 s, m/s2
+lift   speed   along the floor   up/down   largest tilt   body lifted by   wheels count   really drove   over it
+low    0.10         2.07          0.52         2.3 deg               6 mm   2.91 m       0.75 m        STUCK
+low    0.15         0.61          0.46         2.3 deg               7 mm   1.42 m       1.59 m        yes
+low    0.20         1.01          0.60         2.3 deg               7 mm   1.22 m       1.37 m        yes
+low    0.30         1.94          1.44         3.3 deg               9 mm   1.25 m       1.44 m        yes
+low    0.50         4.69          1.58         4.1 deg              12 mm   1.50 m       1.65 m        yes
+top    0.10         2.32          0.61         2.3 deg               6 mm   3.26 m       0.99 m        STUCK
+top    0.15         4.42          1.13         2.5 deg               7 mm   3.63 m       0.96 m        STUCK
+top    0.20         3.62          1.26         4.1 deg              10 mm   4.22 m       1.01 m        STUCK
+top    0.30         5.66          1.48         4.9 deg              15 mm   3.37 m       1.82 m        yes
+top    0.50         2.32          2.14         3.0 deg              11 mm   2.22 m       1.65 m        yes
+
+## s127n
+strip 12.7 mm. Shock = change of speed over 0.1 s, m/s2
+lift   speed   along the floor   up/down   largest tilt   body lifted by   wheels count   really drove   over it
+low    0.10         2.11          0.41         2.3 deg               6 mm   2.36 m       1.31 m        yes
+low    0.15         0.65          0.47         2.3 deg               7 mm   1.36 m       1.34 m        yes
+low    0.20         0.81          0.63         2.3 deg               6 mm   1.38 m       1.37 m        yes
+low    0.30         2.18          1.43         3.3 deg               9 mm   1.46 m       1.44 m        yes
+low    0.50         4.69          1.63         4.1 deg              12 mm   1.72 m       1.66 m        yes
+top    0.10         2.87          0.73         2.3 deg               6 mm   3.52 m       1.02 m        STUCK
+top    0.15         1.82          0.72         2.4 deg               7 mm   1.62 m       1.59 m        yes
+top    0.20         4.29          1.28         3.4 deg              10 mm   3.45 m       0.72 m        STUCK
+top    0.30         5.71          1.69         4.6 deg              13 mm   3.13 m       1.65 m        yes
+top    0.50         0.39          2.59         3.3 deg              10 mm   1.66 m       1.66 m        yes
+
+## b127n
+strip 12.7 mm. Shock = change of speed over 0.1 s, m/s2
+lift   speed   along the floor   up/down   largest tilt   body lifted by   wheels count   really drove   over it
+low    0.10         0.93          0.36         3.0 deg               6 mm   1.35 m       1.31 m        yes
+low    0.15         1.55          0.55         3.1 deg               6 mm   1.38 m       1.34 m        yes
+low    0.20         2.21          0.79         3.2 deg               7 mm   1.42 m       1.37 m        yes
+low    0.30         4.12          1.21         3.9 deg               8 mm   1.58 m       1.44 m        yes
+low    0.50         3.17          1.75         4.7 deg              11 mm   1.68 m       1.66 m        yes
+top    0.10         2.53          0.49         3.0 deg               6 mm   3.53 m       0.97 m        STUCK
+top    0.15         3.62          0.87         3.0 deg               6 mm   1.70 m       1.59 m        yes
+top    0.20         3.18          0.87         3.3 deg               7 mm   1.57 m       1.37 m        yes
+top    0.30         4.42          1.14         5.4 deg              16 mm   1.60 m       1.44 m        yes
+top    0.50         3.93          2.47         5.9 deg              14 mm   1.64 m       1.69 m        yes
+

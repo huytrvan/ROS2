@@ -17,6 +17,9 @@ Nothing below is started. The ROS 2 code is Huy's to write (`../../CLAUDE.md` se
 | Lesson 8 | IMU covariances (L8-4) and yaw or yaw rate only | after the IMU is measured |
 | Lesson 11 | camera stays at 640 x 480, about 10 pictures per second (320 x 240 cannot read the tag from 2 m) | 640 x 480 already |
 | Lesson 5, ASM1 DI10 | MPPI Omni without reversing, goals outside the map (`lesson5_mppi_steps_for_huy.md`) | DWB |
+| Hospital ward test, 23 Dec | **Drive with a saved map: slam_toolbox in localization mode (F48, F49), not mapping while driving and not AMCL.** In `nav2_params.yaml`, `global_costmap`: `rolling_window: false`, and remove `width: 30` and `height: 30`. Then the planning area is the whole map. With 30 x 30 m every goal more than 15 m away is refused at once | SLAM and DWB |
+| Same test | Draw the way out and the lift shut on the saved map (black line in the `.pgm`), so Nav2 never plans to leave the ward | no map yet |
+| Low battery (`../methods/battery_and_faults.md`) | no new delivery after 45 minutes since the last full charge, until the battery can be measured | nothing |
 
 ## Worth taking from the archived `ed3_lab_ws`
 Get a file back with `git show 0bb7e49:ed3_lab_ws/<path>`:
@@ -35,3 +38,8 @@ Measure before changing anything: `htop` per node (ASM1 U24), `ros2 topic hz` an
 - Nav2 costmap size and rates, SLAM scan rate; MPPI costs more CPU than DWB.
 - Composable nodes (one process, no copying) for the image pipeline and Nav2.
 - Leave packages that only simulation needs out of the Pi install.
+- **Delivery and sensor watch:** `delivery_and_health_steps_for_huy.md` (`deliver.py`, `health.py`). Both run on the Pi, else a Wi-Fi loss stops the robot half way.
+- **Start slam_toolbox by itself**, not in Nav2's `lifecycle_manager` (F49).
+- **Place on the map:** slam_toolbox with `mode: localization` and the saved map, with the three matcher values of F49. AMCL lost the place in the big ward (F47). Settings that work: `experiments/amcl_replay/u_slam_angle_blur.yaml`. Measure again on the real robot, and its load on the Pi.
+- **Nav2 footprint:** the robot's true shape instead of `robot_radius: 0.3` once it must work in narrow places (F46): `"[[0.17, 0.205], [0.17, -0.205], [-0.17, -0.205], [-0.195, -0.08], [-0.195, 0.08], [-0.17, 0.205]]"`, and `CostCritic: consider_footprint: true`.
+- **Loading (Huy, 23 Dec 2026):** the pharmacist loads the robot at its dock (ASM1). Automatic pick-up at the rack is future work; `slide.py` is the first step towards it. One rule: a person or the robot in an aisle, never both.

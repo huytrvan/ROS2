@@ -1,0 +1,13 @@
+health: ok all the time
+steps (s): 3 Load, 130 Lower tray, 160 Drive to ward, 469 Blocked: wait 60 s, 564 Try again, 870 Lower tray, 870 Return, 956 Approach, 0.2 m/s, 971 Not delivered
+did not get to room 9
+back at the dock: 5 cm off, tray while driving at most 1 cm above its lowest place, 972 s in all
+wrong by (cm), every 5 s: 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 7 6 7 5 7 8 7 6 6 4 4 6 5 7 6 7 5 4 7 5 5 3 4 2 3 1 2 2 2 2 2 2 2 3 3 3 2 2 2 3 4 4 4 4 4 4 15 3 4 3 4 3 3 3 2 7 8 3 4 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 4 4 3 4 4 4 3 4 4 3 11 4 4 5 5 5 6 5 5 39 33 33 33 2 0 1 1 1 1 1 3 3 6 6 4 3 4 4 3 3 3 4 7 3 3 4 4 4 3 3 3 5 6 4 4 5 5 5 4 5 5 8 4 4 3 4 5 6 4 8 6 6 29 6 5 5 4 4 4
+the robot was wrong about its own place by at most 44 cm (at 680 s)
+closest thing: person at 921 s, robot at (0.41, 3.99), heading 199 deg
+largest tilt 4.9 deg at 443 s, robot at (6.43, 4.76)
+closest to a thing 1 cm, to a person 3 cm
+doors opened: 1 1.5, 2 1.5, 3 0.0, 4 0.0, 5 1.5, 6 1.5, 7 1.5, 8 0.0, 9 0.0, counter 1.5, lift 1.1, men 0.0, out 1.6, reception_bottom 0.0, reception_top 0.0, staff 1.5, station_bottom 1.6, station_top 1.6, store_1 0.0, store_2 0.0, women 0.0 (rad, lift in m); through the way out or the lift: visitor 32 times, lift 23 times
+closest person: at 920 s, robot at 0.18 m/s
+came as near as 5.3 m to the goal without a way
+PASS hospital_impossible 1

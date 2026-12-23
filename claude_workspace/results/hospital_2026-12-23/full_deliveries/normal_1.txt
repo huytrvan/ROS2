@@ -1,0 +1,11 @@
+steps (s): 4 Load, 87 Lower tray, 116 Drive to ward, 299 Approach, 0.2 m/s, 308 Raise tray, 337 Badge, 341 Pick up, 347 Lower tray, 379 Return, 531 Approach, 0.2 m/s, 551 Delivered
+parked outside room 9: 6 cm and 11 deg off
+back at the dock: 5 cm off, tray while driving at most 1 cm above its lowest place, 551 s in all
+wrong by (cm), every 5 s: 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 6 6 8 8 8 8 7 6 6 6 7 6 6 7 7 5 3 5 5 4 4 4 4 5 5 4 8 6 6 6 6 4 5 5 5 5 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 6 5 5 4 5 4 3 2 4 4 4 3 3 3 4 3 5 5 5 4 5 4 4 5 6 6 6 7 7 6 5 7 8 6 6
+the robot was wrong about its own place by at most 9 cm (at 137 s)
+closest thing: wall at 158 s, robot at (2.60, 4.96), heading 38 deg
+largest tilt 0.6 deg at 159 s, robot at (2.71, 5.05)
+closest to a thing 13 cm, to a person 8 cm
+doors opened: 1 0.0, 2 1.5, 3 0.0, 4 0.0, 5 1.5, 6 1.5, 7 0.0, 8 0.0, 9 1.5, counter 1.5, lift 1.1, men 0.0, out 1.6, reception_bottom 0.0, reception_top 0.0, staff 1.5, station_bottom 1.6, station_top 1.6, store_1 0.0, store_2 0.0, women 0.0 (rad, lift in m); through the way out or the lift: visitor 21 times, lift 17 times
+closest person: at 262 s, robot at 0.42 m/s
+PASS hospital_normal 1

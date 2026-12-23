@@ -1,0 +1,292 @@
+NOTE: all hospital drives below used the OLD layout (reception in the middle, lift on the right), and its moving doors never opened (a mistake in the test, found afterwards:
+"doors opened: ... 0.0"). People, strips, chairs and falling boxes were real. The new layout (layout_normal.png) has not been driven yet.
+F_, P_, H_ = hospital; bw_, old_ = hard with strips, slam.yaml as it is; sl_, often_ = hard, more frequent correction; vy_ = less sideways; hA = Nav2 as it is, hB = planning area as large as the map.
+
+## H_1
+hospital ward 1: goals [(19.233, 10.8), (0.0, 0.0)], shortest way [26.0, 26.0] m (without the barrier [26.0, 26.0] m), 5 walkers
+goal 1: reached after 86 s, drove 26.8 m (shortest 26.0), 7 cm from the goal, 0 recoveries
+goal 2: reached after 95 s, drove 26.8 m (shortest 26.0), 10 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 22 cm (at 101 s)
+closest thing: stretcher at 121 s, robot at (11.73, 8.18), heading -96 deg
+largest tilt 3.6 deg at 175 s, robot at (-0.00, 1.49)
+closest to a thing 24 cm, to a person 28 cm
+PASS hospital 1
+
+## H_2
+hospital ward 2: goals [(24.1, 10.8), (0.0, 0.0)], shortest way [30.7, 30.7] m (without the barrier [30.7, 30.7] m), 5 walkers
+goal 1: reached after 102 s, drove 31.4 m (shortest 30.7), 4 cm from the goal, 0 recoveries
+goal 2: reached after 129 s, drove 34.3 m (shortest 30.7), 7 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 44 cm (at 109 s)
+closest thing: stretcher at 153 s, robot at (11.56, 8.26), heading -101 deg
+largest tilt 4.4 deg at 94 s, robot at (23.99, 9.30)
+closest to a thing 14 cm, to a person 6 cm
+PASS hospital 2
+
+## H_3
+hospital ward 3: goals [(21.667, 10.8), (0.0, 0.0)], shortest way [28.3, 28.3] m (without the barrier [28.3, 28.3] m), 5 walkers
+goal 1: reached after 95 s, drove 29.0 m (shortest 28.3), 5 cm from the goal, 0 recoveries
+goal 2: reached after 103 s, drove 29.5 m (shortest 28.3), 3 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 17 cm (at 153 s)
+closest thing: wall at 88 s, robot at (21.55, 9.32), heading 104 deg
+largest tilt 3.7 deg at 191 s, robot at (-0.02, 1.51)
+closest to a thing 22 cm, to a person 9 cm
+PASS hospital 3
+
+## H_1nobump
+hospital ward 1: goals [(19.233, 10.8), (0.0, 0.0)], shortest way [26.0, 26.0] m (without the barrier [26.0, 26.0] m), 5 walkers
+goal 1: reached after 85 s, drove 26.7 m (shortest 26.0), 5 cm from the goal, 0 recoveries
+goal 2: reached after 87 s, drove 26.7 m (shortest 26.0), 5 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 23 cm (at 128 s)
+closest thing: wall at 142 s, robot at (6.00, 3.42), heading -89 deg
+largest tilt 0.0 deg at 103 s, robot at (15.19, 8.50)
+closest to a thing 22 cm, to a person 20 cm
+PASS hospital 1
+
+## H_2nobump
+hospital ward 2: goals [(24.1, 10.8), (0.0, 0.0)], shortest way [30.7, 30.7] m (without the barrier [30.7, 30.7] m), 5 walkers
+goal 1: reached after 101 s, drove 31.1 m (shortest 30.7), 6 cm from the goal, 0 recoveries
+goal 2: reached after 128 s, drove 33.7 m (shortest 30.7), 7 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 14 cm (at 118 s)
+closest thing: wheelchair at 123 s, robot at (19.09, 8.31), heading -92 deg
+largest tilt 0.0 deg at 160 s, robot at (9.46, 8.06)
+closest to a thing 21 cm, to a person 8 cm
+PASS hospital 2
+
+## H_1open
+hospital ward 1: goals [(19.233, 10.8), (0.0, 0.0)], shortest way [26.0, 26.0] m (without the barrier [26.0, 26.0] m), 5 walkers
+goal 1: reached after 88 s, drove 26.8 m (shortest 26.0), 7 cm from the goal, 0 recoveries
+goal 2: reached after 93 s, drove 26.9 m (shortest 26.0), 5 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 19 cm (at 95 s)
+closest thing: wall at 80 s, robot at (19.14, 9.29), heading 99 deg
+largest tilt 3.6 deg at 80 s, robot at (19.14, 9.33)
+closest to a thing 25 cm, to a person 20 cm
+PASS hospital 1
+
+## F_1
+hospital ward 1: goals [(19.233, 10.8), (0.0, 0.0)], shortest way [26.0, 26.0] m (without the barrier [26.0, 26.0] m), 5 walkers
+goal 1: reached after 87 s, drove 26.6 m (shortest 26.0), 4 cm from the goal, 0 recoveries
+goal 2: reached after 114 s, drove 28.1 m (shortest 26.0), 9 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 25 cm (at 195 s)
+closest thing: wall at 157 s, robot at (5.96, 3.41), heading -83 deg
+largest tilt 4.3 deg at 79 s, robot at (19.15, 9.33)
+closest to a thing 21 cm, to a person 13 cm
+PASS hospital 1
+
+## F_2
+hospital ward 2: goals [(24.1, 10.8), (0.0, 0.0)], shortest way [30.7, 30.7] m (without the barrier [30.7, 30.7] m), 5 walkers
+goal 1: reached after 100 s, drove 31.2 m (shortest 30.7), 6 cm from the goal, 0 recoveries
+goal 2: reached after 146 s, drove 34.1 m (shortest 30.7), 12 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 72 cm (at 240 s)
+closest thing: wall at 106 s, robot at (23.91, 9.20), heading -26 deg
+largest tilt 3.9 deg at 93 s, robot at (24.05, 9.33)
+closest to a thing 22 cm, to a person 1 cm
+PASS hospital 2
+
+## bw_h5
+hard ward 5: goals [(5.395, 1.9), (0.0, 0.0)], shortest way [20.5, 20.5] m (without the barrier [6.8, 6.8] m), 2 walkers
+goal 1: gave up after 29 s, drove 2.6 m (shortest 20.5), 441 cm from the goal, 15 recoveries
+goal 2: gave up after 20 s, drove 0.3 m (shortest 20.5), 100 cm from the goal, 15 recoveries
+the robot was wrong about its own place by at most 97 cm (at 9 s)
+closest thing: wall at 8 s, robot at (0.42, 0.57), heading 59 deg
+largest tilt 3.5 deg at 5 s, robot at (0.05, 0.80)
+closest to a thing 11 cm, to a person 466 cm
+FAIL hard 5
+
+## bw_h6
+hard ward 6: goals [(7.427, -1.9), (0.0, 0.0)], shortest way [18.0, 18.0] m (without the barrier [8.8, 8.8] m), 2 walkers
+goal 1: too slow after 171 s, drove 42.8 m (shortest 18.0), 4 cm from the goal, 12 recoveries
+goal 2: reached after 58 s, drove 19.7 m (shortest 18.0), 7 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 63 cm (at 61 s)
+closest thing: wall at 116 s, robot at (5.80, -5.19), heading 6 deg
+largest tilt 3.9 deg at 102 s, robot at (5.67, -5.34)
+closest to a thing 14 cm, to a person 3 cm
+FAIL hard 6
+
+## vy_h5
+hard ward 5: goals [(5.395, 1.9), (0.0, 0.0)], shortest way [20.5, 20.5] m (without the barrier [6.8, 6.8] m), 2 walkers
+goal 1: too slow after 186 s, drove 29.5 m (shortest 20.5), 208 cm from the goal, 2 recoveries
+goal 2: reached after 86 s, drove 18.9 m (shortest 20.5), 9 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 91 cm (at 57 s)
+closest thing: wall at 18 s, robot at (0.18, 0.86), heading 69 deg
+largest tilt 4.4 deg at 245 s, robot at (2.19, -4.28)
+closest to a thing 7 cm, to a person 12 cm
+FAIL hard 5
+
+## vy_h6
+hard ward 6: goals [(7.427, -1.9), (0.0, 0.0)], shortest way [18.0, 18.0] m (without the barrier [8.8, 8.8] m), 2 walkers
+goal 1: reached after 160 s, drove 30.6 m (shortest 18.0), 6 cm from the goal, 0 recoveries
+goal 2: too slow after 171 s, drove 22.0 m (shortest 18.0), 951 cm from the goal, 10 recoveries
+the robot was wrong about its own place by at most 88 cm (at 262 s)
+closest thing: wall at 72 s, robot at (3.42, 0.72), heading 205 deg
+largest tilt 5.2 deg at 105 s, robot at (2.62, -4.30)
+closest to a thing 10 cm, to a person 7 cm
+FAIL hard 6
+
+## sl_h5
+hard ward 5: goals [(5.395, 1.9), (0.0, 0.0)], shortest way [20.5, 20.5] m (without the barrier [6.8, 6.8] m), 2 walkers
+goal 1: wrong place after 89 s, drove 26.6 m (shortest 20.5), 42 cm from the goal, 1 recoveries
+goal 2: reached after 84 s, drove 22.4 m (shortest 20.5), 2 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 47 cm (at 38 s)
+closest thing: wall at 38 s, robot at (2.03, -4.05), heading 22 deg
+largest tilt 5.9 deg at 99 s, robot at (6.22, -0.03)
+closest to a thing 17 cm, to a person 10 cm
+FAIL hard 5
+
+## sl_h6
+hard ward 6: goals [(7.427, -1.9), (0.0, 0.0)], shortest way [18.0, 18.0] m (without the barrier [8.8, 8.8] m), 2 walkers
+goal 1: reached after 108 s, drove 30.6 m (shortest 18.0), 9 cm from the goal, 0 recoveries
+goal 2: reached after 74 s, drove 19.8 m (shortest 18.0), 5 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 39 cm (at 15 s)
+closest thing: wall at 102 s, robot at (7.26, -1.03), heading 195 deg
+largest tilt 4.4 deg at 31 s, robot at (3.59, 1.03)
+closest to a thing 15 cm, to a person 5 cm
+PASS hard 6
+
+## old_1
+hard ward 1: goals [(9.226, 1.9), (0.0, 0.0)], shortest way [18.3, 18.3] m (without the barrier [10.6, 10.6] m), 2 walkers
+goal 1: reached after 106 s, drove 30.4 m (shortest 18.3), 5 cm from the goal, 0 recoveries
+goal 2: reached after 72 s, drove 19.8 m (shortest 18.3), 5 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 41 cm (at 153 s)
+closest thing: wall at 111 s, robot at (9.04, 1.13), heading -12 deg
+largest tilt 3.5 deg at 65 s, robot at (1.85, -3.47)
+closest to a thing 15 cm, to a person 17 cm
+PASS hard 1
+
+## old_3
+hard ward 3: goals [(5.48, 1.9), (0.0, 0.0)], shortest way [20.4, 20.4] m (without the barrier [6.9, 6.9] m), 2 walkers
+goal 1: gave up after 55 s, drove 8.2 m (shortest 20.4), 441 cm from the goal, 15 recoveries
+goal 2: gave up after 20 s, drove 0.3 m (shortest 20.4), 176 cm from the goal, 15 recoveries
+the robot was wrong about its own place by at most 84 cm (at 33 s)
+closest thing: wall at 25 s, robot at (2.09, 1.13), heading -10 deg
+largest tilt 3.5 deg at 31 s, robot at (2.24, 0.88)
+closest to a thing 16 cm, to a person 460 cm
+FAIL hard 3
+
+## old_4
+hard ward 4: goals [(9.237, 1.9), (0.0, 0.0)], shortest way [18.3, 18.3] m (without the barrier [10.7, 10.7] m), 2 walkers
+goal 1: too slow after 173 s, drove 39.3 m (shortest 18.3), 809 cm from the goal, 0 recoveries
+goal 2: reached after 6 s, drove 1.4 m (shortest 18.3), 6 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 23 cm (at 43 s)
+closest thing: barrier at 19 s, robot at (3.35, -0.20), heading -17 deg
+largest tilt 4.3 deg at 43 s, robot at (-0.05, 0.79)
+closest to a thing 15 cm, to a person 413 cm
+FAIL hard 4
+
+## old_5b
+hard ward 5: goals [(5.395, 1.9), (0.0, 0.0)], shortest way [20.5, 20.5] m (without the barrier [6.8, 6.8] m), 2 walkers
+goal 1: reached after 108 s, drove 30.3 m (shortest 20.5), 10 cm from the goal, 0 recoveries
+goal 2: reached after 73 s, drove 21.9 m (shortest 20.5), 4 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 49 cm (at 23 s)
+closest thing: wall at 64 s, robot at (7.53, -3.64), heading 58 deg
+largest tilt 4.4 deg at 117 s, robot at (6.18, 0.05)
+closest to a thing 18 cm, to a person 17 cm
+PASS hard 5
+
+## often_1
+hard ward 1: goals [(9.226, 1.9), (0.0, 0.0)], shortest way [18.3, 18.3] m (without the barrier [10.6, 10.6] m), 2 walkers
+goal 1: reached after 114 s, drove 30.3 m (shortest 18.3), 11 cm from the goal, 0 recoveries
+goal 2: reached after 74 s, drove 19.2 m (shortest 18.3), 6 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 20 cm (at 72 s)
+closest thing: wall at 111 s, robot at (9.04, 0.64), heading 10 deg
+largest tilt 4.9 deg at 20 s, robot at (-0.15, 0.85)
+closest to a thing 15 cm, to a person 8 cm
+PASS hard 1
+
+## often_3
+hard ward 3: goals [(5.48, 1.9), (0.0, 0.0)], shortest way [20.4, 20.4] m (without the barrier [6.9, 6.9] m), 2 walkers
+goal 1: reached after 102 s, drove 28.9 m (shortest 20.4), 17 cm from the goal, 0 recoveries
+goal 2: reached after 73 s, drove 22.0 m (shortest 20.4), 5 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 35 cm (at 54 s)
+closest thing: wall at 55 s, robot at (3.76, -3.97), heading 20 deg
+largest tilt 4.5 deg at 55 s, robot at (3.67, -3.82)
+closest to a thing 15 cm, to a person 12 cm
+PASS hard 3
+
+## often_4
+hard ward 4: goals [(9.237, 1.9), (0.0, 0.0)], shortest way [18.3, 18.3] m (without the barrier [10.7, 10.7] m), 2 walkers
+goal 1: reached after 142 s, drove 33.0 m (shortest 18.3), 9 cm from the goal, 1 recoveries
+goal 2: reached after 56 s, drove 19.1 m (shortest 18.3), 2 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 34 cm (at 140 s)
+closest thing: barrier at 26 s, robot at (3.36, -0.26), heading -25 deg
+largest tilt 5.3 deg at 55 s, robot at (-0.02, 0.82)
+closest to a thing 12 cm, to a person 2 cm
+PASS hard 4
+
+## often_5b
+hard ward 5: goals [(5.395, 1.9), (0.0, 0.0)], shortest way [20.5, 20.5] m (without the barrier [6.8, 6.8] m), 2 walkers
+goal 1: reached after 100 s, drove 30.2 m (shortest 20.5), 14 cm from the goal, 0 recoveries
+goal 2: reached after 74 s, drove 21.6 m (shortest 20.5), 5 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 30 cm (at 34 s)
+closest thing: wall at 55 s, robot at (7.39, -3.64), heading 28 deg
+largest tilt 4.7 deg at 94 s, robot at (5.38, 0.85)
+closest to a thing 18 cm, to a person 15 cm
+PASS hard 5
+
+## hA
+hospital ward 1: goals [(19.233, 10.8), (0.0, 0.0)], shortest way [25.7, 25.7] m (without the barrier [25.7, 25.7] m), 5 walkers
+goal 1: gave up after 0 s, drove 0.0 m (shortest 25.7), 2206 cm from the goal, 0 recoveries
+goal 2: reached after 0 s, drove 0.0 m (shortest 25.7), 0 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 2 cm (at 2 s)
+closest thing: wall at 0 s, robot at (0.00, -0.00), heading -0 deg
+largest tilt 0.0 deg at 2 s, robot at (0.00, -0.00)
+closest to a thing 73 cm, to a person 759 cm
+FAIL hospital 1
+
+## hB
+hospital ward 1: goals [(19.233, 10.8), (0.0, 0.0)], shortest way [25.7, 25.7] m (without the barrier [25.7, 25.7] m), 5 walkers
+goal 1: reached after 92 s, drove 26.2 m (shortest 25.7), 4 cm from the goal, 0 recoveries
+goal 2: reached after 99 s, drove 26.5 m (shortest 25.7), 4 cm from the goal, 0 recoveries
+the robot was wrong about its own place by at most 46 cm (at 101 s)
+closest thing: wall at 101 s, robot at (19.42, 9.31), heading -26 deg
+largest tilt 4.2 deg at 185 s, robot at (0.01, 1.48)
+closest to a thing 13 cm, to a person 28 cm
+PASS hospital 1
+
+## P_1
+hospital ward 1: goals [(19.233, 8.75), (0.0, 0.0)], shortest way [24.3, 24.3] m (without the barrier [24.3, 24.3] m), 5 walkers
+goal 1: reached after 79 s, drove 25.0 m (shortest 24.3), 5 cm from the goal, 0 recoveries, 1 deg off the wanted direction
+goal 2: reached after 107 s, drove 25.4 m (shortest 24.3), 4 cm from the goal, 0 recoveries, 12 deg off the wanted direction
+the robot was wrong about its own place by at most 15 cm (at 181 s)
+closest thing: chair at 162 s, robot at (3.65, 2.73), heading 228 deg
+largest tilt 3.0 deg at 180 s, robot at (-0.06, 1.56)
+closest to a thing 23 cm, to a person 9 cm
+PASS hospital 1
+
+## P_2
+hospital ward 2: goals [(24.1, 8.75), (0.0, 0.0)], shortest way [28.9, 28.9] m (without the barrier [28.9, 28.9] m), 5 walkers
+goal 1: reached after 92 s, drove 29.1 m (shortest 28.9), 5 cm from the goal, 0 recoveries, 2 deg off the wanted direction
+goal 2: reached after 110 s, drove 29.3 m (shortest 28.9), 12 cm from the goal, 0 recoveries, 11 deg off the wanted direction
+the robot was wrong about its own place by at most 28 cm (at 197 s)
+closest thing: wall at 197 s, robot at (-0.21, 1.40), heading -113 deg
+largest tilt 4.4 deg at 196 s, robot at (-0.16, 1.50)
+closest to a thing 12 cm, to a person 13 cm
+PASS hospital 2
+
+## P_3
+hospital ward 3: goals [(21.667, 8.75), (0.0, 0.0)], shortest way [26.5, 26.5] m (without the barrier [26.5, 26.5] m), 5 walkers
+drop_tall fell 1.2 m in front of the robot at (12.2, 4.1), 13 m into goal 1
+goal 1: reached after 87 s, drove 26.6 m (shortest 26.5), 7 cm from the goal, 0 recoveries, 1 deg off the wanted direction
+drop_low fell 1.2 m in front of the robot at (6.0, 2.7), 18 m into goal 2
+goal 2: reached after 108 s, drove 26.5 m (shortest 26.5), 17 cm from the goal, 0 recoveries, 9 deg off the wanted direction
+the robot was wrong about its own place by at most 21 cm (at 190 s)
+closest thing: wall at 189 s, robot at (-0.08, 1.44), heading -115 deg
+largest tilt 2.6 deg at 188 s, robot at (-0.06, 1.55)
+closest to a thing 24 cm, to a person 43 cm
+flat box (8 cm high, under the lidar): passed at 11 cm
+doors opened: 2 0.0, 3 0.0, 7 0.0, 9 0.0, lift 0.0, out 0.0 (rad, lift in m); through the way out or the lift: visitor 7 times
+PASS hospital 3
+
+## P_4
+hospital ward 4: goals [(24.1, 8.75), (0.0, 0.0)], shortest way [28.9, 28.9] m (without the barrier [28.9, 28.9] m), 5 walkers
+drop_tall fell 1.2 m in front of the robot at (5.5, 2.4), 7 m into goal 1
+goal 1: reached after 95 s, drove 29.4 m (shortest 28.9), 8 cm from the goal, 0 recoveries, 10 deg off the wanted direction
+drop_low fell 1.2 m in front of the robot at (0.3, 8.1), 24 m into goal 2
+goal 2: reached after 177 s, drove 32.7 m (shortest 28.9), 23 cm from the goal, 0 recoveries, 11 deg off the wanted direction
+the robot was wrong about its own place by at most 32 cm (at 267 s)
+closest thing: trolley at 33 s, robot at (5.14, 2.86), heading -7 deg
+largest tilt 2.5 deg at 265 s, robot at (0.07, 1.60)
+closest to a thing 10 cm, to a person 3 cm
+flat box (8 cm high, under the lidar): passed at 43 cm
+doors opened: 1 0.0, 3 0.0, 7 0.0, 9 0.0, lift 0.0, out 0.0 (rad, lift in m); through the way out or the lift: visitor 16 times
+PASS hospital 4
+

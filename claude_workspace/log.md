@@ -160,6 +160,10 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   Cable faults and a ROS crash leave the wheels turning (F40). Steps: `instructions/lesson7_steps_for_huy.md`. When Huy is done: copy A and B to lessons 8, 9, 10.
 - **23 Dec, hard limit 0.75 m/s2 (Huy):** measured, exceeded today (F41); `accel_limit.py` keeps it in all 7 cases. Huy adds it to lesson 5, then copy to 6 and 10, later `rmit_ros2_ws`.
 - **Firmware compiled here** with `espressif32@8.0.0` (F42), 6 GB in `~/.platformio`. Not flashed.
+- **23 Dec, evening: bumps, vision, a realistic ward (Huy's ideas).** Strips added to the hard and impossible wards (`experiments/bumps/` measures one strip), new level `hospital`.
+  Strips make the robot lose its place without a saved map (F43); goals over 15 m away are refused (F44). Vision not needed for obstacles, people or bumps.
+  Parking outside the patient room (ASM1). Battery: about 18 to 20 deliveries, but nothing measures the battery. Results: `results/hospital_2026-12-23/`.
+- **Next: Huy changes three numbers** (`instructions/slam_more_often_steps_for_huy.md`), then Claude copies them to lessons 4 and 6.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
@@ -180,3 +184,22 @@ Then: offline test for all, `--sim 3` .. `--sim 6`.
   then put the numbers into the sim and L8-4 (`methods/sensor_checks_imu_lidar.md`).
 - Measure the tutorial room (tape, `methods/room_to_gazebo.md`), fill `tutorial_room.yaml`, then SLAM/Nav2 there (lessons 4, 5).
 - F17: move the lesson 6 AprilTag in front of the ed3_room wall (Huy's choice).
+- **Hospital layout, round 2 (23 Dec 2026, Huy's notes):** store doors, gate at the nurse station, even chair rows, people who sway, step aside and change pace, pharmacy merged with room 2
+  (window, racks A to E, L-corner, hand-over by the pharmacist, door that opens for the robot). Checked: 120 wards without overlaps or places too tight for people; two wards watched for 60 s with a dummy
+  in the robot's place: nobody touched anything, medicine handed over in both. **No robot has driven in this layout: waits for Huy's OK** (`results/hospital_2026-12-23/layout_normal.png`).
+- **Hospital layout, round 3 (Huy's notes):** pharmacy mirrored (window away from the lift), counter, racks A to G with 0.75 m aisles, toilets, staff room, chair rows up to 8. 120 wards checked, hand-over
+  watched in 4 wards with a dummy. Huy wants more changes first: **do not drive the robot until Huy approves the drawing.**
+- **Hospital layout, round 4 (Huy's notes):** more chairs (59 to 74), reception with counter and two gates, rack B longer (5 places), racks with 4 levels, staff room only through the nurse station,
+  AprilTags on all doors except toilets, a small one at every rack place. Checked offline only (Huy: do not simulate yet): 120 wards, world file valid, all 44 tags read back with the AprilTag library.
+  OpenCV draws the tags upside down compared with lesson 6: turned. Next after Huy's OK: people and doors without the robot, then drives, then the tag test with lesson 6's robot.
+- **Hospital layout, round 5 (Huy's notes):** three levels (normal, hard, impossible), 5 / 10 / 10 people who pause but never step aside, station gates, bed and repair work in the corridors, circled chairs removed.
+  Checked offline only, 60 wards per level. The top corridor is always 2 to 5 m shorter, so "hard" closes that one: closing the bottom one would not have forced a detour. **Waits for Huy's OK, nothing simulated.**
+- **Hospital layout, round 6 (Huy's notes):** racks as in his sketch (35 places instead of 29), pharmacy entrance without a door, no-go areas on the robot's map and in the verdict, things the robot never
+  sees are only drawn. 60 wards per level checked offline. **Waits for Huy's OK, nothing simulated.** Rack aisles 0.7 m in all levels (Huy: tight, so that the robot strafes).
+- **Round 7 (Huy's notes):** A1, F1, G1 removed (dead corners), J along the whole bottom wall (38 places), counters all round the pharmacist with a swing door. Checked offline. **Waits for Huy's OK.**
+- **Rounds 8 to 10 (Huy, approved: simulate):** racks up to the doorway, 4 units each, 46 cm deep so that the aisles stay 52 cm (no room to turn); rack K; dock in the corner; stretcher gone; seats on the right outer wall.
+  Doors open only when their person walks through. Film from above with captions (`FILM=1`). Rack slide solved after a first solution that did not hold (F46, F47).
+- **Decision (Huy, 23 Dec 2026):** main test = the pharmacist loads the robot at its dock (ASM1), then room 9 and back. The rack slide with the pharmacist beside it stays as backup (`RACK=1`), a step towards automatic pick-up.
+- **Whole deliveries (Huy: tray, ConOps step by step, faults, "no surprises at integration"), 23 Dec 2026, late evening:** `deliver.py` runs all ASM1 steps. Full drives failed first: AMCL got lost (F47), now slam_toolbox on a saved map (F48, F49).
+  Passed with video: normal 1, hard 1, impossible 1. The deliberately worse robot found the gyro drift at the dock (F51). Traps in the delivery program: F50. Back and forth at a blocked place: F52.
+  `health.py` finds all 14 built-in faults (`methods/faults.md`), slippery floor: `experiments/slip/`. Steps for Huy: `instructions/delivery_and_health_steps_for_huy.md`. For Harry: `methods/integration_risks.md`, section 1.

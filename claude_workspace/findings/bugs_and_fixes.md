@@ -377,3 +377,62 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 ## F42: Harry's firmware does not compile with today's PlatformIO default (23 Dec 2026)
 - `platform = espressif32` without a version installs 9.0.0 (Arduino 4.0.0); ESP32Encoder 0.11 needs `driver/pcnt.h`, which is gone there.
 - **Fix:** `platform = espressif32@8.0.0` (Arduino 3.3.12). Compiled: original and with the encoder and watchdog fixes. My guess before ("too old") was wrong.
+
+## F43: a door strip makes the robot lose its place (23 Dec 2026), steps written for Huy
+- **Seen:** hard wards with 10 to 12.7 mm strips: 2 of 6 passed, the robot was up to 97 cm wrong about its place. Without strips such wards passed before.
+- **Cause:** on the strip the wheels turn without driving (worst: 3.5 m counted, 1.0 m driven), the EKF believes them, and SLAM corrects only every 0.5 m.
+- **Fix (tested in a copy, 5 of 6):** three numbers in `slam.yaml`. With a saved map 11 of 11 large-ward drives passed without it. `methods/vision_and_bumps.md`.
+
+## F44: Nav2 refuses every goal more than 15 m away (23 Dec 2026), for the final project
+- `global_costmap` is a 30 x 30 m window around the robot; the goal 19 m away in the hospital ward was refused after 0 s ("outside bounds"). ASM1's 10 m test is not affected.
+- **Fix with a saved map:** `rolling_window: false`, no `width` and `height`. Written down in `instructions/final_project_rmit_ros2_ws.md`. The lessons stay as they are.
+
+## F45: people still pass very close (23 Dec 2026), OPEN
+- Closest 1 cm (hospital ward 2) and 2 cm (hard 4), nothing touched. Part of F36. Our people stop only when the robot is right in front of them.
+
+## F46: Nav2 cannot enter an aisle that is too narrow to turn in (23 Dec 2026), solved in the test with a small slide program
+- **Seen:** 52 cm aisles between the racks, robot 41 cm wide and 37 cm long, 53 cm needed to turn. The robot stood in front of the aisle at an angle, or turned there and got stuck.
+- **Causes:** (1) Theta* plans where to go, not which way to face; (2) `robot_radius: 0.3` makes it a 60 cm circle; (3) MPPI's `PathAngleCritic` turns it to its driving direction; (4) Nav2's recovery spins it; (5) F47.
+- **Did not hold:** true footprint + 2.5 cm map + that critic off between the racks. Passed 1 ward on the old layout, failed 2 of 2 on the next one.
+- **Holds:** Nav2 only parks the robot in front of the aisle, already turned, with its true shape; `experiments/random_ward/slide.py` slides it in and keeps it in the middle with the lidar.
+  Files frozen, then 5 of 5 wards passed (D2, J5, D1, C2, J5): in after 16 to 24 s, 1 to 6 cm from the place, no retries, 5 to 6 cm to the racks at the closest.
+- **Limits:** racks E and F not in those five (E2 passed before the freeze); only simulation; `slide.py` sees a person only just beside it, it must first check the whole aisle.
+
+## F47: AMCL loses the place in the big ward (23 Dec 2026), replaced by slam_toolbox on a saved map (F48)
+- **Seen:** full hospital drives failed: up to 245 cm lost, parked 6 m away.
+- **Cause:** every door strip costs 10 to 30 cm of wheel odometry. Between bed, closed corridor and people only 34 to 55% of the beams fit the map, and AMCL then slides away.
+- **My first fix was wrong (overfitted):** `likelihood_field_prob` was best on two short pharmacy drives and failed the first full drive. Lesson: choose settings on drives the robot has not seen, and with a worse robot than the simulated one.
+- Tried without success: 15 AMCL settings (beam skipping, recovery, more beams and particles), chairs drawn on the map.
+
+## F48: slam_toolbox in localization mode keeps its place (23 Dec 2026), our choice for the final project
+- **What:** the same package as in lesson 4, but it loads a saved map (`mode: localization`, `map_file_name`) and matches the lidar against it. It remembers the last scans too, so people and strips disturb it less.
+- **Measured on recorded drives** (`experiments/amcl_replay/`): 3 to 6 cm mean, 26 cm at worst. "Worse robot" (3% too long, 5% sideways slip, 4% wrong turns, drifting gyro): 4 to 9 cm mean, 24 cm at worst, also with a map made by that worse robot. AMCL with the worse robot: 6 to 32 cm mean, 82 cm and more at worst.
+- **Limits:** simulation only. The load on the Pi is not measured yet.
+
+## F49: three traps with a saved slam_toolbox map (23 Dec 2026)
+1. **Picture and map turned by 2 deg against each other.** The `.pgm` Nav2 plans on was turned by 2 deg against the place slam_toolbox reports: 60 cm wrong in the far corner, so it parked beside the room.
+   Gone with `angle_variance_penalty: 0.03` (was 1.0), `minimum_angle_penalty: 0.5` (was 0.9), `correlation_search_space_smear_deviation: 0.05` (was 0.1): the matcher may now correct the heading. Found by trying five settings, not from the source code.
+2. **Saved over an old file, two maps could not be loaded** (`vector::reserve`), although saving said "result=0". New names always worked. Save under a new name and **load it once before you trust it**.
+3. **It loads longer than Nav2's lifecycle manager waits**, so Nav2 gives up at the start. Start slam_toolbox by itself, not in the `node_names` of `lifecycle_manager`.
+
+## F50: two traps in the delivery program (23 Dec 2026), fixed in `experiments/delivery/deliver.py`
+1. **"0 m to go" does not mean arrived.** When Nav2 has no path for a moment (a person in the way), `distance_remaining` is 0. The program took that for the approach and crept at 0.2 m/s for the rest of the way. Now 0 is ignored.
+2. **`nav.waitUntilNav2Active()` can wait for ever:** it asks once, and an answer got lost ("failed to send response to /bt_navigator/get_state"). The program now asks again every 2 to 3 s. The same can happen on the Pi at start-up.
+
+## F51: the gyro drifts while the robot is loaded, then it cannot leave the dock (23 Dec 2026), solved in the test, Huy/Harry for the robot
+- **Seen** only with the deliberately worse robot: standing still at the dock for loading, it believed after 2 minutes that it had turned by 25 deg. Nav2: "Optimizer fail to compute path", for ever.
+- **Cause:** a gyro always reports a tiny turn (0.002 rad/s here, 7 deg a minute). The EKF adds it up, and slam_toolbox does not match the lidar while the robot stands still.
+- **Fix:** `experiments/health/gyro_zero.py`, 40 lines: wheels still for 1 s = the gyro must say 0, so what it says is its error, take it off (also while driving). After it: 0.1 deg.
+- **On the robot** best inside Harry's firmware (it has wheels and gyro, 100 times a second, no load on the Pi). Else this program, with the IMU published as `/imu_raw`.
+- **Lesson:** my "worse robot" in the recordings drifted only while driving, so it hid this.
+
+## F52: the robot goes back and forth in front of a blocked place (23 Dec 2026), two numbers, Huy to add
+- **Seen:** two people stood talking in a narrow place. The robot came, turned away, came back, for up to 6 minutes. Picture: `results/hospital_2026-12-23/full_deliveries/back_and_forth_before.png`.
+- **Cause:** `global_costmap` adds obstacles up to 2.5 m away (`obstacle_max_range`) but erases them up to 3.0 m away (`raytrace_max_range`). From 2.5 to 3 m it wipes the blocked place off its own map, and the short way looks free again.
+  Those are Nav2's usual numbers. Probably also the reason for F39 (hard ward too slow), not tested again.
+- **Fix:** both 10.0 in `global_costmap` (the lidar sees 12 m). The same ward afterwards: no more back and forth, home in 107 s instead of "too slow".
+- **Tried first, did not help:** Nav2's behaviour tree that plans anew only every 10 s.
+- **Still possible:** when all ways are blocked at once, Nav2 clears its map and tries again. Then `deliver.py`'s 60 s wait and second try help.
+
+## F53: a simulated person walked into the robot (23 Dec 2026), fault of the test, fixed
+People stopped when the robot was in the direction they wanted to go, but not while they went round somebody else. Now that direction is checked too, and the test prints who moved towards whom. Two people who meet where only one fits: one turns back.

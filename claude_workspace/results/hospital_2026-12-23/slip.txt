@@ -1,0 +1,6 @@
+friction 0.3  forward : top speed 0.50 m/s, stops within  26 cm (the wheels say  25), whole way 200 cm (the wheels say 200), turned -0.0 deg
+friction 0.3  sideways: top speed 0.50 m/s, stops within  25 cm (the wheels say  25), whole way 200 cm (the wheels say 201), turned +0.0 deg
+friction 0.1  forward : top speed 0.50 m/s, stops within  25 cm (the wheels say  25), whole way 200 cm (the wheels say 201), turned -0.0 deg
+friction 0.1  sideways: top speed 0.50 m/s, stops within  25 cm (the wheels say  25), whole way 200 cm (the wheels say 200), turned -0.0 deg
+friction 0.05 forward : top speed 0.50 m/s, stops within  37 cm (the wheels say  25), whole way 201 cm (the wheels say 201), turned +0.1 deg
+friction 0.05 sideways: top speed 0.50 m/s, stops within  37 cm (the wheels say  25), whole way 200 cm (the wheels say 200), turned +0.3 deg

@@ -433,5 +433,13 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
   done, cascaded and committed the same evening, his ogre2 edits included. Handover entry at the end of `claude_workspace/log.md`.
 - **Lesson 7 without the robot (23 Dec 2026):** `--sim 7` runs its launch file against a pretend ESP32 with Harry's firmware (`experiments/virtual_esp32/`).
 - **Hard limit (Huy, 23 Dec 2026): never more than 0.75 m/s², not even a spike.** `accel_limit.py` after `twist_mux` (`instructions/accel_limit_steps_for_huy.md`), soft watchdog in the ESP32. Check: `lesson5_nav/run.sh accel`.
-- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F42),
+- **Hospital ward test (Huy's ideas, 23 Dec 2026):** `experiments/random_ward/run.sh hospital_normal|hospital_hard|hospital_impossible SEED`: 26 x 17 m, people, moving doors, strips. The robot never enters
+  a patient room (ASM1 scope, camera privacy): it parks outside, facing the door. Final robot: saved map, not SLAM (F43, F44). `methods/vision_and_bumps.md`, `methods/battery_and_faults.md`.
+- **Rule (Huy, 23 Dec 2026): people never make way for the robot, the robot makes way for people.** In tests they may pause when it is close, never step aside; touching one = fail.
+- **Loading (Huy, 23 Dec 2026):** main test = the pharmacist fetches the medicine and loads the robot at its dock (ASM1). The robot sliding into the rack aisle itself (`RACK=1`, `slide.py`) is the backup test, for automatic pick-up later. Never a person and the robot in one aisle.
+- **Whole delivery as in ASM1 Table 3 (Huy, 23 Dec 2026):** `experiments/delivery/deliver.py` (load, tray down, drive, tray up, badge, pick up, tray down, dock). Never drives unless the bottom switch says the tray is down.
+  The place comes from **slam_toolbox on a saved map**, not AMCL (F47 to F49). Sensor watch: `experiments/health/health.py` with the limits and `gyro_zero.py` (F51); on a fault it stops and waits for a badge. All cases: `methods/faults.md`.
+  Always test with the deliberately worse robot too (`random_ward/README.md`): it found the gyro problem that the perfect one hid.
+- **No-go (Huy, 23 Dec 2026):** the robot drives only in corridors and the pharmacy: never into rooms, toilets, stores, reception, nurse station, lift or outside. On the saved map their doors are drawn shut.
+- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F53),
   `instructions/lessons_2-11_checklist.md` (replaces the study-project checklist named in 9.5), `methods/`.
