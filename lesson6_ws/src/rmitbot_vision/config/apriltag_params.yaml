@@ -2,7 +2,9 @@
   ros__parameters:
     image_transport: raw
     family: 36h11
-    size: 0.1215 #6/8*0.162
+    size: 0.1296 # [BUG] 
+    # - Black square = 8 of the 10 squares of the picture, i.e. 0.8 * 0.162. 
+    # - The Lesson 6 PDF's 6/8 makes every distance about 5% too short, according to our test.
     max_hamming: 0
     profile: false        # print profiling information to stdout
 

@@ -60,7 +60,7 @@ def generate_launch_description():
         package="controller_manager",
         executable="spawner",
         arguments=[
-            'lift_controller','--param-file', config_controller
+            'lift_controller', 'camera_tilt_controller', '--param-file', config_controller
         ],
     )
     # ---------------------------------------------------------------------------------

@@ -33,8 +33,15 @@ def generate_launch_description():
             ], 
     ) 
 
+    tag_tilt_node = Node(
+        package='rmitbot_vision',
+        executable='tag_tilt.py',
+        output='screen'
+    )
+
     return LaunchDescription([
         apriltag_node, 
+        tag_tilt_node
     ])
 
 

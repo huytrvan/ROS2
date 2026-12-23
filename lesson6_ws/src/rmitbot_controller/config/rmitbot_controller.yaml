@@ -9,6 +9,9 @@ controller_manager:
     lift_controller:
       type: position_controllers/JointGroupPositionController
 
+    camera_tilt_controller:
+      type: position_controllers/JointGroupPositionController
+
     mecanum_drive_controller:
       type: mecanum_drive_controller/MecanumDriveController
 
@@ -51,6 +54,10 @@ mecanum_drive_controller:
 lift_controller:
   ros__parameters:
     joints: ["lift_carriage_joint"]
+
+camera_tilt_controller:
+  ros__parameters:
+    joints: ["camera_tilt_joint"]
 
 # [NOTE] 
 # - Lift motion profile (see 'scripts/lift_ramp.py'), where min/max must equal the command limits in 'rmitbot_ros2_control.xacro'.
