@@ -299,8 +299,13 @@ Done checklist:
 **Key idea:** packet order FL, FR, RL, RR on both sides (agreed 17 Dec). Flash **Harry's firmware**
 (`Team-KISS-ED3/DC Motor Control`), not the starter in `lesson7_ws/src/rmitbot_firmware/`.
 
+**Steps for Huy: `lesson7_steps_for_huy.md`** (L7-1 to L7-4 and the real-robot order). Tested without the robot: `--sim 7`.
+
 Done checklist:
-- [ ] firmware builds and flashes (PlatformIO)
+- [x] PDF read, launch file and firmware tested against each other with a pretend ESP32 (23 Dec)
+- [ ] L7-3 damaged serial lines, L7-4 keyboard (Huy, steps A and B)
+- [ ] L7-1, L7-2 in Harry's repo (step C)
+- [ ] firmware builds and flashes (PlatformIO; ask Harry about the `platform` line)
 - [ ] lifted-wheel test: roll each wheel forward by hand, its `/joint_states` speed is positive and has the right name
 - [ ] ESP32 on the PC (`/dev/ttyUSB0`): bringup, active controllers, keyboard drives, RViz agrees
 - [ ] then the Pi: `controller.launch.py` on the Pi (the PDF's `rmit_controller` is a typo), display + keyboard on the PC

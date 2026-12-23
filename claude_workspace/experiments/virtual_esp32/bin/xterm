@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+"""Stand-in for "xterm -e PROGRAM": runs the keyboard program and holds the key i (forward) for 3 s, then lets go."""
+import os, pty, sys, threading, time
+pid, fd = pty.fork()
+if pid == 0: os.execvp(sys.argv[2], sys.argv[2:])
+def press():
+    time.sleep(3); os.write(fd, b'i'); time.sleep(.5); end = time.time() + 2.5      # 0.5 s pause before the key repeats, as a real keyboard does
+    while time.time() < end: os.write(fd, b'i'); time.sleep(.033)
+threading.Thread(target=press, daemon=True).start()
+try:
+    while os.read(fd, 1000): pass
+except OSError: pass

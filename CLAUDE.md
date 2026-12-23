@@ -431,5 +431,6 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
 - 22 Dec evening (school PC): lesson 3 runs live; F20 keyboard window (xterm stand-in), F21 Ogre 1 plugin, F22 keyboard
   release jolt (Huy applies `instructions/lesson3_steps_for_huy.md` step F himself, then Claude cascades to 2, 4-6). All
   done, cascaded and committed the same evening, his ogre2 edits included. Handover entry at the end of `claude_workspace/log.md`.
-- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F39),
+- **Lesson 7 without the robot (23 Dec 2026):** `--sim 7` runs its launch file against a pretend ESP32 with Harry's firmware (`experiments/virtual_esp32/`).
+- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F40),
   `instructions/lessons_2-11_checklist.md` (replaces the study-project checklist named in 9.5), `methods/`.

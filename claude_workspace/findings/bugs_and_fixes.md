@@ -355,3 +355,13 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
   then came again: `results/lesson5_6_done_2026-12-23/hard_2_turns_back_for_a_person.png`.
 - **Likely cause:** a person walks in that corridor, Nav2 sees it as blocked and picks a way through space it does not know yet. Not proven, the costmap was not recorded.
 - **Cost:** about 70 s. `deliver.py` allows 180 s per try and two tries. With a saved map there is no unknown space to try, so make the map first.
+
+## F40: faults on the ESP32 cable leave the wheels turning (23 Dec 2026), steps written, Huy and Harry to apply
+- **How found:** `experiments/virtual_esp32/`: lesson 7's launch file against a pretend ESP32 that runs Harry's firmware code. Results: `results/lesson7_link_2026-12-23/`.
+- **ROS side (course code, lessons 7 to 10 and `rmit_ros2_ws`):** a damaged line makes `stof` or `.at(13)` throw, ros2_control switches the hardware off and nothing is
+  sent any more. `ReadLine` had no time limit, so half a line froze ROS. With no lines at all, `/odom` kept the last speed for ever.
+- **Firmware:** no watchdog, so in the first two cases and after a ROS crash the wheels keep the last speed.
+- **Fix (tested in a copy, all 8 cases pass):** skip bad lines, 0.1 s limit, speed 0 after 0.5 s without data, watchdog 0.5 s. The watchdog alone stops the
+  wheels, but the link stays dead until ROS is launched again, so both sides are needed.
+- **F22 is in lesson 7 too:** the standard keyboard program brakes at 3.5 m/s2 (simulated motors) when a key is let go, ours at 0.5.
+- **Cannot be fixed in software here:** if the ESP32 itself hangs, the motor drivers keep the last power. Only the emergency stop helps.

@@ -3,7 +3,7 @@
 # Tests the ROS 2 install and the lesson checklists. Changes no files, so run it as often as you like.
 #
 #     bash test_ros2_packages.sh               installation, builds, every lesson's checklist (offline, ~1 min)
-#     bash test_ros2_packages.sh --lesson 3    everything there is for lesson 3: checklist, then --sim (lessons 2 to 6),
+#     bash test_ros2_packages.sh --lesson 3    everything there is for lesson 3: checklist, then --sim (lessons 2 to 7),
 #                                              then --path (lessons 2 and 3). Same option as run_colcon.bash; rmit = lesson 11
 #     bash test_ros2_packages.sh 2 5           only the offline checklists of lessons 2 and 5
 #     bash test_ros2_packages.sh --env         only the installation and the builds (setup_ros2_ubuntu.sh runs this)
@@ -12,6 +12,8 @@
 #                                              lift, and measures speed / stop distance / lift time into CSV files
 #                                              (logs/lesson2_measurements/<date>/ in the repo, open them in PlotJuggler)
 #     bash test_ros2_packages.sh --sim 2 3 4   several live tests, one after another (lessons 2 to 6 only)
+#     bash test_ros2_packages.sh --sim 7       lesson 7 without the robot (~1 min, no windows): the launch file against a pretend ESP32
+#                                              that runs Harry's firmware: wheel order, /odom, bad serial data, pulled cable, ROS crash
 #     bash test_ros2_packages.sh --tip         lesson 2 tipping runs, no windows (~10 min): payload 0.001, 1, 2.5 kg
 #                                              (TIP_PAYLOADS="1.0" for one), lift low/top, brake, strafe reversal,
 #                                              15 N push at the tray, push until it tips; vs the hand calculation
@@ -75,7 +77,7 @@ if (( LESSON_MODE )); then
   (( ${#LESSONS[@]} )) || { echo "--lesson needs a number, e.g. --lesson 3"; exit 2; }
   SIM=()
   for n in "${LESSONS[@]}"; do
-    [[ $n =~ ^[2-6]$ ]] && { SIM+=("$n"); SIM_MODE=1; }
+    [[ $n =~ ^[2-7]$ ]] && { SIM+=("$n"); SIM_MODE=1; }
     [[ $n =~ ^[23]$ ]] && { PATHS+=("$n"); PATH_MODE=1; }
   done
 fi
@@ -520,7 +522,7 @@ check_port() {   # check_port WSDIR
 find_firmware() {
   local d
   for d in "${FIRMWARE_DIR:-}" "$REPO/../Team-KISS-ED3/DC Motor Control" "$HOME/Downloads/Team-KISS-ED3/DC Motor Control" \
-           "$HOME/Team-KISS-ED3/DC Motor Control"; do
+           "$HOME/Team-KISS-ED3/DC Motor Control" "$HOME/[Study] Course Tutor/ED3/Sources/Team-KISS-ED3/DC Motor Control"; do
     [[ -n $d && -f $d/src/MyEncoder.cpp ]] && { echo "$d"; return 0; }
   done
   return 1
@@ -659,6 +661,11 @@ lesson_checks() {   # lesson_checks N
     else
       skip "L7-1 / L7-2 firmware: Harry's 'DC Motor Control' folder not found (set FIRMWARE_DIR=...)"
     fi
+    if grep -q 'states_data.size()' "$dir/src/rmitbot_firmware/src/rmitbot_interface.cpp"; then ok "L7-3 damaged serial lines are skipped"
+    else todo "L7-3 one damaged serial line stops the whole robot link" "claude_workspace/instructions/lesson7_steps_for_huy.md, step A"; fi
+    if grep -q 'rmitbot_teleop_keyboard.py' "$dir/src/rmitbot_controller/launch/teleopkeyboard.launch.py"; then ok "L7-4 our keyboard program (brakes softly when a key is let go)"
+    else todo "L7-4 letting go of a key stops the wheels dead (no ramp)" "claude_workspace/instructions/lesson7_steps_for_huy.md, step B"; fi
+    passed_note sim 7 "$dir" "the launch file against a pretend ESP32"
     hand "Firmware builds and flashes (PlatformIO)" "Lifted-wheel test: each wheel forward = positive speed, right name" \
          "Keyboard drives the real robot; RViz follows" "Unplug the USB while driving: the wheels stop (needs L7-2)"
     ;;
@@ -1421,7 +1428,7 @@ sim_test() {   # sim_test N
   stop_sim
 }
 
-for n in "${SIM[@]}"; do sim_test "$n"; done
+for n in "${SIM[@]}"; do [[ $n == 7 ]] || sim_test "$n"; done   # lesson 7 has no Gazebo: link_test below
 
 # ================================================================ tipping runs (--tip), headless
 # The dynamic tipping checks of the lesson 2 plan, for each payload (empty 0.001, rated 1, proof 2.5 kg):
@@ -1971,6 +1978,25 @@ if (( PATH_MODE )); then
     case $n in 2|3) path_test "$n" ;; *) echo "--path runs lessons 2 and 3 only (not $n)" ;; esac
   done
 fi
+
+# ================================================================ lesson 7 without the robot
+link_test() {   # each line of the experiment's summary becomes one check
+  local fw line name
+  section LINK7 "Lesson 7: robot link with a pretend ESP32"
+  fw=$(find_firmware) || { skip "Harry's 'DC Motor Control' folder not found (set FIRMWARE_DIR=...)"; return; }
+  touch "$TMP/start_sim7"
+  while IFS= read -r line; do
+    case $line in
+      "== "*) name=${line#== } ;;
+      "  ok   controllers running"*) ;;
+      "  ok   "*) ok "$name: ${line#  ok   }" ;;
+      *) bad "$name: ${line#  BAD  }" "claude_workspace/instructions/lesson7_steps_for_huy.md; logs in logs/virtual_esp32/$name/" ;;
+    esac
+  done < <(WS="$REPO/lesson7_ws" bash "$REPO/claude_workspace/experiments/virtual_esp32/run.sh" "$fw" "$LOGS/virtual_esp32" 2>&1)
+  (( CP[LINK7] + CF[LINK7] )) || bad "the test gave no result" "run claude_workspace/experiments/virtual_esp32/run.sh and read its output"
+  (( CF[LINK7] == 0 )) && passed_save sim 7 "$TMP/start_sim7" "Wheel order, /odom, bad serial data, pulled cable, ROS crash, key release."
+}
+[[ " ${SIM[*]} " == *" 7 "* ]] && link_test
 
 # ================================================================ summary
 end_quiet

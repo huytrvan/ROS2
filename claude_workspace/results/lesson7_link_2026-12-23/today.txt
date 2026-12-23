@@ -1,0 +1,36 @@
+== drive
+  ok   controllers running 10.1 s after the launch
+  ok   wheel front_left turned forward by hand: ROS reads FL FR RL RR = 3.0 0.0 0.0 0.0
+  ok   wheel front_right turned forward by hand: ROS reads FL FR RL RR = -0.0 3.0 0.0 0.0
+  ok   wheel rear_left turned forward by hand: ROS reads FL FR RL RR = -0.0 0.0 3.0 0.0
+  ok   wheel rear_right turned forward by hand: ROS reads FL FR RL RR = -0.0 -0.2 -0.2 3.0
+  ok   forward: robot 1.50 m -0 deg, /odom says 1.50 m -0 deg
+  ok   left: robot 1.50 m -0 deg, /odom says 1.50 m 0 deg
+  ok   turn left: robot 0.00 m 172 deg, /odom says 0.00 m 172 deg
+  ok   backward: robot 1.50 m -0 deg, /odom says 1.51 m -0 deg
+  ok   per second: /joints 100, /odom 100, /imu 100
+  ok   command without a time stamp: robot drove 0.45 m
+  ok   commands stop coming: after 2.5 s the wheels do 0.1 rad/s
+== letters
+  ok   controllers running 4.6 s after the launch
+  BAD  one damaged line (letters) while driving: 3 s later the wheels do 6.2 to 6.3 rad/s, /odom dead, control program alive
+== short
+  ok   controllers running 6.6 s after the launch
+  BAD  one damaged line (short) while driving: 3 s later the wheels do 6.1 to 6.2 rad/s, /odom dead, control program alive
+== half
+  ok   controllers running 7.7 s after the launch
+  BAD  ESP32 stops in the middle of a line while driving, robot told to stop: 3 s later /odom is dead, no error shown, wheels do 6.3 rad/s
+  ok   ESP32 sends again: /odom says 0.30 m/s, commanded 0.30
+== silent
+  ok   controllers running 1.9 s after the launch
+  BAD  ESP32 sends nothing any more while driving, robot told to stop: 3 s later /odom says 0.29 m/s, no error shown, wheels do 0.1 rad/s
+  ok   ESP32 sends again: /odom says 0.30 m/s, commanded 0.30
+== unplug
+  ok   controllers running 3.3 s after the launch
+  ok   cable pulled while driving, robot told to stop: 3 s later /odom is dead, ROS reports an error
+== crash
+  ok   controllers running 16.9 s after the launch
+  BAD  ROS crashes while driving: 3 s later the wheels do 6.3 rad/s
+== key
+  ok   controllers running 6.2 s after the launch
+  BAD  key i held 3 s: 0.53 m/s, after letting go it brakes at 3.5 m/s2 (limit 0.5)

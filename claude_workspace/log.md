@@ -156,6 +156,8 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   Real files: `--sim 5` 41 passed, `--sim 6` 48 passed, obstacle events, normal ward 1 passed. Hard 2 too slow twice (F39). Results: `results/lesson5_6_done_2026-12-23/`.
 - **Decisions (Huy):** hardware frozen, except the camera tilt servo; no tray height per person, lift goes up to the top switch; the robot always returns to its dock.
 - **Next: Huy adds `deliver.py`** (`instructions/lesson5_return_to_dock_for_huy.md`), then Claude copies it to lessons 6 and 10. Tell Harry: MPPI, and the servo angle must reach ROS.
+- **23 Dec, lesson 7 started:** PDF and both firmwares read, pretend ESP32 written (`experiments/virtual_esp32/`, `--sim 7`). Driving, wheel order and `/odom` are right.
+  Cable faults and a ROS crash leave the wheels turning (F40). Steps: `instructions/lesson7_steps_for_huy.md`. When Huy is done: copy A and B to lessons 8, 9, 10.
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
