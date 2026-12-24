@@ -16,8 +16,10 @@ from std_msgs.msg import Bool, Float64, String
 
 WORDS = remove_ros_args(sys.argv)
 DOCK = tuple(map(float, WORDS[4:7])) or (0.0, 0.0, 0.0)      # x, y, yaw (radians) on the saved map. Without: the map starts at the dock
-TIME_LIMIT = 180        # s for one try
+TIME_LIMIT = 300        # s for one try. Not less: in a busy corridor it stops for many people, that is not "blocked"
 BLOCKED_WAIT = 60       # s, then one more try (ASM1 Table 3)
+DETOUR = 4.0            # m, the way suddenly gets this much longer: something blocks it ...
+DETOUR_WAIT = 10        # s, ... wait, look again, and only then go round. Often it was only people
 BADGE_WAIT = 120        # s for the nurse to tap the badge (ASM1 Table 3)
 LIFT_WAIT = 40          # s, the lift needs 22 s
 APPROACH = 1.5          # m before the goal: slow down
@@ -33,6 +35,7 @@ nav.create_subscription(String, 'badge', lambda m: seen.update({'badge': m.data}
 nav.create_subscription(String, 'health', lambda m: seen.update({'health': m.data, 'health at': now()}), 10)      # 'ok' or what is wrong
 lift_goal = nav.create_publisher(Float64, 'lift_goal', 10)
 speed_limit = nav.create_publisher(SpeedLimit, 'speed_limit', 10)
+lock = nav.create_publisher(Bool, 'lid_locked', 10)
 step_pub = nav.create_publisher(String, 'delivery_step', QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
 
 
@@ -81,15 +84,16 @@ def check_up():             # [NOTE] Never drive with a broken sensor: stand sti
     step(before)
 
 
-def drive(x, y, yaw):       # True = arrived
+def drive(x, y, yaw, waits=2):      # True = arrived. waits: so often it waits before a detour
     goal = PoseStamped()
     goal.header.frame_id = 'map'
     goal.pose.position.x, goal.pose.position.y = x, y
     goal.pose.orientation.z, goal.pose.orientation.w = math.sin(yaw / 2), math.cos(yaw / 2)
+    nav.clearGlobalCostmap()    # a new drive looks afresh: what blocked the way last time may be gone. During a drive nothing is forgotten (nav_to_pose.xml)
     nav.feedback = None     # else the first one still belongs to the last drive
     if not nav.goToPose(goal):
         return False
-    start, slow = now(), False
+    start, slow, left = now(), False, math.inf
     while not nav.isTaskComplete():
         if wrong():
             nav.cancelTask()
@@ -99,18 +103,31 @@ def drive(x, y, yaw):       # True = arrived
         if now() - start > TIME_LIMIT:
             nav.cancelTask()
         if there and there.navigation_time.sec >= 2 and there.distance_remaining > 0:      # 0 = Nav2 has no path at the moment, not "arrived"
+            longer, left = there.distance_remaining - left > DETOUR, there.distance_remaining
+            if longer and waits:
+                before = seen['step']
+                step('Way blocked: wait 10 s')
+                nav.cancelTask()
+                wait_for(lambda: False, DETOUR_WAIT)
+                step(before)
+                return drive(x, y, yaw, waits - 1)
             near = there.distance_remaining < APPROACH
             if near and not slow:
                 step('Approach, 0.2 m/s')
             slow = near
         speed_limit.publish(SpeedLimit(speed_limit=SLOW if slow else 0.0))      # 0 = no limit
     speed_limit.publish(SpeedLimit(speed_limit=0.0))
-    return nav.getResult() == TaskResult.SUCCEEDED
+    there = nav.getFeedback()       # [NOTE] Do not trust Nav2's "succeeded" alone: once it said so 5 m away, because it still had the route of the last goal
+    at = there.current_pose.pose.position if there else None
+    return nav.getResult() == TaskResult.SUCCEEDED and at is not None and math.hypot(at.x - x, at.y - y) < 0.5
 
 
-def lid_used():             # someone opened the lid and closed it again: only then the tray may move
-    wait_for(lambda: seen['lid closed'] is False)
+def lid_used(seconds=math.inf):     # True = someone opened the lid and closed it again. Only here it is unlocked: who comes before the tray is up has to wait
+    lock.publish(Bool(data=False))
+    used = wait_for(lambda: seen['lid closed'] is False, seconds)
     wait_for(lambda: seen['lid closed'])
+    lock.publish(Bool(data=True))
+    return used
 
 
 def fault(text):            # ASM1 Table 3, scenario 3. It still goes home (below) if the tray is surely down, else it stays and waits for people
@@ -126,11 +143,12 @@ while True:
     if answer.done() and answer.result().current_state.label == 'active':
         break
     time.sleep(1)
+wait_for(lambda: now() > 0)     # in the simulation the clock is 0 until its first message: a time limit counted from 0 ends far too early
 room = float(WORDS[1]), float(WORDS[2]), math.radians(float(WORDS[3]))
 delivered = False
 
 try:
-    step('Load')
+    step('Load')            # at the same time: the tray goes up and the pharmacist, called by the base station, fetches the medicine
     if not tray('up'):
         fault('lift')
     lid_used()              # the pharmacist fills the box
@@ -145,15 +163,14 @@ try:
         step('Try again')
         arrived = drive(*room)
     if arrived:
-        step('Raise tray')
+        step('Raise tray')  # the base station calls the nurse now, not only when the tray is up
         if not tray('up'):
             fault('lift')
         seen['badge'] = None
         step('Badge')
         if wait_for(lambda: seen['badge'], BADGE_WAIT):
             step('Pick up')
-            lid_used()      # the nurse takes the item
-            delivered = True
+            delivered = lid_used(BADGE_WAIT)      # the nurse takes the item
 except KeyboardInterrupt:
     nav.info('Ctrl+C: delivery called off, going home')
 finally:                    # [NOTE] Runs in every case: delivered, blocked, nobody came, an error above, or Ctrl+C.

@@ -1,0 +1,3 @@
+# name yaml seed [env...]: every run gets its own ROS domain
+S=/tmp/claude-1520596519/s/805450292252/scratchpad; n=$1 y=$2 s=$3; shift 3; rm -rf $S/$n; d=$(flock $S/dom.lock bash -c 'd=$(cat /tmp/claude-1520596519/s/805450292252/scratchpad/dom); echo $((60 + (d - 59)%40)) > /tmp/claude-1520596519/s/805450292252/scratchpad/dom; echo $d'); echo $d > $S/$n.dom
+env "$@" NAV_PARAMS=$([[ -f $y ]] && echo $y || echo $S/$y.yaml) LESSON5_WS=${WS:-$S/dock/lesson5_ws} WARD_DOMAIN=$d ${ONLY-ONLY=pharmacy} timeout -s TERM ${TL:-2400} bash ~/Downloads/ROS2/claude_workspace/experiments/random_ward/run.sh hospital_${LV:-normal} $s $S/$n > $S/$n.txt 2>&1

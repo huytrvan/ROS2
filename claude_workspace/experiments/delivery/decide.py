@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+# People and the robot, only with lidar and odometry, no camera. Three jobs:
+# 1. Decide: when somebody walks nearby, imagine 17 moves (stand still, or drive slow / fast in 8 directions) for the next 3 s, with everybody walking on
+#    as they do now, and take the cheapest one. "Straight on" cheapest = Nav2 drives. Commands go to twist_mux (cmd_vel_give_way), above Nav2.
+# 2. Keep the distance: every command for the wheels, whoever sent it, goes through guard():
+#    twist_mux -> cmd_vel_unguarded -> guard() -> cmd_vel_mux -> accel_limit.py -> cmd_vel. If this program dies, the robot stops.
+# 3. No detours because of people: /scan_things = /scan with only what stayed 3 s at its place, for Nav2's route (global_costmap).
+# Use: decide.py --ros-args -p keep:=right      right: Vietnam, Canada, USA, most of Europe. left: Australia, UK, Japan, Singapore
+import math
+import numpy as np
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from rclpy.time import Time
+from geometry_msgs.msg import Twist, TwistStamped
+from nav_msgs.msg import Odometry, Path
+from sensor_msgs.msg import LaserScan
+from std_msgs.msg import String
+from tf2_ros import Buffer, TransformListener
+
+# the robot
+LIDAR_X = 0.12                  # m, the lidar sits this far in front of the middle
+LENGTH, SIDE = 0.195, 0.205     # m, half its length and width
+CORNER = 0.27                   # m from the middle to a corner
+PERSON = 0.25                   # m, radius of a person
+# the price of a move
+CLOSE = 10.0                    # passing somebody without any space. Falls to 0 at COMFORT
+LATE = 2.0                      # every metre less on the way than straight on
+SWING = 0.1                     # every radian to turn
+WRONG_SIDE = 0.4                # passing on the side where people do not expect it in this country
+CHANGE = 0.8                    # another move than the last one: do not hesitate
+COMFORT = 0.8                   # m of space people like to have
+MOVES = [(0.0, 0.0)] + [(math.radians(d), v) for d in (0, 25, -25, 45, -45, 90, -90, 180) for v in (0.45, 0.2)]      # (direction seen from the route, m/s)
+TIMES = np.arange(0.2, 3.1, 0.2)        # s
+# keep the distance
+BRAKE, REACT = 0.4, 0.2         # m/s^2 (a bit less than accel_limit.py allows), s until the brakes work
+GAP, GAP_STANDING, GAP_WALKING = 0.08, 0.15, 0.35       # m, never closer to: a thing in the way, somebody (or anything of that size) who stands, somebody who walks
+TIGHT, SLOW = 0.15, 0.2         # m, m/s: anything this close, also beside the robot = slow
+BACK = 0.15                     # m, never further backwards: the lidar cannot see behind the robot
+STANDS = 3.0                    # s at the same place = stands
+
+
+def angle(a):
+    return math.atan2(math.sin(a), math.cos(a))
+
+
+class Track:                    # one thing the size of a person, as long as the lidar sees it
+    def __init__(self, q):
+        self.path = [q]         # (time, x, y), newest last, about 1.5 s
+        self.first = self.place = q     # where it was at first; where it stands, and since when
+        self.person = False     # it has walked
+
+    def add(self, q):
+        self.path = (self.path + [q])[-12:]
+        if math.dist(q[1:], self.place[1:]) > 0.25:
+            self.place = q
+        if math.hypot(*self.speed()) > 0.12 and math.dist(self.first[1:], q[1:]) > 0.4:     # patients can be this slow
+            self.person = True
+
+    def at(self):
+        return self.path[-1][1:]
+
+    def speed(self):            # m/s in x and y, over the last 0.5 s or a bit more
+        t, x, y = self.path[-1]
+        old = next((q for q in reversed(self.path) if t - q[0] > 0.5), None)
+        return ((x - old[1]) / (t - old[0]), (y - old[2]) / (t - old[0])) if old else (0.0, 0.0)
+
+    def stands(self):           # s at the same place
+        return self.path[-1][0] - self.place[0]
+
+
+class Decide(Node):
+    def __init__(self):
+        super().__init__('decide')
+        self.keep = -1 if self.declare_parameter('keep', 'right').value == 'right' else 1      # -1 = right, +1 = left
+        self.x = self.y = self.a = 0.0      # where the robot is (odom frame)
+        self.back = 0.0                     # m driven backwards since it last drove forwards
+        self.told = self.scanned = -math.inf        # when Nav2 last wanted to drive; time of the last lidar picture
+        self.points = np.zeros((0, 2))      # that picture, odom frame
+        self.cells = {}                     # which 25 cm squares are taken: since when, and seen last
+        self.tracks = []
+        self.path = None                    # Nav2's route (map frame)
+        self.move = 1                       # the last decision: number in MOVES, 1 = straight on
+        self.tf = Buffer()
+        self.listener = TransformListener(self.tf, self)
+        self.create_subscription(Odometry, 'odom', self.odom, 10)
+        self.create_subscription(Path, 'plan', lambda m: setattr(self, 'path', m), 10)
+        self.create_subscription(Twist, 'cmd_vel_navigation_unstamped', self.nav, 10)
+        self.create_subscription(LaserScan, 'scan', self.scan, qos_profile_sensor_data)
+        self.create_subscription(TwistStamped, 'cmd_vel_unguarded', self.guard, 10)
+        self.cmd = self.create_publisher(TwistStamped, 'cmd_vel_give_way', 10)
+        self.safe = self.create_publisher(TwistStamped, 'cmd_vel_mux', 10)
+        self.things = self.create_publisher(LaserScan, 'scan_things', qos_profile_sensor_data)
+        self.say = self.create_publisher(String, 'give_way', 10)
+        self.create_timer(0.1, self.step)
+
+    def now(self):
+        return self.get_clock().now().nanoseconds / 1e9
+
+    def odom(self, m):
+        p, q = m.pose.pose.position, m.pose.pose.orientation
+        self.back = max(0.0, self.back - (p.x - self.x) * math.cos(self.a) - (p.y - self.y) * math.sin(self.a))
+        self.x, self.y, self.a = p.x, p.y, 2 * math.atan2(q.z, q.w)
+
+    def nav(self, m):
+        if abs(m.linear.x) + abs(m.linear.y) + abs(m.angular.z) > 0.03:
+            self.told = self.now()
+
+    # ---- find the people ----
+    def scan(self, m):
+        now, far = self.now(), np.where(np.isfinite(m.ranges), m.ranges, 99.0)
+        b = self.a + m.angle_min + m.angle_increment * np.arange(len(far))
+        spot = np.stack([self.x + LIDAR_X * math.cos(self.a) + far * np.cos(b), self.y + LIDAR_X * math.sin(self.a) + far * np.sin(b)], 1)     # where every beam ends
+        self.points, self.scanned = spot[far < 12], now
+        jumps = np.flatnonzero(np.abs(np.diff(far)) > 0.15) + 1
+        for i, j in zip(jumps, jumps[1:]):        # beams i to j-1 hit one thing. A person: 10 to 80 cm wide, both neighbours further away
+            if j - i < 3 or far[i] > 8 or far[i - 1] < far[i] or far[j] < far[j - 1] or not 0.1 < math.dist(spot[i], spot[j - 1]) < 0.8:
+                continue
+            q = (now, *map(float, spot[i:j].mean(0)))
+            old = min(self.tracks, key=lambda t: math.dist(t.at(), q[1:]), default=None)
+            if old and math.dist(old.at(), q[1:]) < 0.45 and old.path[-1][0] < now:
+                old.add(q)
+            else:
+                self.tracks.append(Track(q))
+        self.tracks = [t for t in self.tracks if now - t.path[-1][0] < 0.8]
+        # for the route: only what has been at its place for 3 s
+        square = [tuple(q) for q in np.round(4 * spot).astype(int).tolist()]
+        self.cells = {k: v for k, v in self.cells.items() if now - v[1] < 1.0}
+        for k, r in zip(square, far):
+            if r < 12:
+                self.cells.setdefault(k, [now, now])[1] = now
+        old = {(i + a, j + b) for (i, j), (since, _) in self.cells.items() if now - since >= STANDS for a in (-1, 0, 1) for b in (-1, 0, 1)}
+        m.ranges = [math.inf if r > 12 else float(r) if k in old else math.nan for k, r in zip(square, far)]
+        self.things.publish(m)
+
+    # ---- decide ----
+    def route(self):                              # direction of the route 1.5 m ahead (odom frame)
+        if self.path is None or not self.path.poses:
+            return None
+        try:
+            t = self.tf.lookup_transform('odom', 'map', Time()).transform
+        except Exception:
+            return None
+        a = 2 * math.atan2(t.rotation.z, t.rotation.w)
+        q = np.array([(p.pose.position.x, p.pose.position.y) for p in self.path.poses])
+        q = np.stack([t.translation.x + math.cos(a) * q[:, 0] - math.sin(a) * q[:, 1], t.translation.y + math.sin(a) * q[:, 0] + math.cos(a) * q[:, 1]], 1)
+        d = np.hypot(q[:, 0] - self.x, q[:, 1] - self.y)
+        ahead = np.arange(len(q)) >= d.argmin()
+        k = np.flatnonzero(ahead & (d > 1.5))
+        k = k[0] if len(k) else len(q) - 1
+        return math.atan2(q[k, 1] - self.y, q[k, 0] - self.x)
+
+    def prices(self, h, people):
+        spots, v = np.array([t.at() for t in people]), np.array([t.speed() for t in people])
+        then = spots[:, None] + v[:, None] * TIMES[None, :, None]                                   # person, time, x/y
+        still = self.points[(np.hypot(*(self.points[:, None] - spots[None]).transpose(2, 0, 1)) > 0.45).all(1)]     # everything but the people
+        rel = still - (self.x, self.y)
+        price = []
+        for k, (turn, speed) in enumerate(MOVES):
+            c, s = math.cos(h + turn), math.sin(h + turn)
+            along, across = rel[:, 0] * c + rel[:, 1] * s, np.abs(-rel[:, 0] * s + rel[:, 1] * c)
+            room = max(0.0, along[(along > 0) & (across < CORNER)].min(initial=9.0) - CORNER - 0.05)       # m free that way
+            swing = abs(angle(h + turn - self.a)) if speed else 0.0
+            way = np.clip(speed * (TIMES - 0.3 - max(0.0, swing - 0.5)), 0.0, room)                 # m driven at each time: it turns at 1 rad/s first
+            me = np.stack([self.x + way * c, self.y + way * s], 1)
+            gap = np.hypot(*(then - me[None]).transpose(2, 0, 1)) - PERSON - 0.22
+            near = np.clip(1 - gap / COMFORT, 0, 1.5) ** 2 * (1 - TIMES / 5)                        # what is far in the future is less certain
+            price.append(CLOSE * near.max(1).sum() + LATE * (1.2 - way[-1] * math.cos(turn)) + SWING * swing
+                         + WRONG_SIDE * (turn * self.keep < 0 and speed > 0) + CHANGE * (k != self.move))
+        return price
+
+    def step(self):
+        now = self.now()
+        people = [t for t in self.tracks if t.person and t.stands() < 1.0 and math.dist(t.at(), (self.x, self.y)) < 6]
+        h = self.route() if people and now - self.told < 0.5 and now - self.scanned < 0.5 else None
+        last, self.move = self.move, 1 if h is None else int(np.argmin(self.prices(h, people)))
+        turn, speed = MOVES[self.move]
+        if self.move != last and h is not None:
+            near = min(people, key=lambda t: math.dist(t.at(), (self.x, self.y)))
+            self.get_logger().info(f'person at {math.dist(near.at(), (self.x, self.y)):.1f} m, {math.hypot(*near.speed()):.1f} m/s: ' + ('go on' if self.move == 1 else f'{math.degrees(turn):.0f} deg, {speed} m/s' if speed else 'stand still'))
+        if self.move == 1:                        # straight on: that is Nav2's job
+            self.say.publish(String(data=''))
+            return
+        m = TwistStamped()
+        m.header.stamp = self.get_clock().now().to_msg()
+        m.header.frame_id = 'base_footprint'
+        if speed:
+            err = angle(h + turn - self.a)
+            m.twist.linear.x = speed if abs(err) < 0.6 else 0.0
+            m.twist.angular.z = max(-1.0, min(1.0, 2.0 * err))
+        self.cmd.publish(m)
+        self.say.publish(String(data='Person comes: ' + ('wait' if not speed else 'make way' if abs(turn) > 2 else 'move ' + ('right' if turn < 0 else 'left') if turn else 'slow')))
+
+    # ---- keep the distance ----
+    def guard(self, m):                           # makes a command slower, never faster and never another direction
+        vx, vy = m.twist.linear.x, m.twist.linear.y
+        if self.back > BACK:
+            vx = max(vx, 0.0)
+        v = math.hypot(vx, vy)
+        if v > 0.01:
+            limit = self.allowed(vx / v, vy / v) if self.now() - self.scanned < 0.5 else 0.0
+            vx, vy = vx * min(1.0, limit / v), vy * min(1.0, limit / v)
+        m.twist.linear.x, m.twist.linear.y = vx, vy
+        beside = np.hypot(self.points[:, 0] - self.x, self.points[:, 1] - self.y).min(initial=9.0)
+        if beside < CORNER + 0.02 or any(t.person and math.dist(t.at(), (self.x, self.y)) < CORNER + 0.25 for t in self.tracks):
+            m.twist.angular.z = 0.0               # something is right next to us: the corners must not swing into it
+        self.safe.publish(m)
+
+    def allowed(self, ux, uy):                    # fastest speed (m/s) in this direction (seen from the robot) that still stops in time
+        if not len(self.points):
+            return 9.0
+        c, s = math.cos(self.a), math.sin(self.a)
+        dx, dy = self.points[:, 0] - self.x, self.points[:, 1] - self.y
+        u, w = c * dx + s * dy, -s * dx + c * dy
+        free = np.hypot(np.maximum(abs(u) - LENGTH, 0), np.maximum(abs(w) - SIDE, 0))      # m from the outside of the robot
+        gap = np.zeros(len(u))
+        for t in self.tracks:                     # everything of a person's size: who has not moved yet can be one too
+            hit = np.hypot(self.points[:, 0] - t.at()[0], self.points[:, 1] - t.at()[1]) < 0.4
+            gap[hit] = np.maximum(gap[hit], GAP_WALKING if t.person and t.stands() < STANDS else GAP_STANDING)
+        along, across, far = u * ux + w * uy, abs(-u * uy + w * ux), np.hypot(u, w)
+        half = SIDE * abs(ux) + LENGTH * abs(uy) + 0.055      # half as wide as the robot is in this direction: diagonally the corners stick out
+        passing = (gap == GAP_WALKING) & (along > -0.5 * far)       # on every side, only not when we drive away from them
+        way = passing | ((along > 0) & (across <= half + gap))      # in the way
+        stop = np.maximum(0.0, free - np.maximum(gap, GAP))[way].min(initial=9.0)
+        best = math.sqrt((BRAKE * REACT) ** 2 + 2 * BRAKE * stop) - BRAKE * REACT      # v*REACT + v^2/(2*BRAKE) = stop
+        return min(best, SLOW) if ((free < TIGHT) & (along > -0.8 * far)).any() else best
+
+
+if __name__ == '__main__':
+    rclpy.init()
+    try:
+        rclpy.spin(Decide())
+    except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
+        pass

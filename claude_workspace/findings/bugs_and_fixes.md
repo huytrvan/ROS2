@@ -430,9 +430,10 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 - **Seen:** two people stood talking in a narrow place. The robot came, turned away, came back, for up to 6 minutes. Picture: `results/hospital_2026-12-23/full_deliveries/back_and_forth_before.png`.
 - **Cause:** `global_costmap` adds obstacles up to 2.5 m away (`obstacle_max_range`) but erases them up to 3.0 m away (`raytrace_max_range`). From 2.5 to 3 m it wipes the blocked place off its own map, and the short way looks free again.
   Those are Nav2's usual numbers. Probably also the reason for F39 (hard ward too slow), not tested again.
-- **Fix:** both 10.0 in `global_costmap` (the lidar sees 12 m). The same ward afterwards: no more back and forth, home in 107 s instead of "too slow".
-- **Tried first, did not help:** Nav2's behaviour tree that plans anew only every 10 s.
-- **Still possible:** when all ways are blocked at once, Nav2 clears its map and tries again. Then `deliver.py`'s 60 s wait and second try help.
+- **Fix:** both 10.0 in `global_costmap` (the lidar sees 12 m). The same ward afterwards: home in 107 s instead of "too slow" (one run).
+- **Tried first, did not help:** Nav2's behaviour tree that plans anew only every 10 s (one run).
+- **Still open:** one corridor blocked for good and people in the narrow place of the other one (`CHAT=1`, normal 2 and 3 on the way there): too slow after 205 and 220 s. Nav2 finds no way, clears its map, tries the other side again.
+  It does not wait a few seconds for a person to walk on. The robot stays safe: `deliver.py` waits 60 s, tries once more, then goes home. Not tuned further: two wards are too few, and a real ward is wider than our narrowest place (1.4 m).
 
 ## F53: a simulated person walked into the robot (23 Dec 2026), fault of the test, fixed
 People stopped when the robot was in the direction they wanted to go, but not while they went round somebody else. Now that direction is checked too, and the test prints who moved towards whom. Two people who meet where only one fits: one turns back.

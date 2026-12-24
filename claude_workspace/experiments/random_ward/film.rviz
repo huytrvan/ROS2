@@ -1,0 +1,73 @@
+Panels: []
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Map
+      Name: Saved map
+      Topic: {Value: /map, Durability Policy: Transient Local, Reliability Policy: Reliable, Depth: 1, History Policy: Keep Last}
+      Color Scheme: map
+      Alpha: 0.9
+      Enabled: true
+      Value: true
+    - Class: rviz_default_plugins/Map
+      Name: What the robot avoids
+      Topic: {Value: /local_costmap/costmap, Durability Policy: Transient Local, Reliability Policy: Reliable, Depth: 1, History Policy: Keep Last}
+      Color Scheme: costmap
+      Alpha: 0.45
+      Draw Behind: false
+      Enabled: true
+      Value: true
+    - Class: rviz_default_plugins/Path
+      Name: Route
+      Topic: {Value: /plan, Durability Policy: Volatile, Reliability Policy: Reliable, Depth: 5, History Policy: Keep Last}
+      Color: 0; 200; 60
+      Line Style: Billboards
+      Line Width: 0.07
+      Offset: {X: 0, Y: 0, Z: 0.05}
+      Enabled: true
+      Value: true
+    - Class: rviz_default_plugins/LaserScan
+      Name: Lidar
+      Topic: {Value: /scan, Durability Policy: Volatile, Reliability Policy: Best Effort, Depth: 5, History Policy: Keep Last}
+      Color Transformer: FlatColor
+      Color: 255; 0; 0
+      Style: Boxes
+      Size (m): 0.07
+      Enabled: true
+      Value: true
+    - Class: rviz_default_plugins/RobotModel
+      Name: Robot
+      Description Source: Topic
+      Description Topic: {Value: /robot_description, Durability Policy: Transient Local, Reliability Policy: Reliable, Depth: 1, History Policy: Keep Last}
+      Enabled: true
+      Value: true
+  Enabled: true
+  Global Options:
+    Background Color: 60; 70; 90
+    Fixed Frame: map
+    Frame Rate: 10
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+  Transformation:
+    Current: {Class: rviz_default_plugins/TF}
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/ThirdPersonFollower
+      Name: Current View
+      Distance: 4.5
+      Focal Point: {X: 1.0, Y: 0, Z: 0}
+      Pitch: 0.7
+      Yaw: 3.1416
+      Target Frame: base_footprint
+      Near Clip Distance: 0.01
+      Value: ThirdPersonFollower (rviz_default_plugins)
+    Saved: ~
+Window Geometry:
+  Hide Left Dock: true
+  Hide Right Dock: true
+  Height: 1010
+  Width: 960
+  X: 0
+  Y: 0

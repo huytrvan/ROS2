@@ -50,13 +50,13 @@ controller_server:
       plugin: "nav2_controller::PoseProgressChecker"
       required_movement_radius: 0.10
       required_movement_angle: 0.5
-      movement_time_allowance: 12.0
+      movement_time_allowance: 30.0 # [NOTE] It may stand still that long to let people pass.
 
     general_goal_checker:
       stateful: true
       plugin: "nav2_controller::SimpleGoalChecker"
       xy_goal_tolerance: 0.1 #0.2
-      yaw_goal_tolerance: 0.2 #0.2
+      yaw_goal_tolerance: 0.1 # [NOTE] rad (6 deg), so it stands parallel to the racks and square to the door. With 0.2 it always stopped 10 deg off.
 
 
     # [NOTE]
@@ -67,18 +67,21 @@ controller_server:
       motion_model: "Omni" # [NOTE] Use this because mecanum wheels can also drive sideways.
       batch_size: 1000 # [NOTE] 500 touched a wall in our test, 2000 is smoother but needs twice the processor time. 1000 is a nice heuristic middle ground.
       wz_max: 1.5
-      vy_max: 0.2 # [NOTE] ASM1: 0.5 m/s along the corridor, 0.2 m/s sideways to the door.
-      vx_min: 0.0 # [NOTE] No driving backwards because the lidar cannot see behind the robot (i.e. the lidar sees only 300 deg, not the 60 deg behind the robot due to the carriage/lift mast). Therefore, ExcelBot must only consider moves that turn or slide sideways.
+      vy_max: 0.1 # [NOTE] With 0.2 the robot drove the corridors crabwise, nose 20 degrees off. So it has to turn into the direction it drives.
+      prune_distance: 2.5 # [NOTE] m of the route that MPPI looks at. The local_costmap (5 x 5 m) must be larger, else the robot slows down for the end of the picture.
+      vx_min: -0.1 # [NOTE] Only to park: with 0.0 it stood still for minutes when the goal was 5 cm behind it. The lidar cannot see behind the robot, so give_way.py stops it after 15 cm backwards.
       critics: [
         "ConstraintCritic", # [NOTE] Constraint (within the speed limits)
         "CostCritic", # [NOTE] Cost (away from obstacles)
         "GoalCritic", "GoalAngleCritic", # [NOTE] Goal and GoalAngle (arrive)
         "PathAlignCritic", "PathFollowCritic", # [NOTE] PathAlign and PathFollow (stay on the route and follow with it as close as possible)
         "PathAngleCritic",  # [NOTE] PathAngle (face the route)
-        "TwirlingCritic"] # [NOTE] Twirling (do not spin for nothing).
+        "TwirlingCritic"]
+      PathFollowCritic:
+        cost_weight: 10.0          # [NOTE] Twice the normal value: 0.48 m/s in the corridors instead of 0.40.
       PathAngleCritic:
         cost_weight: 14.0          # [NOTE] Stronger than TwirlingCritic (10), else the robot never turns into the corridor and drives all of it sideways.
-        max_angle_to_furthest: 0.5
+        max_angle_to_furthest: 0.05 # [NOTE] rad. Always turn the nose into the route. With 0.5 it was content with 29 degrees off.
 
 # ========================================================
 # part of controller_server and planner_server
@@ -91,8 +94,8 @@ local_costmap:
       global_frame: odom
       robot_base_frame: base_footprint
       rolling_window: true
-      width: 2
-      height: 2
+      width: 5
+      height: 5
       resolution: 0.05
       robot_radius: 0.3
       plugins: ["obstacle_layer", "inflation_layer"]
@@ -111,9 +114,9 @@ local_costmap:
           clearing: True
           marking: True
           data_type: "LaserScan"
-          raytrace_max_range: 3.0
+          raytrace_max_range: 4.0
           raytrace_min_range: 0.0
-          obstacle_max_range: 2.5
+          obstacle_max_range: 4.0
           obstacle_min_range: 0.0
       always_send_full_costmap: True
 
@@ -134,22 +137,22 @@ global_costmap:
         enabled: True
         observation_sources: scan
         scan:
-          topic: /scan
+          topic: /scan_things # [NOTE] The lidar picture without walking people (give_way.py): the route goes round things, people walk on.
           max_obstacle_height: 2.0
           clearing: True
           marking: True
           data_type: "LaserScan"
-          raytrace_max_range: 10.0
+          raytrace_max_range: 8.0
           raytrace_min_range: 0.0
-          obstacle_max_range: 10.0 # [NOTE] The lidar sees 12 m. With 2.5 and 3.0 a blocked way was erased again as soon as the robot was between 2.5 and 3 m away, so it went back and forth.
+          obstacle_max_range: 8.0 # [NOTE] The lidar sees 12 m. With 2.5 and 3.0 a blocked way was erased again as soon as the robot was between 2.5 and 3 m away, so it went back and forth.
           obstacle_min_range: 0.0
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
         map_subscribe_transient_local: True
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 4.0 # [NOTE] Lower = cost is reduced more slowly, so the path planning keeps away from walls more gracefully.
-        inflation_radius: 0.7 # [NOTE] Must be larger than robot_radius (0.3)
+        cost_scaling_factor: 1.5 # [NOTE] Low and wide: the cheapest way is the middle of the corridor, so the route is straight and parallel to the walls.
+        inflation_radius: 1.3 # [NOTE] Half the corridor (2.4 m) and a bit
       always_send_full_costmap: True
 
 # ========================================================
@@ -157,6 +160,8 @@ global_costmap:
 # ========================================================
 bt_navigator:
   ros__parameters:
+    # [NOTE] Keep the route. A new one only when something on it leaves less than 0.6 m (2 x robot_radius). The normal tree plans anew every second and flips between two equally long ways.
+    default_nav_to_pose_bt_xml: "BT_FOLDER/nav_to_pose.xml" # run.sh fills in this folder
     global_frame: map
     robot_base_frame: base_footprint
     odom_topic: odom_ekf
