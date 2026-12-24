@@ -19,7 +19,6 @@ from std_msgs.msg import String
 from tf2_ros import Buffer, TransformListener
 
 # the robot
-LIDAR_X = 0.12                  # m, the lidar sits this far in front of the middle
 LENGTH, SIDE = 0.195, 0.205     # m, half its length and width
 CORNER = 0.27                   # m from the middle to a corner
 PERSON = 0.25                   # m, radius of a person
@@ -27,10 +26,11 @@ PERSON = 0.25                   # m, radius of a person
 CLOSE = 10.0                    # passing somebody without any space. Falls to 0 at COMFORT
 LATE = 2.0                      # every metre less on the way than straight on
 SWING = 0.1                     # every radian to turn
+SIDEWAYS = 1.0                  # straight to the side: rather diagonally out, straight past and diagonally back (Nav2 does the last part), as people do
 WRONG_SIDE = 0.4                # passing on the side where people do not expect it in this country
 CHANGE = 2.0                    # another move than the last one: do not hesitate, people must see what it is up to
+NARROW = 1.5                    # m, a person and the robot do not fit side by side: whoever is not in there yet waits outside, and that is us
 COMFORT = 0.8                   # m of space people like to have
-NOSE = 0.3                      # rad (17 deg), while it slides aside it points its nose a little to that side: people see where it goes
 MOVES = [(0.0, 0.0)] + [(math.radians(d), v) for d in (0, 25, -25, 45, -45, 90, -90, 180) for v in (0.45, 0.2)]      # (direction seen from the route, m/s)
 TIMES = np.arange(0.2, 3.1, 0.2)        # s
 # keep the distance
@@ -79,6 +79,7 @@ class Decide(Node):
         self.x = self.y = self.a = 0.0      # where the robot is (odom frame)
         self.back = 0.0                     # m driven backwards since it last drove forwards
         self.told = self.scanned = -math.inf        # when Nav2 last wanted to drive; time of the last lidar picture
+        self.lidar = None                   # where the lidar sits on the robot (m ahead, m left, turned): scan() asks TF once. The real one is turned 180 deg
         self.points = np.zeros((0, 2))      # that picture, odom frame
         self.cells = {}                     # which 25 cm squares are taken: since when, and seen last
         self.tracks = []
@@ -112,8 +113,15 @@ class Decide(Node):
     # ---- find the people ----
     def scan(self, m):
         now, far = self.now(), np.where(np.isfinite(m.ranges), m.ranges, 99.0)
-        b = self.a + m.angle_min + m.angle_increment * np.arange(len(far))
-        spot = np.stack([self.x + LIDAR_X * math.cos(self.a) + far * np.cos(b), self.y + LIDAR_X * math.sin(self.a) + far * np.sin(b)], 1)     # where every beam ends
+        if self.lidar is None:
+            try:
+                t = self.tf.lookup_transform('base_footprint', m.header.frame_id, Time()).transform
+            except Exception:
+                return
+            self.lidar = t.translation.x, t.translation.y, 2 * math.atan2(t.rotation.z, t.rotation.w)
+        lx, ly, turned = self.lidar
+        b = self.a + turned + m.angle_min + m.angle_increment * np.arange(len(far))
+        spot = np.stack([self.x + lx * math.cos(self.a) - ly * math.sin(self.a) + far * np.cos(b), self.y + lx * math.sin(self.a) + ly * math.cos(self.a) + far * np.sin(b)], 1)     # where every beam ends
         self.points, self.scanned = spot[far < 12], now
         jumps = np.flatnonzero(np.abs(np.diff(far)) > 0.15) + 1
         for i, j in zip(jumps, jumps[1:]):        # beams i to j-1 hit one thing. A person: 10 to 80 cm wide, both neighbours further away
@@ -162,6 +170,7 @@ class Decide(Node):
         then = spots[:, None] + v[:, None] * TIMES[None, :, None]                                   # person, time, x/y
         still = self.points[(np.hypot(*(self.points[:, None] - spots[None]).transpose(2, 0, 1)) > 0.45).all(1)]     # everything but the people
         rel = still - (self.x, self.y)
+        wait = self.narrow(rel, h, 0.0) > NARROW > min(self.narrow(rel, h, d) for d in (0.6, 0.9, 1.2, 1.5)) and any(self.comes(t, h) for t in people)
         price, close = [], []
         for k, (turn, speed) in enumerate(MOVES):
             c, s = math.cos(h + turn), math.sin(h + turn)
@@ -173,11 +182,20 @@ class Decide(Node):
             gap = np.hypot(*(then - me[None]).transpose(2, 0, 1)) - PERSON - 0.22
             near = np.clip(1 - gap / COMFORT, 0, 1.5) ** 2 * (1 - TIMES / 5)                        # what is far in the future is less certain
             close.append(near.max(1).sum())
-            price.append(CLOSE * close[-1] + LATE * (1.2 - way[-1] * math.cos(turn)) + SWING * swing
-                         + WRONG_SIDE * (turn * self.keep < 0 and speed > 0) + CHANGE * (k != self.move))
-        if close[0] == close[1] == 0:             # nobody comes near, whether we wait or go on
+            price.append(CLOSE * close[-1] + LATE * (1.2 - way[-1] * math.cos(turn)) + SWING * swing + SIDEWAYS * (1.5 < abs(turn) < 2)
+                         + WRONG_SIDE * (turn * self.keep < 0 and speed > 0) + CHANGE * (k != self.move) + 99 * (wait and speed > 0 and abs(turn) < 1))
+        if close[0] == close[1] == 0 and not wait:             # nobody comes near, whether we wait or go on
             price[1] = -1.0
         return price
+
+    def narrow(self, rel, h, d):                  # m from the left to the right side, d m ahead of us
+        along, across = rel[:, 0] * math.cos(h) + rel[:, 1] * math.sin(h) - d, -rel[:, 0] * math.sin(h) + rel[:, 1] * math.cos(h)
+        here = across[abs(along) < 0.25]
+        return here[here > 0].min(initial=9.0) - here[here < 0].max(initial=-9.0)
+
+    def comes(self, t, h):                        # somebody ahead of us who walks towards us
+        dx, dy, (vx, vy) = t.at()[0] - self.x, t.at()[1] - self.y, t.speed()
+        return dx * math.cos(h) + dy * math.sin(h) > 0 and vx * math.cos(h) + vy * math.sin(h) < -0.1
 
     def step(self):
         now = self.now()
@@ -196,9 +214,7 @@ class Decide(Node):
         m.header.frame_id = 'base_footprint'
         if speed:
             way = angle(h + turn - self.a)        # seen from the robot
-            moves = self.allowed(math.cos(way), math.sin(way)) > 0.05
-            nose = math.copysign(NOSE, turn) if turn and moves else 0.0      # no room to go there: then it does not show it either
-            err = way if turn > 2 else angle(h + nose - self.a)      # it slides aside. Only for going back it turns round
+            err = way if turn > 2 else angle(h - self.a)      # it slides aside and stays parallel to the corridor: turned it would be wider. Only for going back it turns round
             if abs(err) < 0.8:
                 m.twist.linear.x, m.twist.linear.y = speed * math.cos(way), speed * math.sin(way)
             m.twist.angular.z = max(-1.0, min(1.0, 2.0 * err))

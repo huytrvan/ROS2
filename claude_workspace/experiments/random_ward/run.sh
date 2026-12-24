@@ -27,8 +27,13 @@ ros2 run ros_gz_bridge parameter_bridge /scan@sensor_msgs/msg/LaserScan[gz.msgs.
 python3 "$HERE/../health/health.py" --ros-args -p use_sim_time:=true -r imu:=imu_raw > "$OUT/health.log" 2>&1 &
 [[ $LEVEL == hospital* && $GIVE_WAY != 0 ]] && python3 "$HERE/../delivery/${BRAIN:-decide}.py" --ros-args -p use_sim_time:=true -p keep:=${KEEP:-right} -r cmd_vel_mux:=$(grep -q cmd_vel_mux "$WS/src/rmitbot_navigation/launch/twistmux.launch.py" && echo cmd_vel_mux || echo cmd_vel) > "$OUT/give_way.log" 2>&1 &
 ros2 launch rmitbot_controller controller.launch.py > "$OUT/controller.log" 2>&1 &
+[[ -d $WS/install/rmitbot_vision ]] && { source "$HOME/ros2_env/apriltag_ws/install/setup.bash"; source "$WS/install/setup.bash"      # a robot with a camera (lesson 6 and later): it docks with the AprilTag on rack G
+  ros2 run ros_gz_bridge parameter_bridge /camera/image@sensor_msgs/msg/Image[gz.msgs.Image /camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo --ros-args -r __node:=camera_bridge > "$OUT/bridge_camera.log" 2>&1 &
+  ros2 launch rmitbot_vision apriltag.launch.py > "$OUT/vision.log" 2>&1 & }
 DOCK=$([[ $LEVEL == hospital* ]] && echo 3.1416 || echo 0)      # hospital: nose out of the dock, parallel to rack J
-ros2 run ros_gz_sim create -topic robot_description -name rmitbot -Y ${ROUGH:+3.2216 -x .05 -y -.04}$([[ $ROUGH ]] || echo $DOCK) > "$OUT/create.log" 2>&1
+CROOKED=${CROOKED:-$([[ $LEVEL == hospital* ]] && echo $((RANDOM % 5 - 2)) || echo 0)}      # nobody parks it exactly: -2, -1, 0, 1 or 2 degrees off, and it does not know
+echo "starts $CROOKED deg crooked" > "$OUT/crooked.txt"
+ros2 run ros_gz_sim create -topic robot_description -name rmitbot -Y ${ROUGH:+3.2216 -x .05 -y -.04}$([[ $ROUGH ]] || python3 -c "import math; print($DOCK + math.radians($CROOKED))") > "$OUT/create.log" 2>&1
 ros2 launch rmitbot_localization localization.launch.py > "$OUT/ekf.log" 2>&1 &
 printf "#!/bin/sh\nexec sleep 100000\n" > "$OUT/bin/xterm"; chmod +x "$OUT/bin/xterm"      # no keyboard window
 NAVI=$WS/src/rmitbot_navigation; sed "/^    topics:/a\\      give_way:\n        topic: cmd_vel_give_way\n        priority: 8\n        timeout: 0.3" "$NAVI/config/twistmux.yaml" > "$OUT/twistmux.yaml"      # more than Nav2 (5), less than the pad and the keyboard

@@ -26,6 +26,7 @@ BADGE_WAIT = 120        # s for the nurse to tap the badge (ASM1 Table 3)
 LIFT_WAIT = 40          # s, the lift needs 4 to 22 s
 APPROACH = 1.5          # m before the goal: slow down
 SLOW = 0.2              # m/s on the approach (ASM1 DI6)
+DOCK_TAG, TAG_AWAY = 'tag36h11:16', 1.5     # the AprilTag straight in front of the docked robot, as high as the camera, and m from it to the middle of the robot
 
 # [NOTE] Without this option Ctrl+C would end ROS at once and the robot could not be sent home any more.
 rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
@@ -89,6 +90,14 @@ def check_up():             # [NOTE] Never drive with a broken sensor: stand sti
     step(before)
 
 
+def see_dock_tag():         # where the tag is, seen from the robot (m ahead, m left). None = not in the picture now, or no camera
+    try:
+        t = tf.lookup_transform('base_footprint', DOCK_TAG, Time())
+    except Exception:
+        return None
+    return t.transform.translation if now() - Time.from_msg(t.header.stamp).nanoseconds / 1e9 < 0.5 else None
+
+
 def line_up(x, y, yaw):     # Nav2 stops within 20 cm and any angle. From there slide and turn at the same time to the exact place, until it stands still
     still, end, place = now(), now() + 20, (math.inf, 0.0, 0.0)
     while now() < end and now() - still < 1.5 and not wrong():
@@ -102,9 +111,13 @@ def line_up(x, y, yaw):     # Nav2 stops within 20 cm and any angle. From there 
         if math.dist(here[:2], place[:2]) > 0.01 or abs(math.remainder(a - place[2], 2 * math.pi)) > 0.02:
             place, still = here, now()      # it still moves
         dx, dy, turn = x - here[0], y - here[1], math.remainder(yaw - a, 2 * math.pi)
-        k = min(1.0, 0.15 / max(math.hypot(dx, dy), 1e-6))      # at most 0.15 m/s
+        ahead, left = math.cos(a) * dx + math.sin(a) * dy, math.cos(a) * dy - math.sin(a) * dx
+        tag = see_dock_tag() if (x, y, yaw) == DOCK else None
+        if tag:             # [NOTE] The camera is more exact than the map here. Only its distances: the angle of a flat tag seen from the front is poor, the lidar knows that better
+            ahead, left = tag.x - TAG_AWAY * math.cos(turn), tag.y - TAG_AWAY * math.sin(turn)
+        k = min(1.0, 0.15 / max(math.hypot(ahead, left), 1e-6))      # at most 0.15 m/s
         m = Twist()
-        m.linear.x, m.linear.y = k * (math.cos(a) * dx + math.sin(a) * dy), k * (math.cos(a) * dy - math.sin(a) * dx)
+        m.linear.x, m.linear.y = k * ahead, k * left
         m.angular.z = max(-0.6, min(0.6, turn))
         wheels.publish(m)
     wheels.publish(Twist())

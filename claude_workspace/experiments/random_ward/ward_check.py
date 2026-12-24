@@ -127,7 +127,7 @@ def drop():                                # let something fall 1.2 m in front o
             if any(math.hypot(max(b[0] - fx, 0, fx - b[1]), max(b[2] - fy, 0, fy - b[3])) < .5 for b in BOXES) or any(math.hypot(q[0] - fx, q[1] - fy) < .8 for q in list(pos.values())): continue
             e = EntityFactory(); e.sdf = f"<sdf version='1.9'><model name='{d['kind']}'><pose>{fx} {fy} .8 0 0 0</pose><link name='l'><inertial><pose>0 0 {OBJECTS[d['kind']]['hit'][2]/2} 0 0 0</pose><mass>1</mass><inertia><ixx>.02</ixx><iyy>.02</iyy><izz>.02</izz></inertia></inertial>{hit(d['kind'])}{visuals(d['kind'])}</link></model></sdf>"
             Gz().request('/world/ward/create', e, EntityFactory, Boolean, 3000); dropped.append(d['kind']); print(f"{d['kind']} fell 1.2 m in front of the robot at ({fx:.1f}, {fy:.1f}), {drove_m[0]:.0f} m into goal {leg[0] + 1}", flush=True)
-seen_at, blamed = collections.deque(maxlen=60), {}
+seen_at, blamed, crowd = collections.deque(maxlen=60), {}, []      # crowd: where everybody is, twice a second
 def watch():
     while True:
         if 'rmitbot' in pos:
@@ -138,6 +138,7 @@ def watch():
             if man <= 0 and len(seen_at) > 12 and name not in blamed:      # who walked into whom? both speeds towards the other one, over the last half second
                 b = next((q for q in reversed(seen_at) if q[1] == name and time.time() - q[0] > .5), seen_at[0]); a = seen_at[-1]; dt = a[0] - b[0]; dx, dy = b[2] - b[4], b[3] - b[5]; l = math.hypot(dx, dy) or 1
                 blamed[name] = (((a[4] - b[4])*dx + (a[5] - b[5])*dy)/l/dt, -((a[2] - b[2])*dx + (a[3] - b[3])*dy)/l/dt); print(f"touch: {name}, robot moved towards them at {blamed[name][0]:.2f} m/s, they towards the robot at {blamed[name][1]:.2f} m/s, they stood {math.degrees(math.atan2(dy, dx) - r[2]) % 360:.0f} deg from its front", flush=True)
+            if not crowd or time.time() - crowd[-1][0] > .5: crowd.append((time.time(), {k: q[:2] for k, q in list(pos.items()) if k.startswith('person')}))
             track.append((time.time(), r[0], r[1], box, man, r[2], name, math.degrees(math.atan2(pos[name][1] - r[1], pos[name][0] - r[0]) - r[2]) % 360 if name else 0))
         time.sleep(.05)
 AL = json.load(open(OUT + '/align.json')) if os.path.exists(OUT + '/align.json') else [0, 0, 0]      # the robot's saved map is shifted and turned a little as a whole
@@ -277,6 +278,7 @@ names = ['wall']*len(w['walls']) + [t['kind'] for t in THINGS]; near = min(T, ke
 gap = [min(math.hypot(max(b[0] - x, 0, x - b[1]), max(b[2] - y, 0, y - b[3])) for x, y in outline(near[1], near[2], near[5])) for b in BOXES]
 print('wrong by (cm), every 5 s:', *[f'{v[0]*100:.0f}' for i, v in enumerate(q for q in wrong if q[1] >= begin) if i % 25 == 0]); off, when = max(v for v in wrong if v[1] >= begin or not v[1]); print(f'the robot was wrong about its own place by at most {off*100:.0f} cm (at {max(0, when - begin):.0f} s)')
 print(f'closest thing: {names[gap.index(min(gap))]} at {near[0] - begin:.0f} s, robot at ({near[1]:.2f}, {near[2]:.2f}), heading {math.degrees(near[5]):.0f} deg')
+open(OUT + '/people.csv', 'w').write('t,who,x,y\n' + ''.join(f'{t - begin:.1f},{k[7:]},{q[0]:.2f},{q[1]:.2f}\n' for t, who in crowd for k, q in who.items()))
 open(OUT + '/track.csv', 'w').write('t,x,y,to_thing,to_person,heading\n' + ''.join(f'{t[0] - begin:.2f},' + ','.join(f'{v:.3f}' for v in t[1:6]) + '\n' for t in T))
 big, at, tx, ty = max(t for t in tilts if t[1] >= begin); print(f'largest tilt {big:.1f} deg at {at - begin:.0f} s, robot at ({tx:.2f}, {ty:.2f})')      # it falls at about 21 deg with the lift down, 15 at the top
 print(f'closest to a thing {thing*100:.0f} cm' + (f', to a person {man*100:.0f} cm' if w['walkers'] else '') + (', TOUCHED' if touched else ''))

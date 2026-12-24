@@ -451,3 +451,14 @@ People stopped when the robot was in the direction they wanted to go, but not wh
 ## F56: Gazebo's window flashes on the VMware VM (24 Dec 2026), OPEN
 - Also with one copy running. The driver reports 3D support. The robot is not affected: 83% of real speed, lidar steady. Cause not known.
 - **Try next:** Ogre 1 for the window only (`gz sim --render-engine-gui ogre`); the simulated lidar already uses it here.
+
+## F57: `decide.py` thought the lidar looks forward (24 Dec 2026), FIXED
+- From lesson 6 on (and on the real robot) the lidar is mounted turned 180 deg. `decide.py` read its picture as in lesson 5: a person in front of the robot would have counted as **behind** it.
+- Never seen in the ward tests, because they drove the lesson 5 robot. **Fix:** it asks TF once where the lidar sits (`base_footprint` -> frame of `/scan`). Tested with the lesson 6 robot (ward 1, passes).
+- **Lesson:** never write a sensor's place into a program, the xacro already has it.
+
+## F58: standing still beside the bed for minutes (24 Dec 2026), CAUSE IN OUR WARD, robot improved too
+- In the recording the way there was 1.3 m wide, and a simulated person had their **resting place exactly in it**, beside the bed. While they stood there, nobody could pass, and no rule for the robot could change that.
+- **Ward:** that person now walks on through the passage. They still meet the robot there, they just do not rest there. **This makes the test easier, say so when you show the times.**
+- **Robot:** when somebody walks towards it and the way ahead is under 1.5 m (`NARROW`), it waits outside. 120 test meetings in gaps of 1.0 to 1.4 m: 3 not through in 60 s instead of 12, people lose 1.5 s instead of 6 s.
+- **Still so:** somebody who really stays standing in a gap that narrow blocks the robot. It waits, tries the way round, and else needs help.

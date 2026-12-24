@@ -26,6 +26,7 @@ def meet(kind, seed, n, clock, out, walk, empty=False):
         d = math.dist(p, q); P.append([*p, q, v*(.8 if phone else 1), phone, v*(q[0] - p[0])/d, v*(q[1] - p[1])/d, None])
     way = .7 if kind == 'narrow' else W/2; x, y, a, v, w, vs = 0., way, 0., .45, 0., 0.; clock[0] += 100; t0 = clock[0]; out[:] = [None, None]
     n.tracks, n.cells, n.back, n.told = [], {}, 0.0, -1e9; n.points = np.zeros((0, 2)) if hasattr(n, 'move') else []; n.job = None; n.move = 1; n.x = n.y = n.a = 0.0
+    n.lidar = (.12, 0., 0.)
     n.route = lambda: math.atan2(way - y, 1.5); gap = drove = wall = 9; late = [0.]*len(P); done = None; start = [q[0] if kind != 'across' else q[1] for q in P]
     for k in range(600):
         clock[0] += .05; m = Odometry(); m.pose.pose.position.x, m.pose.pose.position.y = x, y; m.pose.pose.orientation.z, m.pose.pose.orientation.w = math.sin(a/2), math.cos(a/2); m.twist.twist.linear.x, m.twist.twist.linear.y = v, vs; n.odom(m); q = Twist(); q.linear.x = .5; n.nav(q)

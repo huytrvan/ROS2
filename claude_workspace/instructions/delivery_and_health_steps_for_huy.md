@@ -46,10 +46,20 @@ Right after the list of critics (after the line `"TwirlingCritic"]`), as far to 
 
 Whole file that was tested: `experiments/random_ward/nav2_hospital.yaml`.
 
+## D. AprilTag at the dock (lesson 6 and later, 24 Dec 2026)
+`deliver.py` already does it: while the robot parks and sees tag 16, it takes the distances from the tag, else from the map. No new node, no change in the EKF.
+1. Print tag **36h11 number 16**, black square 130 mm (the size in `apriltag_params.yaml` must be the measured one).
+2. Hang it **straight in front of the docked robot**, flat, as high as the camera lens (1.15 m), 1.5 m from the middle of the robot. Another distance: change `TAG_AWAY` in `deliver.py`.
+3. The camera must be calibrated (`methods/webcam_check.md`), else every distance is wrong by the same factor.
+4. Check: `ros2 run tf2_ros tf2_echo base_footprint tag36h11:16` with the robot at the dock must say about `[1.5, 0.0, 1.15]`.
+
 ## What you need to understand (the lecturer may ask)
 - **Why does it ask the limit switch and not wait 22 s?** A time does not prove that the tray is down. The robot may only drive when the switch says so.
 - **`finally`:** runs in every case, so the robot always goes home. Only a fault stops that: it would not be safe to drive.
 - **`line_up`:** where am I on the map (TF `map` -> `base_footprint`), how far is it, drive that way slowly until nothing moves any more. Nav2 is finished then and sends nothing.
+- **Why the tag at the dock?** The map is 2 to 7 cm off, the tag 1 cm, because it is close and fixed to the place where the robot has to stand. `apriltag_ros` publishes the tag as a TF frame, so "where is the tag, seen from the robot" is one lookup.
+- **Why not the angle from the tag?** A flat tag seen straight from the front looks almost the same when it is turned a few degrees. The lidar map knows the angle better.
+- **Why not into the EKF, as the lesson 6 PDF says?** Possible, but then a wrong reading shifts the robot everywhere. Here it only matters for the last few centimetres.
 - **Tray on the approach:** it starts to rise 1.5 m before the door, at 0.2 m/s. Every drive starts with `tray('down')`, so it never drives off with the tray up.
 - **Speed limit topic:** Nav2 listens to `/speed_limit`. 0.2 for the last 1.5 m, 0 means "no limit".
 - **ROS clock:** with `use_sim_time` the program counts Gazebo's seconds. With the PC's clock a slow simulation gave a false lift fault.
