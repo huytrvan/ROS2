@@ -183,6 +183,25 @@ Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:
 5. The fixed `lift_carriage_joint` stays active everywhere (CLAUDE.md 9.2).
 Then: offline test for all, `--sim 3` .. `--sim 6`.
 
+### 24 Dec 2026, evening: deciding, docking, real lift, lecturer's Nav2 against ours
+- **People:** `random_ward/walk.py`, the published two-rule model of Moussaid, Helbing and Theraulaz (2011). They decide 10 times a second from what they can see. Their destinations are fixed.
+  They react to where the robot moves, **not** to where its nose points: the small nose turn (17 deg) is for real people and is not proven by the simulation.
+- **Robot:** `delivery/decide.py` compares 17 moves for the next 3 s and takes the cheapest. Now it **slides** aside with a small nose turn; before, it turned first and then had no room to move. In gaps where both fit (1.2 to 1.4 m): 144 of 150 meetings through, nobody touched. That quick test has only a stand-in for Nav2, Gazebo with the real one is less good (below).
+  Reaction time in the braking rule 0.2 -> 0.35 s, after it stopped 1 cm from a chair (ward 2).
+- **Limits:** two people squeezing past the standing robot: 2 of 900 test meetings brushed its corner. Gaps under 1.17 m are too narrow for a person and the robot side by side: somebody has to go back, and the robot can only go back 15 cm (blind behind).
+- **Acceleration:** `accel_limit.py` keeps everything together (speed, braking, curve) at 0.5 m/s2. Before: up to 0.66, above 0.5 for 3 to 6 % of the time.
+- **Docking:** Nav2 stops near the dock, `deliver.py` (`line_up`) slides and turns to the exact place. 1 deg off instead of 5 to 10.
+  Nav2's pull to the goal began 1.4 m before it, straight across the corner of the counter: 20 s of standing still. Now 0.5 m.
+- **Tray:** goes up on the last 1.5 m before the door (0.2 m/s), everywhere else only with the tray down.
+- **Wide curves (Huy's question):** let it slide 0.3 m/s sideways instead of 0.1: corridors 91 s instead of 94 s, but the nose 28 deg off instead of 10. Kept 0.1.
+- **30 s standing beside a chair:** decide.py let it stop 27 cm (middle) from a chair, but for Nav2 everything within 30 cm is a crash. `GAP` 0.08 -> 0.12 m, so both agree.
+- **Why people and the robot stood nose to nose:** somebody who stood still for 3 s counted as furniture for the route, the way round was suddenly much longer, and `deliver.py` stopped for its "way blocked: wait 10 s" in the middle of the gap.
+  Now somebody who has walked counts as a person for 8 s (`WAITS` in `decide.py`).
+- **Open:** in a gap of 1.3 m the robot and a person still sometimes stand nose to nose for up to 2 minutes. All runs and what did not help: `results/hospital_2026-12-24_evening/`.
+- **Lift from the 3D model:** 204 to 943 mm above the floor, 0.74 m, about 6.4 s (`instructions/lift_measured_steps_for_huy.md`).
+- **Lecturer's DWB or our MPPI:** `results/nav2_dwb_or_mppi_2026-12-24/`. As given it does not leave the dock. With 8 corrections and 5 tuned numbers it passes with people too (256 s, MPPI 226 s, one run each).
+- **Test script:** the start could hang for ever when slam_toolbox's answer got lost, now it asks again.
+
 ## Next
 - Huy, lesson 2: step D (measure payload_z, then Claude changes the 0.06 default in every workspace); decide the stop
   distance (0.302 m vs ASM1 DI6 0.3 m) and the tipping finding (15 N push at the lift top fails empty / 1 kg); screenshots
@@ -212,3 +231,4 @@ Then: offline test for all, `--sim 3` .. `--sim 6`.
 - **Whole deliveries (Huy: tray, ConOps step by step, faults, "no surprises at integration"), 23 Dec 2026, late evening:** `deliver.py` runs all ASM1 steps. Full drives failed first: AMCL got lost (F47), now slam_toolbox on a saved map (F48, F49).
   Passed with video: normal 1, hard 1, impossible 1. The deliberately worse robot found the gyro drift at the dock (F51). Traps in the delivery program: F50. Back and forth at a blocked place: F52.
   `health.py` finds all 14 built-in faults (`methods/faults.md`), slippery floor: `experiments/slip/`. Steps for Huy: `instructions/delivery_and_health_steps_for_huy.md`. For Harry: `methods/integration_risks.md`, section 1.
+- **24 Dec, school PC:** the Rapoo webcam is detected (`/dev/video0`); `set50`, `modes`, `still` run, same as on the VM (`results/webcam_2026-12-24/school_pc.txt`). `webcam_check.py` now works without `v4l2-ctl`. Lens calibrated (third try: sheet flat on the desk, camera moved; fx 464 +- 2 px, 0.49 px). Open: `tag` distance test.

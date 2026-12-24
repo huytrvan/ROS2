@@ -1,0 +1,150 @@
+== m1
+m1 PASS hospital_normal 1
+gave way 6 times
+steps (s): 1 Load, 39 Lower tray, 46 Drive to ward, 106 Approach, 0.2 m/s, 116 Raise tray, 116 Badge, 119 Pick up, 125 Lower tray, 131 Return, 188 Approach, 0.2 m/s, 226 Delivered
+parked outside room 9: 8 cm and 1 deg off
+back at the dock: 7 cm and 1 deg off, tray while driving at most 0 cm above its lowest place, 226 s in all
+the robot was wrong about its own place by at most 12 cm (at 55 s)
+closest thing: bed_out at 149 s, robot at (10.12, 9.74), heading 196 deg
+closest to a thing 7 cm, to a person 6 cm
+closest person: at 93 s, robot at 0.01 m/s (it stood still, the person came to it)
+closest person while the robot drives: 7 cm at 92 s, person_hurry at 34 deg from its front; closer than 20 cm in 1.0% of the driving time
+PASS hospital_normal 1
+rec.pkl corridors: 43 m in 102 s = 0.42 m/s, median 0.49, faster than 0.4: 77% of the time; angle between nose and movement: median 11 deg; nose against the walls: median 14 deg
+m1     told: push max 0.62, over 0.5: 3.4% of the driving time; jerk max 7, 99% 4.1, 95% 3.9 m/s3
+m1     wheels: push max 0.63, over 0.5: 3.3% of the driving time; jerk max 5, 99% 3.8, 95% 3.1 m/s3
+== m2
+m2 PASS hospital_normal 1
+gave way 4 times
+steps (s): 3 Load, 42 Lower tray, 48 Drive to ward, 103 Approach, 0.2 m/s, 115 Raise tray, 115 Badge, 118 Pick up, 124 Lower tray, 130 Return, 171 Way blocked: wait 10 s, 181 Return, 239 Approach, 0.2 m/s, 254 Delivered
+parked outside room 9: 7 cm and 1 deg off
+back at the dock: 7 cm and 1 deg off, tray while driving at most 0 cm above its lowest place, 254 s in all
+the robot was wrong about its own place by at most 12 cm (at 57 s)
+closest thing: desk_front at 77 s, robot at (5.90, 7.56), heading 86 deg
+closest to a thing 9 cm, to a person 6 cm
+closest person: at 151 s, robot at 0.00 m/s (it stood still, the person came to it)
+closest person while the robot drives: 7 cm at 149 s, person_hurry at 315 deg from its front; closer than 20 cm in 5.0% of the driving time
+PASS hospital_normal 1
+rec.pkl corridors: 43 m in 108 s = 0.40 m/s, median 0.49, faster than 0.4: 71% of the time; angle between nose and movement: median 10 deg; nose against the walls: median 12 deg
+m2     told: push max 0.50, over 0.5: 0.0% of the driving time; jerk max 7, 99% 4.1, 95% 3.9 m/s3
+m2     wheels: push max 0.55, over 0.5: 0.6% of the driving time; jerk max 6, 99% 3.7, 95% 3.0 m/s3
+== e2
+e2 PASS hospital_normal 2
+gave way 11 times
+steps (s): 2 Load, 43 Lower tray, 49 Drive to ward, 122 Approach, 0.2 m/s, 132 Raise tray, 132 Badge, 134 Pick up, 141 Lower tray, 147 Return, 214 Approach, 0.2 m/s, 247 Delivered
+parked outside room 9: 8 cm and 1 deg off
+back at the dock: 6 cm and 1 deg off, tray while driving at most 0 cm above its lowest place, 247 s in all
+the robot was wrong about its own place by at most 13 cm (at 59 s)
+closest thing: chair at 158 s, robot at (13.35, 10.26), heading 167 deg
+closest to a thing 1 cm, to a person 9 cm
+closest person: at 106 s, robot at 0.01 m/s (it stood still, the person came to it)
+closest person while the robot drives: 10 cm at 104 s, person_nurse at 332 deg from its front; closer than 20 cm in 2.2% of the driving time
+PASS hospital_normal 2
+rec.pkl corridors: 46 m in 122 s = 0.38 m/s, median 0.46, faster than 0.4: 64% of the time; angle between nose and movement: median 12 deg; nose against the walls: median 17 deg
+e2     told: push max 0.51, over 0.5: 0.1% of the driving time; jerk max 6, 99% 4.1, 95% 3.9 m/s3
+e2     wheels: push max 0.53, over 0.5: 0.8% of the driving time; jerk max 5, 99% 3.9, 95% 3.2 m/s3
+== m3
+m3 PASS hospital_normal 2
+gave way 3 times
+steps (s): 2 Load, 43 Lower tray, 49 Drive to ward, 101 Approach, 0.2 m/s, 114 Raise tray, 114 Badge, 117 Pick up, 123 Lower tray, 130 Return, 216 Approach, 0.2 m/s, 230 Delivered
+parked outside room 9: 8 cm and 0 deg off
+back at the dock: 6 cm and 0 deg off, tray while driving at most 1 cm above its lowest place, 230 s in all
+the robot was wrong about its own place by at most 12 cm (at 57 s)
+closest thing: chair at 170 s, robot at (13.75, 10.43), heading 198 deg
+closest to a thing 4 cm, to a person 14 cm
+closest person: at 66 s, robot at 0.03 m/s
+closest person while the robot drives: 14 cm at 66 s, person_lift at 238 deg from its front; closer than 20 cm in 0.5% of the driving time
+PASS hospital_normal 2
+rec.pkl corridors: 44 m in 102 s = 0.43 m/s, median 0.49, faster than 0.4: 82% of the time; angle between nose and movement: median 10 deg; nose against the walls: median 13 deg
+m3     told: push max 0.50, over 0.5: 0.0% of the driving time; jerk max 6, 99% 4.1, 95% 3.9 m/s3
+m3     wheels: push max 0.51, over 0.5: 0.0% of the driving time; jerk max 4, 99% 3.7, 95% 3.1 m/s3
+== n1
+n1 PASS hospital_normal 1
+gave way 8 times
+steps (s): 2 Load, 40 Lower tray, 46 Drive to ward, 99 Approach, 0.2 m/s, 111 Raise tray, 111 Badge, 114 Pick up, 120 Lower tray, 127 Return, 141 Way blocked: wait 10 s, 151 Return, 160 Way blocked: wait 10 s, 170 Return, 271 Approach, 0.2 m/s, 285 Delivered
+parked outside room 9: 7 cm and 0 deg off
+back at the dock: 7 cm and 0 deg off, tray while driving at most 1 cm above its lowest place, 285 s in all
+the robot was wrong about its own place by at most 12 cm (at 55 s)
+closest thing: wall at 259 s, robot at (0.40, 5.05), heading 220 deg
+closest to a thing 14 cm, to a person 4 cm
+closest person: at 164 s, robot at 0.00 m/s (it stood still, the person came to it)
+closest person while the robot drives: 6 cm at 173 s, person_hurry at 312 deg from its front; closer than 20 cm in 5.9% of the driving time
+PASS hospital_normal 1
+rec.pkl corridors: 63 m in 164 s = 0.38 m/s, median 0.48, faster than 0.4: 64% of the time; angle between nose and movement: median 11 deg; nose against the walls: median 12 deg
+n1     told: push max 0.50, over 0.5: 0.0% of the driving time; jerk max 7, 99% 4.1, 95% 3.9 m/s3
+n1     wheels: push max 0.55, over 0.5: 0.4% of the driving time; jerk max 6, 99% 3.8, 95% 3.1 m/s3
+== n3
+n3 PASS hospital_normal 3
+gave way 3 times
+steps (s): 2 Load, 42 Lower tray, 48 Drive to ward, 110 Approach, 0.2 m/s, 121 Raise tray, 121 Badge, 124 Pick up, 130 Lower tray, 137 Return, 196 Approach, 0.2 m/s, 210 Delivered
+parked outside room 9: 8 cm and 0 deg off
+back at the dock: 7 cm and 0 deg off, tray while driving at most 0 cm above its lowest place, 211 s in all
+the robot was wrong about its own place by at most 12 cm (at 56 s)
+closest thing: wall at 150 s, robot at (14.49, 9.12), heading 171 deg
+closest to a thing 14 cm, to a person 12 cm
+closest person: at 100 s, robot at 0.00 m/s (it stood still, the person came to it)
+closest person while the robot drives: 14 cm at 99 s, person_hurry at 66 deg from its front; closer than 20 cm in 1.1% of the driving time
+PASS hospital_normal 3
+rec.pkl corridors: 47 m in 110 s = 0.43 m/s, median 0.50, faster than 0.4: 80% of the time; angle between nose and movement: median 10 deg; nose against the walls: median 12 deg
+n3     told: push max 0.50, over 0.5: 0.0% of the driving time; jerk max 6, 99% 4.2, 95% 3.9 m/s3
+n3     wheels: push max 0.54, over 0.5: 0.8% of the driving time; jerk max 5, 99% 3.7, 95% 2.9 m/s3
+== p1
+p1 PASS hospital_normal 1
+gave way 5 times
+steps (s): 2 Load, 40 Lower tray, 47 Drive to ward, 107 Approach, 0.2 m/s, 118 Raise tray, 118 Badge, 121 Pick up, 128 Lower tray, 134 Return, 146 Way blocked: wait 10 s, 156 Return, 201 Approach, 0.2 m/s, 214 Delivered
+parked outside room 9: 7 cm and 0 deg off
+back at the dock: 7 cm and 0 deg off, tray while driving at most 1 cm above its lowest place, 214 s in all
+the robot was wrong about its own place by at most 11 cm (at 58 s)
+closest thing: counter1.4 at 205 s, robot at (-0.25, 0.11), heading -39 deg
+closest to a thing 14 cm, to a person 10 cm
+closest person: at 151 s, robot at 0.00 m/s (it stood still, the person came to it)
+closest person while the robot drives: 29 cm at 64 s, person_4 at 250 deg from its front; closer than 20 cm in 0.0% of the driving time
+PASS hospital_normal 1
+rec.pkl corridors: 44 m in 106 s = 0.41 m/s, median 0.49, faster than 0.4: 74% of the time; angle between nose and movement: median 9 deg; nose against the walls: median 14 deg
+p1     told: push max 0.50, over 0.5: 0.0% of the driving time; jerk max 7, 99% 4.2, 95% 3.9 m/s3
+p1     wheels: push max 0.55, over 0.5: 0.8% of the driving time; jerk max 5, 99% 3.8, 95% 3.2 m/s3
+== r1
+r1 PASS hospital_normal 1
+gave way 5 times
+steps (s): 2 Load, 39 Lower tray, 45 Drive to ward, 97 Approach, 0.2 m/s, 109 Raise tray, 109 Badge, 112 Pick up, 119 Lower tray, 125 Return, 182 Approach, 0.2 m/s, 197 Delivered
+parked outside room 9: 8 cm and 0 deg off
+back at the dock: 7 cm and 0 deg off, tray while driving at most 1 cm above its lowest place, 197 s in all
+the robot was wrong about its own place by at most 12 cm (at 55 s)
+closest thing: bed_out at 144 s, robot at (10.90, 9.89), heading 206 deg
+closest to a thing 7 cm, to a person 18 cm
+closest person: at 134 s, robot at 0.19 m/s
+closest person while the robot drives: 18 cm at 134 s, person_hurry at 69 deg from its front; closer than 20 cm in 0.5% of the driving time
+PASS hospital_normal 1
+rec.pkl corridors: 43 m in 101 s = 0.43 m/s, median 0.49, faster than 0.4: 79% of the time; angle between nose and movement: median 11 deg; nose against the walls: median 14 deg
+r1     told: push max 0.50, over 0.5: 0.0% of the driving time; jerk max 7, 99% 4.2, 95% 3.9 m/s3
+r1     wheels: push max 0.52, over 0.5: 0.4% of the driving time; jerk max 4, 99% 3.7, 95% 3.0 m/s3
+== r2
+r2 PASS hospital_normal 2
+gave way 3 times
+steps (s): 1 Load, 44 Lower tray, 50 Drive to ward, 100 Approach, 0.2 m/s, 111 Raise tray, 111 Badge, 114 Pick up, 121 Lower tray, 127 Return, 306 Approach, 0.2 m/s, 318 Delivered
+parked outside room 9: 8 cm and 0 deg off
+back at the dock: 7 cm and 0 deg off, tray while driving at most 0 cm above its lowest place, 319 s in all
+the robot was wrong about its own place by at most 13 cm (at 59 s)
+closest thing: counter1.4 at 308 s, robot at (-0.58, 0.36), heading -45 deg
+closest to a thing 16 cm, to a person 7 cm
+closest person: at 157 s, robot at 0.00 m/s (it stood still, the person came to it)
+closest person while the robot drives: 8 cm at 151 s, person_hurry at 321 deg from its front; closer than 20 cm in 1.9% of the driving time
+PASS hospital_normal 2
+rec.pkl corridors: 42 m in 96 s = 0.43 m/s, median 0.50, faster than 0.4: 83% of the time; angle between nose and movement: median 9 deg; nose against the walls: median 13 deg
+r2     told: push max 0.50, over 0.5: 0.0% of the driving time; jerk max 7, 99% 4.1, 95% 3.9 m/s3
+r2     wheels: push max 0.51, over 0.5: 0.0% of the driving time; jerk max 5, 99% 3.8, 95% 2.9 m/s3
+== s2
+s2 PASS hospital_normal 2
+gave way 3 times
+steps (s): 1 Load, 41 Lower tray, 47 Drive to ward, 83 Way blocked: wait 10 s, 93 Drive to ward, 115 Approach, 0.2 m/s, 127 Raise tray, 127 Badge, 131 Pick up, 137 Lower tray, 143 Return, 198 Approach, 0.2 m/s, 212 Delivered
+parked outside room 9: 7 cm and 0 deg off
+back at the dock: 7 cm and 0 deg off, tray while driving at most 0 cm above its lowest place, 212 s in all
+the robot was wrong about its own place by at most 12 cm (at 56 s)
+closest thing: counter1.4 at 203 s, robot at (-0.29, 0.08), heading -42 deg
+closest to a thing 17 cm, to a person 11 cm
+closest person: at 117 s, robot at 0.20 m/s
+closest person while the robot drives: 11 cm at 117 s, person_hurry at 216 deg from its front; closer than 20 cm in 2.0% of the driving time
+PASS hospital_normal 2
+rec.pkl corridors: 43 m in 102 s = 0.42 m/s, median 0.49, faster than 0.4: 78% of the time; angle between nose and movement: median 9 deg; nose against the walls: median 16 deg
+s2     told: push max 0.50, over 0.5: 0.0% of the driving time; jerk max 6, 99% 4.1, 95% 3.9 m/s3
+s2     wheels: push max 0.55, over 0.5: 1.0% of the driving time; jerk max 5, 99% 3.8, 95% 3.1 m/s3

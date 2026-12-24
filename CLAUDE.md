@@ -441,6 +441,8 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
   The place comes from **slam_toolbox on a saved map**, not AMCL (F47 to F49). Sensor watch: `experiments/health/health.py` with the limits and `gyro_zero.py` (F51); on a fault it stops and waits for a badge. All cases: `methods/faults.md`.
   Always test with the deliberately worse robot too (`random_ward/README.md`): it found the gyro problem that the perfect one hid.
 - **No-go (Huy, 23 Dec 2026):** the robot drives only in corridors and the pharmacy: never into rooms, toilets, stores, reception, nurse station, lift or outside. On the saved map their doors are drawn shut.
+- **24 Dec evening (Huy):** acceleration 0.5 m/s² for everything together, 0.75 only as a rare peak. The tray may rise during the last 1.5 m before the door, else it drives only with the tray down.
+  The robot slides aside with a small nose turn, so that people see where it goes. Lift from the 3D model: 204 to 943 mm above the floor. Only normal runs for now. `decide.py` replaced `give_way.py`.
 - 24 Dec: `bash claude_workspace/menu.sh` starts the most used tools (map a room with the real lidar, webcam checks, hospital ward).
 - Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F56),
   `instructions/lessons_2-11_checklist.md` (replaces the study-project checklist named in 9.5), `methods/`.

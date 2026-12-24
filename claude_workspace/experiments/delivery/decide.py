@@ -28,16 +28,19 @@ CLOSE = 10.0                    # passing somebody without any space. Falls to 0
 LATE = 2.0                      # every metre less on the way than straight on
 SWING = 0.1                     # every radian to turn
 WRONG_SIDE = 0.4                # passing on the side where people do not expect it in this country
-CHANGE = 0.8                    # another move than the last one: do not hesitate
+CHANGE = 2.0                    # another move than the last one: do not hesitate, people must see what it is up to
 COMFORT = 0.8                   # m of space people like to have
+NOSE = 0.3                      # rad (17 deg), while it slides aside it points its nose a little to that side: people see where it goes
 MOVES = [(0.0, 0.0)] + [(math.radians(d), v) for d in (0, 25, -25, 45, -45, 90, -90, 180) for v in (0.45, 0.2)]      # (direction seen from the route, m/s)
 TIMES = np.arange(0.2, 3.1, 0.2)        # s
 # keep the distance
-BRAKE, REACT = 0.4, 0.2         # m/s^2 (a bit less than accel_limit.py allows), s until the brakes work
-GAP, GAP_STANDING, GAP_WALKING = 0.08, 0.15, 0.35       # m, never closer to: a thing in the way, somebody (or anything of that size) who stands, somebody who walks
+BRAKE, REACT = 0.4, 0.35        # m/s^2 (a bit less than accel_limit.py allows), s until the brakes work: lidar picture 0.14, this program 0.1, brakes growing 0.1
+GAP, GAP_STANDING, GAP_WALKING = 0.12, 0.15, 0.35       # m, never closer to: a thing in the way, somebody (or anything of that size) who stands, somebody who walks
+#                                 0.12: closer than 0.30 m to our middle, Nav2 thinks it has hit something and does not move any more
 TIGHT, SLOW = 0.15, 0.2         # m, m/s: anything this close, also beside the robot = slow
 BACK = 0.15                     # m, never further backwards: the lidar cannot see behind the robot
 STANDS = 3.0                    # s at the same place = stands
+WAITS = 8.0                     # s, somebody who has walked is no furniture yet, only waits for us: no detour round them. Longer costs time at people who really just stand there
 
 
 def angle(a):
@@ -123,14 +126,18 @@ class Decide(Node):
             else:
                 self.tracks.append(Track(q))
         self.tracks = [t for t in self.tracks if now - t.path[-1][0] < 0.8]
-        # for the route: only what has been at its place for 3 s
+        # for the route: only what has been at its place for 3 s and is not a waiting person
         square = [tuple(q) for q in np.round(4 * spot).astype(int).tolist()]
         self.cells = {k: v for k, v in self.cells.items() if now - v[1] < 1.0}
         for k, r in zip(square, far):
             if r < 12:
                 self.cells.setdefault(k, [now, now])[1] = now
         old = {(i + a, j + b) for (i, j), (since, _) in self.cells.items() if now - since >= STANDS for a in (-1, 0, 1) for b in (-1, 0, 1)}
-        m.ranges = [math.inf if r > 12 else float(r) if k in old else math.nan for k, r in zip(square, far)]
+        waiting = np.zeros(len(far), bool)
+        for t in self.tracks:
+            if t.person and t.stands() < WAITS:
+                waiting |= np.hypot(spot[:, 0] - t.at()[0], spot[:, 1] - t.at()[1]) < 0.4
+        m.ranges = [math.inf if r > 12 else float(r) if k in old and not w else math.nan for k, r, w in zip(square, far, waiting)]
         self.things.publish(m)
 
     # ---- decide ----
@@ -155,18 +162,21 @@ class Decide(Node):
         then = spots[:, None] + v[:, None] * TIMES[None, :, None]                                   # person, time, x/y
         still = self.points[(np.hypot(*(self.points[:, None] - spots[None]).transpose(2, 0, 1)) > 0.45).all(1)]     # everything but the people
         rel = still - (self.x, self.y)
-        price = []
+        price, close = [], []
         for k, (turn, speed) in enumerate(MOVES):
             c, s = math.cos(h + turn), math.sin(h + turn)
             along, across = rel[:, 0] * c + rel[:, 1] * s, np.abs(-rel[:, 0] * s + rel[:, 1] * c)
             room = max(0.0, along[(along > 0) & (across < CORNER)].min(initial=9.0) - CORNER - 0.05)       # m free that way
-            swing = abs(angle(h + turn - self.a)) if speed else 0.0
+            swing = abs(angle(h + (turn if turn > 2 else 0.0) - self.a)) if speed else 0.0
             way = np.clip(speed * (TIMES - 0.3 - max(0.0, swing - 0.5)), 0.0, room)                 # m driven at each time: it turns at 1 rad/s first
             me = np.stack([self.x + way * c, self.y + way * s], 1)
             gap = np.hypot(*(then - me[None]).transpose(2, 0, 1)) - PERSON - 0.22
             near = np.clip(1 - gap / COMFORT, 0, 1.5) ** 2 * (1 - TIMES / 5)                        # what is far in the future is less certain
-            price.append(CLOSE * near.max(1).sum() + LATE * (1.2 - way[-1] * math.cos(turn)) + SWING * swing
+            close.append(near.max(1).sum())
+            price.append(CLOSE * close[-1] + LATE * (1.2 - way[-1] * math.cos(turn)) + SWING * swing
                          + WRONG_SIDE * (turn * self.keep < 0 and speed > 0) + CHANGE * (k != self.move))
+        if close[0] == close[1] == 0:             # nobody comes near, whether we wait or go on
+            price[1] = -1.0
         return price
 
     def step(self):
@@ -185,8 +195,12 @@ class Decide(Node):
         m.header.stamp = self.get_clock().now().to_msg()
         m.header.frame_id = 'base_footprint'
         if speed:
-            err = angle(h + turn - self.a)
-            m.twist.linear.x = speed if abs(err) < 0.6 else 0.0
+            way = angle(h + turn - self.a)        # seen from the robot
+            moves = self.allowed(math.cos(way), math.sin(way)) > 0.05
+            nose = math.copysign(NOSE, turn) if turn and moves else 0.0      # no room to go there: then it does not show it either
+            err = way if turn > 2 else angle(h + nose - self.a)      # it slides aside. Only for going back it turns round
+            if abs(err) < 0.8:
+                m.twist.linear.x, m.twist.linear.y = speed * math.cos(way), speed * math.sin(way)
             m.twist.angular.z = max(-1.0, min(1.0, 2.0 * err))
         self.cmd.publish(m)
         self.say.publish(String(data='Person comes: ' + ('wait' if not speed else 'make way' if abs(turn) > 2 else 'move ' + ('right' if turn < 0 else 'left') if turn else 'slow')))

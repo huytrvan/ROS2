@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Last step before the wheels: whatever Nav2, the keyboard or the pad asks, the robot never accelerates harder than 0.7 m/s^2 in total.
+# Last step before the wheels: whatever Nav2, the keyboard or the pad asks, the robot accelerates and brakes with 0.5 m/s^2 in total.
 # [NOTE] Total = change of speed + turning while driving (speed x turn rate, the push you feel in a curve). Our hard limit is 0.75.
 import math
 import rclpy
@@ -8,7 +8,7 @@ from geometry_msgs.msg import TwistStamped
 DT = 0.02           # s, 50 times a second
 MAX_ACCEL = 0.5     # m/s^2, speeding up, braking and sideways together (ASM1 DI5)
 MAX_JERK = 4.0      # m/s^3, how fast the push itself may grow: full push after 0.13 s, not at once. Costs 3 cm of stop distance
-MAX_CURVE = 0.2     # m/s^2, speed x turn rate. 0.5 + 0.2 = 0.7
+MAX_CURVE = 0.2     # m/s^2, speed x turn rate
 MAX_SPEED = 0.5     # m/s (ASM1)
 MAX_TURN_ACCEL = 1.0  # rad/s^2
 TIMEOUT = 0.6       # s without a command: brake softly to 0
@@ -47,8 +47,10 @@ def main():
         # The push grows and fades with MAX_JERK. sqrt(2 x jerk x what is missing): it fades early enough, so the speed does not overshoot.
         dx, dy = x - now['x'], y - now['y']
         missing = math.hypot(dx, dy)
-        brakes = math.hypot(x, y) < math.hypot(now['x'], now['y'])
-        most = MAX_ACCEL if brakes else MAX_ACCEL - math.hypot(now['x'], now['y']) * abs(now['turn'])      # speeding up and curve together 0.5. Only braking in a curve gets more: it has to stop in time
+        ux, uy = dx / max(missing, 1e-6), dy / max(missing, 1e-6)
+        cx, cy = -now['turn'] * now['y'], now['turn'] * now['x']      # the push of the curve
+        side = ux * cx + uy * cy
+        most = -side + math.sqrt(max(0.0, side**2 + MAX_ACCEL**2 - cx**2 - cy**2))      # so much on top of the curve that together they are 0.5
         want = min(most, math.sqrt(2 * MAX_JERK * missing), missing / DT) / max(missing, 1e-6)
         ax, ay = dx * want - push['x'], dy * want - push['y']       # change of the push that we want ...
         r = min(1.0, MAX_JERK * DT / max(math.hypot(ax, ay), 1e-6))   # ... and how much of it is allowed in this step

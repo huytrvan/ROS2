@@ -24,24 +24,26 @@ def meet(kind, seed, n, clock, out, walk, empty=False):
         p, q = ((r.uniform(5, 9) + 1.5*i, r.uniform(.6, W - .4)), (-6, r.uniform(.6, W - .4))) if kind in ('towards', 'two', 'narrow') else ((-3, r.uniform(.5, W - .5)), (20, r.uniform(.6, W - .4))) if kind == 'overtaking' else ((X, -r.uniform(.5, 3)), (X, W + 3))
         if kind == 'narrow': p, q = (p[0], .6), (-6, W/2)
         d = math.dist(p, q); P.append([*p, q, v*(.8 if phone else 1), phone, v*(q[0] - p[0])/d, v*(q[1] - p[1])/d, None])
-    way = .7 if kind == 'narrow' else W/2; x, y, a, v, w = 0., way, 0., .45, 0.; clock[0] += 100; t0 = clock[0]; out[:] = [None, None]
-    n.tracks, n.cells, n.back, n.told = [], {}, 0.0, -1e9; n.points = np.zeros((0, 2)) if hasattr(n, 'move') else []; n.job = None; n.move = 1
+    way = .7 if kind == 'narrow' else W/2; x, y, a, v, w, vs = 0., way, 0., .45, 0., 0.; clock[0] += 100; t0 = clock[0]; out[:] = [None, None]
+    n.tracks, n.cells, n.back, n.told = [], {}, 0.0, -1e9; n.points = np.zeros((0, 2)) if hasattr(n, 'move') else []; n.job = None; n.move = 1; n.x = n.y = n.a = 0.0
     n.route = lambda: math.atan2(way - y, 1.5); gap = drove = wall = 9; late = [0.]*len(P); done = None; start = [q[0] if kind != 'across' else q[1] for q in P]
     for k in range(600):
-        clock[0] += .05; m = Odometry(); m.pose.pose.position.x, m.pose.pose.position.y = x, y; m.pose.pose.orientation.z, m.pose.pose.orientation.w = math.sin(a/2), math.cos(a/2); m.twist.twist.linear.x = v; n.odom(m); q = Twist(); q.linear.x = .5; n.nav(q)
+        clock[0] += .05; m = Odometry(); m.pose.pose.position.x, m.pose.pose.position.y = x, y; m.pose.pose.orientation.z, m.pose.pose.orientation.w = math.sin(a/2), math.cos(a/2); m.twist.twist.linear.x, m.twist.twist.linear.y = v, vs; n.odom(m); q = Twist(); q.linear.x = .5; n.nav(q)
         if k % 3 == 0: s = LaserScan(); s.angle_min, s.angle_increment, s.ranges = -math.radians(150), math.radians(1), scan(np, g, x, y, a, boxes, P); n.scan(s)
         if k % 2 == 0: n.step()
         c = TwistStamped()
-        if out[0] and clock[0] - out[0][0] < .15: c.twist.linear.x, c.twist.angular.z = out[0][1:]
-        else: e = math.remainder(n.route() - a, 2*math.pi); c.twist.linear.x, c.twist.angular.z = .48*(abs(e) < .8), max(-1., min(1., 1.5*e))      # stands for Nav2
-        n.guard(c); tv, tw = out[1]; v += max(-.025, min(.025, tv - v)); lim = .7/max(abs(v), .01); w += max(-.05, min(.05, max(-lim, min(lim, tw)) - w)); a += w*.05; x += v*math.cos(a)*.05; y += v*math.sin(a)*.05; c, s = math.cos(a), math.sin(a)
+        if out[0] and clock[0] - out[0][0] < .15: c.twist.linear.x, c.twist.angular.z, c.twist.linear.y = out[0][1:]
+        else:                                     # stands for Nav2: along the route if there is room, else the nearest direction with room, slowly
+            d = min((math.radians(q) for q in range(-90, 91, 15)), key=lambda q: abs(q) + 9*(n.allowed(math.cos(n.route() + q - a), math.sin(n.route() + q - a)) < .05)); u = .48 if abs(d) < .1 else .2
+            c.twist.linear.x, c.twist.linear.y, c.twist.angular.z = u*math.cos(n.route() + d - a), u*math.sin(n.route() + d - a), max(-1., min(1., 1.5*math.remainder(n.route() - a, 2*math.pi)))
+        n.guard(c); tv, tw, ts = out[1]; dv, ds = tv - v, ts - vs; f = min(1, .025/max(math.hypot(dv, ds), 1e-9)); v += f*dv; vs += f*ds; lim = .7/max(math.hypot(v, vs), .01); w += max(-.05, min(.05, max(-lim, min(lim, tw)) - w)); a += w*.05; x += (v*math.cos(a) - vs*math.sin(a))*.05; y += (v*math.sin(a) + vs*math.cos(a))*.05; c, s = math.cos(a), math.sin(a)
         if k % 2 == 0:
             for i, p in enumerate(P):
                 sees = math.dist(p[:2], (x, y)) < (walk.PHONE if p[4] else walk.SIGHT)
-                p[5], p[6], p[7] = walk.step(p[0], p[1], (p[5], p[6]), p[2], p[3], np.array(boxes, float), .28, [(*o[:2], *o[5:7]) for o in P if o is not p], (x, y, v*c, v*s) if sees else None, last=p[7])
+                p[5], p[6], p[7] = walk.step(p[0], p[1], (p[5], p[6]), p[2], p[3], np.array(boxes, float), .28, [(*o[:2], *o[5:7]) for o in P if o is not p], (x, y, v*c - vs*s, v*s + vs*c) if sees else None, last=p[7])
                 if math.dist(p[:2], (x, y)) < 5 and math.dist(p[:2], p[2]) > 1: late[i] += .1*(1 - min(1, math.hypot(p[5], p[6])/p[3]))
         for p in P:
-            p[0] += p[5]*.05; p[1] += p[6]*.05; u, z = c*(p[0] - x) + s*(p[1] - y), -s*(p[0] - x) + c*(p[1] - y); near = math.hypot(max(abs(u) - .18, 0), max(abs(z) - .205, 0)) - .25; gap = min(gap, near); drove = min(drove, near) if v > .05 else drove
+            p[0] += p[5]*.05; p[1] += p[6]*.05; u, z = c*(p[0] - x) + s*(p[1] - y), -s*(p[0] - x) + c*(p[1] - y); near = math.hypot(max(abs(u) - .18, 0), max(abs(z) - .205, 0)) - .25; gap = min(gap, near); drove = min(drove, near) if math.hypot(v, vs) > .05 else drove
         for i in range(-1, 2):
             for j in range(-1, 2): px, py = x + .17*i*c - .2*j*s, y + .17*i*s + .2*j*c; wall = min(wall, *[math.hypot(max(b[0] - px, 0, px - b[1]), max(b[2] - py, 0, py - b[3])) for b in boxes])
         if x > 9: done = k*.05; break
@@ -49,7 +51,7 @@ def meet(kind, seed, n, clock, out, walk, empty=False):
 def work(job):
     name, kind, seeds, i, w = job; os.environ['ROS_DOMAIN_ID'] = str(40 + i % 15)
     import rclpy, walk; M = importlib.import_module(name); rclpy.init(); clock, out = [0.], [None, None]; n = getattr(M, 'Decide', None) or M.GiveWay; n = n(); n.get_logger().set_level(50); [setattr(M, k, v) for k, v in w.items()]
-    n.now = lambda: clock[0]; n.cmd.publish = lambda m: out.__setitem__(0, (clock[0], m.twist.linear.x, m.twist.angular.z)); n.safe.publish = lambda m: out.__setitem__(1, (m.twist.linear.x, m.twist.angular.z)); n.say.publish = n.things.publish = lambda m: None
+    n.now = lambda: clock[0]; n.cmd.publish = lambda m: out.__setitem__(0, (clock[0], m.twist.linear.x, m.twist.angular.z, m.twist.linear.y)); n.safe.publish = lambda m: out.__setitem__(1, (m.twist.linear.x, m.twist.angular.z, m.twist.linear.y)); n.say.publish = n.things.publish = lambda m: None
     return [meet(kind, s, n, clock, out, walk) for s in seeds]
 def show(R, title=''):
     for k in KINDS:

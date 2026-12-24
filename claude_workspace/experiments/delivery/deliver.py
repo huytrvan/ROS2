@@ -8,11 +8,13 @@ import rclpy
 from rclpy.utilities import remove_ros_args
 from rclpy.qos import QoSProfile, DurabilityPolicy
 from rclpy.signals import SignalHandlerOptions
-from geometry_msgs.msg import PoseStamped
+from rclpy.time import Time
+from geometry_msgs.msg import PoseStamped, Twist
 from lifecycle_msgs.srv import GetState
 from nav2_msgs.msg import SpeedLimit
 from nav2_simple_commander.robot_navigator import BasicNavigator, TaskResult
 from std_msgs.msg import Bool, Float64, String
+from tf2_ros import Buffer, TransformListener
 
 WORDS = remove_ros_args(sys.argv)
 DOCK = tuple(map(float, WORDS[4:7])) or (0.0, 0.0, 0.0)      # x, y, yaw (radians) on the saved map. Without: the map starts at the dock
@@ -21,7 +23,7 @@ BLOCKED_WAIT = 60       # s, then one more try (ASM1 Table 3)
 DETOUR = 4.0            # m, the way suddenly gets this much longer: something blocks it ...
 DETOUR_WAIT = 10        # s, ... wait, look again, and only then go round. Often it was only people
 BADGE_WAIT = 120        # s for the nurse to tap the badge (ASM1 Table 3)
-LIFT_WAIT = 40          # s, the lift needs 22 s
+LIFT_WAIT = 40          # s, the lift needs 4 to 22 s
 APPROACH = 1.5          # m before the goal: slow down
 SLOW = 0.2              # m/s on the approach (ASM1 DI6)
 
@@ -36,6 +38,9 @@ nav.create_subscription(String, 'health', lambda m: seen.update({'health': m.dat
 lift_goal = nav.create_publisher(Float64, 'lift_goal', 10)
 speed_limit = nav.create_publisher(SpeedLimit, 'speed_limit', 10)
 lock = nav.create_publisher(Bool, 'lid_locked', 10)
+wheels = nav.create_publisher(Twist, 'cmd_vel_navigation_unstamped', 10)       # the same way as Nav2, which is silent then
+tf = Buffer()
+listener = TransformListener(tf, nav)
 step_pub = nav.create_publisher(String, 'delivery_step', QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
 
 
@@ -62,7 +67,7 @@ def tray(where):            # 'up' or 'down'. True = its limit switch says it is
     seen['lift'] = None
     end = now() + LIFT_WAIT
     while now() < end and seen['lift'] != 'fault':
-        lift_goal.publish(Float64(data=0.5 if where == 'up' else 0.0))      # again and again: a message can get lost
+        lift_goal.publish(Float64(data=9.0 if where == 'up' else 0.0))      # again and again: a message can get lost. 9 = all the way: lift_ramp.py stops at lift_max
         if wait_for(lambda: seen['lift'] in (where, 'fault'), 1) and seen['lift'] == where:
             return True
     return False
@@ -84,7 +89,30 @@ def check_up():             # [NOTE] Never drive with a broken sensor: stand sti
     step(before)
 
 
-def drive(x, y, yaw, waits=2):      # True = arrived. waits: so often it waits before a detour
+def line_up(x, y, yaw):     # Nav2 stops within 20 cm and any angle. From there slide and turn at the same time to the exact place, until it stands still
+    still, end, place = now(), now() + 20, (math.inf, 0.0, 0.0)
+    while now() < end and now() - still < 1.5 and not wrong():
+        rclpy.spin_once(nav, timeout_sec=0.05)
+        try:
+            t = tf.lookup_transform('map', 'base_footprint', Time()).transform
+        except Exception:
+            continue
+        a = 2 * math.atan2(t.rotation.z, t.rotation.w)
+        here = t.translation.x, t.translation.y, a
+        if math.dist(here[:2], place[:2]) > 0.01 or abs(math.remainder(a - place[2], 2 * math.pi)) > 0.02:
+            place, still = here, now()      # it still moves
+        dx, dy, turn = x - here[0], y - here[1], math.remainder(yaw - a, 2 * math.pi)
+        k = min(1.0, 0.15 / max(math.hypot(dx, dy), 1e-6))      # at most 0.15 m/s
+        m = Twist()
+        m.linear.x, m.linear.y = k * (math.cos(a) * dx + math.sin(a) * dy), k * (math.cos(a) * dy - math.sin(a) * dx)
+        m.angular.z = max(-0.6, min(0.6, turn))
+        wheels.publish(m)
+    wheels.publish(Twist())
+
+
+def drive(x, y, yaw, waits=2, raise_tray=False):      # True = arrived. waits: so often it waits before a detour. raise_tray: already on the slow approach
+    if not tray('down'):    # [NOTE] Every drive starts with the tray surely down, also the second try
+        fault('lift')
     goal = PoseStamped()
     goal.header.frame_id = 'map'
     goal.pose.position.x, goal.pose.position.y = x, y
@@ -98,7 +126,7 @@ def drive(x, y, yaw, waits=2):      # True = arrived. waits: so often it waits b
         if wrong():
             nav.cancelTask()
             check_up()
-            return drive(x, y, yaw)
+            return drive(x, y, yaw, waits, raise_tray)
         there = nav.getFeedback()
         if now() - start > TIME_LIMIT:
             nav.cancelTask()
@@ -110,16 +138,21 @@ def drive(x, y, yaw, waits=2):      # True = arrived. waits: so often it waits b
                 nav.cancelTask()
                 wait_for(lambda: False, DETOUR_WAIT)
                 step(before)
-                return drive(x, y, yaw, waits - 1)
+                return drive(x, y, yaw, waits - 1, raise_tray)
             near = there.distance_remaining < APPROACH
             if near and not slow:
                 step('Approach, 0.2 m/s')
             slow = near
+            if slow and raise_tray:
+                lift_goal.publish(Float64(data=9.0))
         speed_limit.publish(SpeedLimit(speed_limit=SLOW if slow else 0.0))      # 0 = no limit
     speed_limit.publish(SpeedLimit(speed_limit=0.0))
     there = nav.getFeedback()       # [NOTE] Do not trust Nav2's "succeeded" alone: once it said so 5 m away, because it still had the route of the last goal
     at = there.current_pose.pose.position if there else None
-    return nav.getResult() == TaskResult.SUCCEEDED and at is not None and math.hypot(at.x - x, at.y - y) < 0.5
+    if nav.getResult() != TaskResult.SUCCEEDED or at is None or math.hypot(at.x - x, at.y - y) > 0.5:
+        return False
+    line_up(x, y, yaw)
+    return True
 
 
 def lid_used(seconds=math.inf):     # True = someone opened the lid and closed it again. Only here it is unlocked: who comes before the tray is up has to wait
@@ -156,12 +189,12 @@ try:
     if not tray('down'):
         fault('lift')
     step('Drive to ward')
-    arrived = drive(*room)
+    arrived = drive(*room, raise_tray=True)
     if not arrived:
         step('Blocked: wait 60 s')
         wait_for(lambda: False, BLOCKED_WAIT)
         step('Try again')
-        arrived = drive(*room)
+        arrived = drive(*room, raise_tray=True)
     if arrived:
         step('Raise tray')  # the base station calls the nurse now, not only when the tray is up
         if not tray('up'):

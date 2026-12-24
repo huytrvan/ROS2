@@ -149,7 +149,7 @@ def believe():                             # compare where the robot thinks it i
         except Exception: pass
         time.sleep(.2)
 from std_msgs.msg import String as Text; way, stops = [''], []; n.create_subscription(Text, 'give_way', lambda m: way.append(m.data) or (m.data and not way[-2] and stops.append(time.time())), 10)      # give_way.py
-tray = [0.0]; n.create_subscription(JointState, 'joint_states', lambda m: tray.append(m.position[list(m.name).index('lift_carriage_joint')]) if 'lift_carriage_joint' in m.name else None, 10)
+TOP = float(os.environ.get('LIFT_MAX') or .5) - .01; tray = [0.0]; n.create_subscription(JointState, 'joint_states', lambda m: tray.append(m.position[list(m.name).index('lift_carriage_joint')]) if 'lift_carriage_joint' in m.name else None, 10)
 def until(f, t):
     e = time.time() + t
     while time.time() < e:
@@ -212,12 +212,12 @@ def stage(text):                           # stop in front of the aisle, already
 conops = w.get('medicine') and 'stage' not in w and os.environ.get('CONOPS') != '0'      # CONOPS=0: only drive to room 9 and back, no loading, no tray
 if conops:                                 # the whole delivery of ASM1 Table 3: deliver.py drives. This program only plays the people and the second ESP32 (lift switches, lid, badge)
     from std_msgs.msg import Bool, String; from rclpy.qos import QoSProfile, DurabilityPolicy
-    steps, lid, locked, lid_at, at = [], [True], [True], [0.0], lambda x, y: math.hypot(pos['rmitbot'][0] - x, pos['rmitbot'][1] - y); room, turn = w['goals'][0], w['face'][0]; parked = None
+    steps, lid, locked, lid_at, at = [], [True], [True], [0.0], lambda x, y: math.hypot(pos['rmitbot'][0] - x, pos['rmitbot'][1] - y); room, turn = w['goals'][0], w['face'][0]; parked = None; came = []
     say, shut, card = n.create_publisher(String, 'lift_state', 10), n.create_publisher(Bool, 'lid_closed', 10), n.create_publisher(String, 'badge', 10)
     n.create_subscription(String, 'delivery_step', lambda m: steps.append((time.time(), m.data)), QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
     n.create_subscription(Bool, 'lid_locked', lambda m: locked.__setitem__(0, m.data), 10); early = {}
     def esp32():                           # tells the limit switches and the lid, five times a second
-        while True: say.publish(String(data='up' if tray[-1] > .49 else 'down' if tray[-1] < .012 else 'moving')); shut.publish(Bool(data=lid[0])); time.sleep(.2)
+        while True: say.publish(String(data='up' if tray[-1] > TOP else 'down' if tray[-1] < .012 else 'moving')); shut.publish(Bool(data=lid[0])); time.sleep(.2)
     threading.Thread(target=esp32, daemon=True).start(); done, high = 0, []; ill = []; n.create_subscription(String, 'health', lambda m: ill.append((time.time(), m.data)) if m.data != (ill[-1][1] if ill else 'ok') else None, 10)
     FAULT, cut, still_at = os.environ.get('FAULT', '').split(','), 0.0, 0.0      # FAULT=lidar,25,60: 25 s after it left the dock the lidar is silent for 60 s
     bridge = lambda sig: [os.kill(int(q), sig) for q in subprocess.run(['pgrep', '-g', str(os.getpgrp()), '-f', 'lidar_bridge'], capture_output=True, text=True).stdout.split()]
@@ -225,9 +225,9 @@ if conops:                                 # the whole delivery of ASM1 Table 3:
     signal.signal(signal.SIGTERM, lambda *_: (os.killpg(p.pid, signal.SIGKILL), os._exit(1)))      # stopped from outside: deliver.py must not go on alone
     while p.poll() is None and time.time() - begin < 1500:
         time.sleep(.1); s = steps[-1][1] if steps else ''; new = len(steps) > done; done = len(steps)
-        now({'Load': 'Load: ' + ('pharmacist loads the box' if tray[-1] > .49 else f'tray {tray[-1]*100:+.0f} cm, pharmacist fetches medicine'), 'Raise tray': f'Raise tray: {tray[-1]*100:+.0f} cm, nurse is called', 'Badge': 'Nurse taps the badge', 'Pick up': 'Nurse takes the medicine'}.get(s) or s + (f': {tray[-1]*100:+.0f} cm' if 'tray' in s else ': ' + way[-1] if way[-1] and s.startswith(('Drive', 'Return', 'Try', 'Approach')) else ''))
+        now({'Load': 'Load: ' + ('pharmacist loads the box' if tray[-1] > TOP else f'tray {tray[-1]*100:+.0f} cm, pharmacist fetches medicine'), 'Raise tray': f'Raise tray: {tray[-1]*100:+.0f} cm, nurse is called', 'Badge': 'Nurse taps the badge', 'Pick up': 'Nurse takes the medicine'}.get(s) or s + (f': {tray[-1]*100:+.0f} cm' if 'tray' in s else ': ' + way[-1] if way[-1] and s.startswith(('Drive', 'Return', 'Try', 'Approach')) else ''))
         if s in ('Drive to ward', 'Return') and new and leg[0] != int(s == 'Return'): leg[0], drove_m[0] = int(s == 'Return'), 0.0
-        if s not in ('Load', 'Badge', 'Pick up') and 'tray' not in s and 'Blocked' not in s: high.append(tray[-1])          # tray height while driving
+        if s not in ('Load', 'Badge', 'Pick up') and 'tray' not in s and 'locked' not in s and not (s.startswith('Approach') and not parked): high.append(tray[-1])          # tray height while driving
         if FAULT[0] == 'lidar':
             left = next((t for t, q in steps if q == 'Drive to ward'), None)
             if left and not cut and time.time() - left > float(FAULT[1]): bridge(signal.SIGSTOP); cut = time.time(); cut_at = pos['rmitbot'][:2]
@@ -237,15 +237,15 @@ if conops:                                 # the whole delivery of ASM1 Table 3:
         near = lambda k: k in called and math.hypot(pos[k][0] - pos['rmitbot'][0], pos[k][1] - pos['rmitbot'][1]) < 1.15
         if s == 'Load' and new: called.add('person_pharmacist'); hold.add('person_pharmacist')      # at once, while the tray goes up
         for k, q in (('person_pharmacist', 'Load'), ('person_receiver', 'Raise tray')):
-            if s == q and near(k) and tray[-1] < .49: early.setdefault(k, tray[-1])      # here before the tray is up: the lid is still locked
+            if s == q and near(k) and tray[-1] < TOP: early.setdefault(k, tray[-1])      # here before the tray is up: the lid is still locked
         who = {'Load': 'person_pharmacist', 'Pick up': 'person_receiver'}.get(s)
         if who and near(who) and not locked[0] and lid[0] and who in hold: lid[0] = False; lid_at[0] = time.time()      # nobody can open a locked lid
         if not lid[0] and time.time() - lid_at[0] > 6: lid[0] = True; hold.clear()
         lost = next((t for t, q in steps if q.startswith('Cannot reach the dock')), None)
         if lost and time.time() - lost > 60 and 'drop_tall' in pos:      # the box lies in the narrow way to the dock: somebody of the staff has to pick it up, as in real life
             Gz().request('/world/ward/remove', Entity(name='drop_tall', type=Entity.MODEL), Entity, Boolean, 3000); pos.pop('drop_tall'); print(f'the box blocked the way to the dock: staff picked it up {time.time() - lost:.0f} s after the robot asked', flush=True)
-        if s == 'Raise tray' and new: parked = at(*room), abs((math.degrees(pos['rmitbot'][2] - turn) + 180) % 360 - 180)
-        if s == 'Raise tray' and new and os.environ.get('NURSE') != '0': called.add('person_receiver'); hold.add('person_receiver')      # NURSE=0: nobody comes
+        if s in ('Raise tray', 'Badge') and parked is None: parked = at(*room), abs((math.degrees(pos['rmitbot'][2] - turn) + 180) % 360 - 180)
+        if s in ('Raise tray', 'Badge') and not came and os.environ.get('NURSE') != '0': came.append(1); called.add('person_receiver'); hold.add('person_receiver')      # NURSE=0: nobody comes
         if s == 'Badge' and near('person_receiver'): card.publish(String(data='nurse 1'))
     home = at(0, 0); print('health:', ', '.join(f'{t - begin:.0f} {q}' for t, q in ill) or 'ok all the time')
     if p.poll() is None: os.killpg(p.pid, signal.SIGKILL)

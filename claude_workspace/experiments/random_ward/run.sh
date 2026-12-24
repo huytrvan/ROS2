@@ -13,6 +13,7 @@ export MAMBA_ROOT_PREFIX=$HOME/ros2_env
 if [[ -x $MAMBA_ROOT_PREFIX/bin/micromamba ]]; then eval "$("$MAMBA_ROOT_PREFIX/bin/micromamba" shell hook -s bash)"; micromamba activate "$MAMBA_ROOT_PREFIX/envs/jazzy"
 else source /opt/ros/jazzy/setup.bash; fi
 WS=${LESSON5_WS:-$REPO/lesson5_ws}; source "$WS/install/setup.bash"
+export LIFT_MAX=$(sed -n 's/^ *lift_max: *\([0-9.]*\).*/\1/p' "$WS/src/rmitbot_controller/config/rmitbot_controller.yaml")      # m, where the top switch is
 export PYTHONDONTWRITEBYTECODE=1 ROS_DOMAIN_ID=${WARD_DOMAIN:-$((60 + RANDOM % 15))} GZ_PARTITION=ward_$$ GZ_SIM_RESOURCE_PATH=$WS/install/rmitbot_description/share
 python3 "$HERE/make_ward.py" "$LEVEL" "$SEED" "$OUT" || exit 1
 if [[ $LEVEL == hospital* && ${LOCALIZER:-slam} == slam ]]; then      # slam_toolbox on a saved map: 2 to 3 cm wrong where AMCL was 6 to 29 (F48). map_drive.py makes that map, as you would with the Xbox pad (40 s)
@@ -36,7 +37,7 @@ PATH=$OUT/bin:$PATH ros2 launch "$OUT/twistmux.launch.py" > "$OUT/twistmux.log" 
 if [[ $START ]]; then
   ros2 run nav2_map_server map_server --ros-args -p use_sim_time:=true -p yaml_filename:="$MAP.yaml" > "$OUT/map.log" 2>&1 &
   ros2 run slam_toolbox localization_slam_toolbox_node --ros-args --params-file "$HERE/../amcl_replay/u_slam_angle_blur.yaml" -p mode:=localization -p map_file_name:="$MAP" -p map_start_pose:="$START" -r map:=slam_map > "$OUT/slam.log" 2>&1 &
-  (for step in "configure inactive" "activate active"; do for node in map_server slam_toolbox; do set -- $step; for _ in {1..20}; do ros2 lifecycle get /$node 2>&1 | grep -q "^$2" && break; ros2 lifecycle set /$node $1; sleep .5; done; done; done) > "$OUT/slam_start.log" 2>&1 &      # not Nav2's lifecycle manager: it asks once, and waits for ever when the answer gets lost or loading the map takes longer (both seen)
+  (for step in "configure inactive" "activate active"; do for node in map_server slam_toolbox; do set -- $step; for _ in {1..20}; do timeout 5 ros2 lifecycle get /$node 2>&1 | grep -q "^$2" && break; timeout 10 ros2 lifecycle set /$node $1; sleep .5; done; done; done) > "$OUT/slam_start.log" 2>&1 &      # not Nav2's lifecycle manager: it asks once, and waits for ever when the answer gets lost or loading the map takes longer (both seen)
 elif [[ $LEVEL == normal || $LEVEL == hospital* ]]; then     # known map: the saved map and AMCL instead of SLAM
   ros2 run nav2_map_server map_server --ros-args -p use_sim_time:=true -p yaml_filename:="$OUT/ward_map.yaml" > "$OUT/map.log" 2>&1 &
   ros2 run nav2_amcl amcl --ros-args --params-file "${AMCL:-$HERE/amcl.yaml}" > "$OUT/amcl.log" 2>&1 &
@@ -48,7 +49,7 @@ sed "s#BT_FOLDER#$HERE#" "${NAV_PARAMS:-$HERE/nav2_hospital.yaml}" > "$OUT/nav2.
 # [NOTE] Nav2's lifecycle manager asks every node once. On a busy computer an answer can get lost, then it waits for ever: start it again
 (for try in 1 2 3; do ros2 launch "$OUT/nav.launch.py" > "$OUT/nav.log" 2>&1 & NAV=$!
   for _ in {1..12}; do sleep 2; timeout 5 ros2 lifecycle get /bt_navigator 2>/dev/null | grep -q "^active" && exit; done
-  echo "Nav2 hangs at the start: again" >> "$OUT/nav_again.log"; kill -INT $NAV; sleep 5; done) &
+  echo "Nav2 hangs at the start: again" >> "$OUT/nav_again.log"; pkill -TERM -P $NAV; kill -KILL $NAV; sleep 3; done) &      # its nodes and then itself. Not -INT: a program started with & ignores that, then two Nav2 run at once
 python3 "$HERE/../lesson5_nav/load_sample.py" $$ "$OUT" &
 [[ -n $REC ]] && { python3 "$HERE/../amcl_replay/record.py" "$OUT/rec.pkl" "$REC" > "$OUT/rec.log" 2>&1 & RECORDER=$!; }      # REC=300: keep 300 s of lidar and odometry, to try other AMCL settings on afterwards
 [[ -n $FILM ]] && { Xephyr :$((ROS_DOMAIN_ID + 20)) -screen 960x1010 -no-host-grab -title "ward film" > "$OUT/xephyr.log" 2>&1 & sleep 2; xset dpms force off      # RViz on its own hidden screen, film.py puts it beside the picture from Gazebo

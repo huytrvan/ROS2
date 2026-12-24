@@ -773,7 +773,7 @@ from std_msgs.msg import Float64
 
 WHEELS = ['front_left_wheel_joint', 'front_right_wheel_joint', 'rear_left_wheel_joint', 'rear_right_wheel_joint']
 V = 0.5          # m/s step, the ASM1 speed cap
-LIFT = 0.5       # m, top of the lift range
+LIFT = float(os.environ.get('LIFT_MAX') or 0.5)       # m, top of the lift range
 
 def stamp(h): return h.stamp.sec + h.stamp.nanosec * 1e-9
 
@@ -863,7 +863,7 @@ def main():
     n.phase = ''
     res['lift_t'] = took if abs(n.lift - LIFT) < 0.005 else float('nan')
     res['lift_end'] = n.lift
-    mid = [r for r in n.lrows if 0.1 <= r[2] <= 0.4]
+    mid = [r for r in n.lrows if 0.2*LIFT <= r[2] <= 0.8*LIFT]
     res['lift_v'] = ((mid[-1][2] - mid[0][2]) / (mid[-1][0] - mid[0][0])) if len(mid) > 2 and mid[-1][0] > mid[0][0] else float('nan')
     if n.lrows:
         tz = n.lrows[0][0]
@@ -887,8 +887,8 @@ def main():
             fig, ax = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
             ax[0].plot(T, [r[1] for r in n.lrows], '--', label='goal (/lift_goal)'); ax[0].plot(T, [r[2] for r in n.lrows], label='measured')
             ax[0].set_ylabel('lift m'); ax[0].legend(); ax[0].grid(alpha=.3)
-            ax[0].set_title('Lift 0 to 0.5 m: %.1f s, cruise %.4f m/s' % (res['lift_t'], res['lift_v']))
-            ax[1].plot(T, [r[3] for r in n.lrows]); ax[1].axhline(0.0225, color='grey', lw=.6)
+            ax[0].set_title('Lift 0 to %.2f m: %.1f s, cruise %.4f m/s' % (LIFT, res['lift_t'], res['lift_v']))
+            ax[1].plot(T, [r[3] for r in n.lrows]); ax[1].axhline(float(os.environ.get('LIFT_SPEED') or 0.0225), color='grey', lw=.6)
             ax[1].set_ylabel('lift m/s'); ax[1].set_xlabel('sim time (s)'); ax[1].grid(alpha=.3)
             fig.tight_layout(); fig.savefig(os.path.join(out, 'lift.png'), dpi=110); plt.close(fig)
     except Exception as e:
@@ -902,7 +902,11 @@ PYEOF
 measure_l2() {   # measure_l2 -> speed / stop / lift numbers, CSV for PlotJuggler
   local mdir="$LOGS/lesson2_measurements/$(date +%Y-%m-%d_%H%M)" res
   mkdir -p "$mdir"; write_measure_py
-  info "Measuring: 0.5 m/s for 5 s, stop, then the lift 0 to 0.5 m (about 40 s; the robot drives ~2.5 m)"
+  # the expected lift time comes from the lift_ramp block: travel / speed + speed / acceleration
+  local y="$REPO/lesson2_ws/src/rmitbot_controller/config/rmitbot_controller.yaml" la want
+  LIFT_MAX=$(sed -n 's/^ *lift_max: *\([0-9.]*\).*/\1/p' "$y"); LIFT_SPEED=$(sed -n 's/^ *lift_speed: *\([0-9.]*\).*/\1/p' "$y"); la=$(sed -n 's/^ *lift_accel: *\([0-9.]*\).*/\1/p' "$y"); export LIFT_MAX LIFT_SPEED
+  want=$(awk -v m="$LIFT_MAX" -v v="$LIFT_SPEED" -v a="$la" 'BEGIN {printf "%.1f", m/v + v/a}')
+  info "Measuring: 0.5 m/s for 5 s, stop, then the lift 0 to $LIFT_MAX m (about 40 s; the robot drives ~2.5 m)"
   res=$(timeout 300 python3 "$TMP/measure.py" "$mdir" 2>"$TMP/measure.err")
   getv() { sed -n "s/^$1=//p" <<<"$res"; }
   if [[ -n $(getv ERROR) || -z $(getv steady) ]]; then
@@ -920,9 +924,9 @@ measure_l2() {   # measure_l2 -> speed / stop / lift numbers, CSV for PlotJuggle
   elif awk -v d="$sd" 'BEGIN {exit !(d <= 0.30)}'; then
     todo "Stops in $sd m ($st s); + 0.05 m reaction = $tot m, over the ASM1 0.3 m (DI6): no margin left" "decide: brake harder (max_deceleration more negative, check tipping) or accept and note it in the report"
   else bad "Stop distance $sd m from 0.5 m/s, over the ASM1 0.3 m even without reaction time" "max_deceleration in rmitbot_controller.yaml"; fi
-  if [[ $lt == nan || -z $lt ]]; then bad "Lift did not reach 0.5 m (stopped at $(getv lift_end) m)" "lift_max 0.5, command max 0.5, effort 100"
-  elif awk -v t="$lt" 'BEGIN {exit !(t > 20 && t < 26)}'; then ok "Lift 0 to 0.5 m in $lt s (ASM1 22.5 mm/s: ~22.4 s), cruise $lv m/s"
-  else bad "Lift 0 to 0.5 m took $lt s (expect ~22.4 s at 22.5 mm/s)" "lift_speed / lift_accel in the lift_ramp block"; fi
+  if [[ $lt == nan || -z $lt ]]; then bad "Lift did not reach $LIFT_MAX m (stopped at $(getv lift_end) m)" "lift_max, the command max in rmitbot_ros2_control.xacro and the joint upper limit must be the same; effort 100"
+  elif awk -v t="$lt" -v w="$want" 'BEGIN {exit !(t > 0.88*w - 0.3 && t < 1.15*w + 0.5)}'; then ok "Lift 0 to $LIFT_MAX m in $lt s (expected $want s), cruise $lv m/s"
+  else bad "Lift 0 to $LIFT_MAX m took $lt s (expected $want s)" "lift_speed / lift_accel in the lift_ramp block; velocity limit of the joint in rmitbot_platform.xacro above lift_speed"; fi
   { echo "# ros2 node list"; timeout 10 ros2 node list 2>/dev/null; echo; echo "# ros2 topic list -t"; timeout 10 ros2 topic list -t 2>/dev/null; } >"$mdir/graph.txt"
   write_graph_py; timeout 60 python3 "$TMP/graph.py" "$mdir/graph.dot" >/dev/null 2>&1 &&
     command -v dot >/dev/null 2>&1 && dot -Tpng "$mdir/graph.dot" -o "$mdir/graph.png" 2>/dev/null
@@ -1238,7 +1242,7 @@ joy_test() {   # joy_test WSDIR: teleopjoy.launch.py with a simulated pad on /jo
     # release arrives the last message (LB + Y held) still counts, so the lift is still rising (20 Dec 2026, F11).
     pad "$lby" 80; pad "$none" 10; p1=$(lift_pos); sleep 3; p2=$(lift_pos)
     up=$(awk -v a="$p0" -v b="$p1" 'BEGIN {printf "%.3f", b-a}')
-    awk -v u="$up" 'BEGIN {exit !(u > 0.04)}' && ok "Simulated pad, hold LB + Y for 4 s: lift rose $up m (~0.08 at 22.5 mm/s)" ||
+    awk -v u="$up" 'BEGIN {exit !(u > 0.04)}' && ok "Simulated pad, hold LB + Y for 4 s: lift rose $up m (~0.08 at 22.5 mm/s, ~0.45 at 0.12 m/s)" ||
       bad "Simulated pad, LB + Y held 4 s: lift moved only $up m" "rmitbot_teleop_joy_lift running? raise_button 4, lift_ramp running?"
     awk -v a="$p1" -v b="$p2" 'BEGIN {d=b-a; if (d<0) d=-d; exit !(d < 0.006)}' &&
       ok "Simulated pad, release: the lift stops ($(awk -v a="$p1" -v b="$p2" 'BEGIN {printf "%.4f", b-a}') m after release)" ||

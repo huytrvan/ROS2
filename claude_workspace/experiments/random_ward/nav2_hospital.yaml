@@ -55,8 +55,8 @@ controller_server:
     general_goal_checker:
       stateful: true
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.1 #0.2
-      yaw_goal_tolerance: 0.1 # [NOTE] rad (6 deg), so it stands parallel to the racks and square to the door. With 0.2 it always stopped 10 deg off.
+      xy_goal_tolerance: 0.2 # [NOTE] deliver.py does the last bit (line_up): slide and turn to the exact place, about 1 cm and 1 deg.
+      yaw_goal_tolerance: 3.14
 
 
     # [NOTE]
@@ -79,6 +79,9 @@ controller_server:
         "TwirlingCritic"]
       PathFollowCritic:
         cost_weight: 10.0          # [NOTE] Twice the normal value: 0.48 m/s in the corridors instead of 0.40.
+        threshold_to_consider: 0.5 # [NOTE] m. Follow the route until 0.5 m before the goal. With 1.4 (normal) it wanted to go straight to the dock, across the corner of the counter, and stood still.
+      GoalCritic:
+        threshold_to_consider: 0.5 # [NOTE] The same distance: from here on straight to the goal.
       PathAngleCritic:
         cost_weight: 14.0          # [NOTE] Stronger than TwirlingCritic (10), else the robot never turns into the corridor and drives all of it sideways.
         max_angle_to_furthest: 0.05 # [NOTE] rad. Always turn the nose into the route. With 0.5 it was content with 29 degrees off.
