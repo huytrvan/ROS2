@@ -27,5 +27,7 @@ For the demo: keep 1.5 m free.
 
 - Nose turn or not: 280 quick meetings each, no difference. Without it the robot is narrower, so it is out.
 - Straight sideways costs a little more now (`SIDEWAYS`): in 200 quick meetings 1268 instead of 2256 decisions for 90 deg, nothing worse. 60 deg instead of 90: people waited much longer in narrow gaps, not kept.
+- **Does it always go right? No (Huy's question).** One person walking towards it, 204 cases: person on its right -> left 57, straight on 15, never right. Person on its left -> right 68, straight on 4. Only straight ahead the country's side counts a little (right 36, left 24).
+  Tried and not kept: the side set by where the person is, and "only nudge until they chose a side". 260 quick meetings each: no difference, so no extra code.
 - Ward 3 was not driven again with the final version. One drive per ward: the times can be some seconds different next time.
 - **Still so:** a person who really stays standing in a gap of 1.3 m blocks the robot. For the demo keep 1.5 m free.
