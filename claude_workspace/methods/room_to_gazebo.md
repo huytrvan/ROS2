@@ -81,7 +81,7 @@ or STL), copy it next to the `.sdf` and add it under `meshes:`.
 3. Push it slowly round the room (walking pace or slower, gentle turns) and finish where you started.
 4. Press Enter. It saves `room_map.yaml/.pgm` and turns the map into a Gazebo world with `make_world.py`.
 
-Watch it live with `rviz2`: set Fixed Frame to `map`, then add Map `/map` and LaserScan `/scan`.
+RViz opens by itself (`room_map.rviz`). Every scan is recorded in `bag/`, so a bad map can be made again without the lidar (command in the script's header).
 
 - **What the lidar map gives you:** accurate walls, door gaps and table/chair legs, all at the lidar's height.
 - **What it does not give you:** table tops and furniture heights. Add those to a YAML by hand (`map: room_map.yaml`

@@ -1,0 +1,8 @@
+== calib 46 pictures 640x480, board found in 46, square 25.0 mm
+left out as blurred: 3
+left out, fit badly (bent paper?): left-0005.png, left-0021.png
+used 41 pictures; error 1.14 px, on pictures it had not seen 1.16 px (good: below 0.5)
+focal length fx 746.0 +- 10.9, fy 763.5 +- 10.0 px; lens centre cx 325.3 +- 7.7, cy 50.9 +- 10.0 px (picture centre 320, 240)
+sees 46 deg wide, 35 deg high; distortion k1 -0.027, k2 -0.111, p1 -0.0246, p2 0.0021
+CHECK: fx and fy differ by 2.3% (webcam pixels are square: below 1%); lens centre 189 px from the picture centre (normal: below 51); error on unseen pictures above 0.5 px; focal length uncertain by 1.5% (tag distances get the same error). Do it again: board flat on something stiff, more light, more tilt, also at the edges.
+Farthest a 130 mm tag is read straight on, poor picture (28 px, methods/tag_limits.md): 3.5 m

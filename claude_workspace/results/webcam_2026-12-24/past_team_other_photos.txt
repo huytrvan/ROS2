@@ -1,0 +1,6 @@
+== calib 23 pictures 640x480, board found in 22, square 25.0 mm
+used 22 pictures; error 0.49 px, on pictures it had not seen 0.56 px (good: below 0.5)
+focal length fx 591.7 +- 74.5, fy 584.8 +- 71.7 px; lens centre cx 329.6 +- 5.7, cy 258.5 +- 11.0 px (picture centre 320, 240)
+sees 57 deg wide, 45 deg high; distortion k1 -0.221, k2 0.296, p1 0.0096, p2 -0.0044
+CHECK: fx and fy differ by 1.2% (webcam pixels are square: below 1%); error on unseen pictures above 0.5 px; focal length uncertain by 12.6% (tag distances get the same error). Do it again: board flat on something stiff, more light, more tilt, also at the edges.
+Farthest a 130 mm tag is read straight on, poor picture (28 px, methods/tag_limits.md): 2.7 m

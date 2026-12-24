@@ -9,8 +9,9 @@ trap cleanup EXIT; trap 'exit 130' INT TERM
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
 OUT=$(realpath -m "${1:-$REPO/logs/room_map_test/$(date +%F_%H%M%S)}"); mkdir -p "$OUT"
 export MAMBA_ROOT_PREFIX=$HOME/ros2_env
-eval "$("$MAMBA_ROOT_PREFIX/bin/micromamba" shell hook -s bash)"; micromamba activate "$MAMBA_ROOT_PREFIX/envs/jazzy"
-WS=$REPO/lesson4_ws; source "$WS/install/setup.bash"
+if [[ -x $MAMBA_ROOT_PREFIX/bin/micromamba ]]; then eval "$("$MAMBA_ROOT_PREFIX/bin/micromamba" shell hook -s bash)"; micromamba activate "$MAMBA_ROOT_PREFIX/envs/jazzy"
+else source /opt/ros/jazzy/setup.bash; fi
+WS=${TEST_WS:-$REPO/lesson4_ws}; source "$WS/install/setup.bash"
 export ROS_DOMAIN_ID=$((60 + RANDOM % 15)) GZ_PARTITION=maptest_$$
 export GZ_SIM_RESOURCE_PATH=$WS/install/rmitbot_description/share
 W=$HERE/tutorial_room.sdf
@@ -24,7 +25,7 @@ ros2 run ros_gz_sim create -topic robot_description -name rmitbot > "$OUT/create
 sleep 5
 SOURCE=topic BASE=base_footprint LASER_TF=0 SIM=1 DURATION=105 WORLD=1 bash "$HERE/map_with_lidar.sh" "$OUT/map" > "$OUT/map_with_lidar.out" 2>&1 &
 mapper=$!
-sleep 12
+for _ in {1..90}; do grep -q "^Mapping" "$OUT/map_with_lidar.out" && break; sleep 1; done; sleep 2      # the cart may only leave once SLAM runs, or the map starts elsewhere
 # the "cart": room loop A(7.8,6.2) B(7.8,1.2) C(1.8,1.2) D(1.8,6.0) A, in world coordinates (spawn = origin)
 python3 - <<'PY' > "$OUT/mover.log" 2>&1
 import math, time

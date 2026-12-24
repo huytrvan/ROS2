@@ -343,3 +343,17 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 - **Seen:** `ward_check.py` compares the map position with Gazebo: up to 20, 29 and 50 cm off in the first second of hard 8, normal 4 and impossible 7; those runs passed.
 - **Maybe related:** hard 6 with the Collision Monitor gave up after 4 s because Nav2 thought the robot stood in an obstacle. Position error was not measured in that run.
 - **Cause not known.** Next: record both positions from the spawn on, robot standing still.
+
+## F38: the past team's webcam calibration is wrong (24 Dec 2026), OPEN until ours is measured
+- **Seen:** `rmit_ros2_ws` `ostwebcam.yaml` has the lens centre at cy = 32 of 480 (normal: near 240). Our script on their 46 photos: 189 px off centre, error 1.2 px, fx/fy 2.3% apart.
+- **Cause:** bent paper held by hand, some photos blurred. **Fix:** calibrate our webcam (`methods/webcam_check.md`), Huy replaces the file.
+- **Also:** `apriltag.launch.py` in `rmit_ros2_ws` gives the tag reader `/image_raw`; `rectify_node` is written but not started, so the distortion stays in. Check in the final step.
+- **Script traps:** OpenCV's older chessboard finder froze up to 9 s on a half visible board; its normal tag reader missed 31 of 40 clear pictures. Both replaced.
+
+## F39: two copies of the simulation on one ROS domain (24 Dec 2026), fixed in the script
+- **Seen:** `stay_open.sh` started twice. Every node twice, "Detected jump back in time", "Failed to configure controller"; after stopping one copy the other stayed broken (Nav2 unconfigured).
+- **Fix:** the script refuses a second copy (tested). By hand: `ros2 node list | sort | uniq -c` must show only 1 (gotcha G3). Restart after a clash, do not repair.
+
+## F40: Gazebo's window flashes on the VMware VM (24 Dec 2026), OPEN
+- Also with one copy running. The driver reports 3D support. The robot is not affected: 83% of real speed, lidar steady. Cause not known.
+- **Try next:** Ogre 1 for the window only (`gz sim --render-engine-gui ogre`); the simulated lidar already uses it here.

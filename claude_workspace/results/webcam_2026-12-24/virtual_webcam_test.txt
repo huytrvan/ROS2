@@ -1,0 +1,10 @@
+ok   fx: 610.3 (true 610.0, allowed +-4)
+ok   fy: 611.1 (true 611.0, allowed +-4)
+ok   cx: 330.5 (true 331.0, allowed +-4)
+ok   cy: 230.3 (true 229.0, allowed +-4)
+ok   noise: 4.0 (true 4.0, allowed +-0.3)
+ok   tag distance: 1.205 (true 1.2, allowed +-0.012)
+ok   tag read %: 100.0 (true 100, allowed +-5)
+ok   tag number: 3.0 (true 3, allowed +-0)
+ok   tag angle: 21.0 (true 25, allowed +-6)
+PASS
