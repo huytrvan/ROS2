@@ -164,6 +164,15 @@ Setup and test scripts written; mass cascade `7d86ac4`..`da3e957`. `../CLAUDE.md
   Strips make the robot lose its place without a saved map (F43); goals over 15 m away are refused (F44). Vision not needed for obstacles, people or bumps.
   Parking outside the patient room (ASM1). Battery: about 18 to 20 deliveries, but nothing measures the battery. Results: `results/hospital_2026-12-23/`.
 - **Next: Huy changes three numbers** (`instructions/slam_more_often_steps_for_huy.md`), then Claude copies them to lessons 4 and 6.
+- **24 Dec, new Ubuntu VM (`ubuntu24`, VMware):** ROS 2 installed with the setup script (apt), only lesson 5 built. `random_ward/stay_open.sh`: Gazebo and Nav2 in a
+  ward that stay open for driving by hand; it refuses a second copy (two copies on one domain broke the controllers and Nav2). Gazebo's window flashes on this VM: open.
+- **`map_with_lidar.sh` made ready for the real lidar:** Sensitivity mode, own ROS_DOMAIN_ID 42, RViz, scans recorded, dialout without a new login, a crash without ROS
+  loaded fixed, driver no longer left running. Gazebo test on this VM: walls 2.9 cm off (median), 10.9 cm (95%), after lining the maps up; the same from the recording
+  (2.8 / 8.4 cm). The test's own comparison failed because the cart left before SLAM ran; it now waits (that change not run yet). **Next: map the tutorial room.**
+- **`webcam_check/` (Huy asked for webcam characterization):** modes, noise, calibration, tag distance; passes its test with a virtual webcam. F54: the past team's webcam
+  calibration is wrong. **Our webcam measured:** 30 pictures/s, noise 1.1 to 1.2 of 255 (`results/webcam_2026-12-24/`). **Next: calibrate the lens**, then the tag distances.
+- Ward normal 2 with lesson 5's current DWB, window on: goals 1 to 3 reached without recoveries (13, 66, 33 s), stopped by hand during goal 4, so no PASS or FAIL.
+- `menu.sh`: one command for the lidar map, the webcam and the ward. F55 (two copies of a simulation), F56 (flashing window, open).
 
 ## Cascade list (done 21 Dec 2026, see above) (when Huy says "lesson 2 is done")
 Copy to lessons 1, 3-10, `rmit_ros2_ws`, `ed3_lab_ws`, one commit per workspace:

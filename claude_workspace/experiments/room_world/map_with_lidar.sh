@@ -7,34 +7,41 @@
 # Usage, on huy-vm or the Pi (needs the lidar's serial port: dialout group), lidar plugged in:
 #     bash map_with_lidar.sh [OUT_DIR]          default OUT_DIR: logs/room_map/<date>
 #   Wait for "Mapping", push the lidar slowly (walking pace or slower, turn gently), finish where you started, press Enter.
-#   Watch it live: in another terminal (same ROS_DOMAIN_ID) run rviz2, Fixed Frame "map", add Map /map and LaserScan /scan.
+#   RViz opens by itself. All scans are recorded too (OUT_DIR/bag), so a bad map can be made again without the lidar:
+#     SOURCE=topic SIM=1 RVIZ=1 bash map_with_lidar.sh     and, when it waits for /scan:  ROS_DOMAIN_ID=42 ros2 bag play OUT_DIR/bag --clock
 # Options (environment):
 #   PORT=/dev/ttyUSB0   lidar port (default: /dev/rplidar, else the first /dev/ttyUSB*)
-#   SCAN_MODE=...       driver scan mode (default: the driver's own)
+#   SCAN_MODE=...       driver scan mode (default: Sensitivity, 8% of the points missing on our A1M8 against 53% in Standard)
 #   SOURCE=topic        do not start the driver; use an existing /scan (Gazebo test)
 #   BASE=base_link LASER=laser   frame names; LASER_TF=0: do not publish base -> laser (the robot model does)
 #   SIM=1               use_sim_time (Gazebo)        DURATION=s   stop after s seconds instead of Enter
-#   WORLD=0             do not make the Gazebo world at the end
+#   WORLD=0             do not make the Gazebo world at the end       RVIZ=0|1   BAG=0   no recording
+#   ROS_DOMAIN_ID=42    default, so a Gazebo robot on the normal domain cannot mix its /scan into the map
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
 OUT=$(realpath -m "${1:-$REPO/logs/room_map/$(date +%F_%H%M%S)}"); mkdir -p "$OUT"
 if ! command -v ros2 >/dev/null; then
   if [[ -x $HOME/ros2_env/bin/micromamba ]]; then export MAMBA_ROOT_PREFIX=$HOME/ros2_env
     eval "$("$MAMBA_ROOT_PREFIX/bin/micromamba" shell hook -s bash)"; micromamba activate "$MAMBA_ROOT_PREFIX/envs/jazzy"
-  else source /opt/ros/jazzy/setup.bash; fi
+  else set +u; source /opt/ros/jazzy/setup.bash; set -u; fi      # [BUG] the ROS setup file stops under "set -u"
 fi
-SOURCE=${SOURCE:-rplidar}; BASE=${BASE:-base_link}; LASER=${LASER:-laser}; SIM=${SIM:-0}
+export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-42}
+SOURCE=${SOURCE:-rplidar}; RVIZ=${RVIZ:-$([[ $SOURCE == rplidar && -n ${DISPLAY:-} ]] && echo 1 || echo 0)}; BASE=${BASE:-base_link}; LASER=${LASER:-laser}; SIM=${SIM:-0}
 pids=()
-cleanup() { for p in "${pids[@]}"; do kill -INT "$p" 2>/dev/null; done; sleep 2; for p in "${pids[@]}"; do kill "$p" 2>/dev/null; done; }
+cleanup() {   # "ros2 run" starts the real program as its child: stop both, or the driver keeps the port
+  local all=("${pids[@]}") p; for p in "${pids[@]}"; do all+=($(pgrep -P "$p")); done; (( ${#all[@]} )) || return
+  kill -INT "${all[@]}" 2>/dev/null; sleep 2; kill "${all[@]}" 2>/dev/null; sleep 1; kill -9 "${all[@]}" 2>/dev/null; }
 trap cleanup EXIT; trap 'exit 130' INT TERM
 st=$([[ $SIM == 1 ]] && echo true || echo false)
 
 if [[ $SOURCE == rplidar ]]; then
   PORT=${PORT:-$( [[ -e /dev/rplidar ]] && echo /dev/rplidar || ls /dev/ttyUSB* 2>/dev/null | head -1 )}
   [[ -n $PORT ]] || { echo "No lidar port (/dev/rplidar or /dev/ttyUSB*): is it plugged in?"; exit 1; }
+  if [[ ! -w $PORT && -z ${VIA_SG:-} ]] && getent group dialout | grep -qw "$USER"; then      # in the group, but not logged in again since
+    export VIA_SG=1 PORT; exec sg dialout -c "bash $(printf '%q ' "$HERE/map_with_lidar.sh" "$OUT")"; fi
   [[ -r $PORT && -w $PORT ]] || { echo "No read/write on $PORT: join 'dialout' (sudo usermod -aG dialout \$USER, log in again), or use huy-vm / the Pi."; exit 1; }
   args=(-p serial_port:="$PORT" -p serial_baudrate:=115200 -p frame_id:="$LASER" -p angle_compensate:=true)
-  [[ -n ${SCAN_MODE:-} ]] && args+=(-p scan_mode:="$SCAN_MODE")
+  args+=(-p scan_mode:="${SCAN_MODE:-Sensitivity}")
   ros2 run rplidar_ros rplidar_composition --ros-args "${args[@]}" > "$OUT/rplidar.log" 2>&1 & pids+=($!)
 fi
 # odometry that never moves, and the lidar at the base (its height does not matter for a 2D map)
@@ -63,6 +70,8 @@ fi
 
 for _ in $(seq 30); do timeout 3 ros2 topic echo --once /scan --field header.frame_id >/dev/null 2>&1 && break; sleep 1; done
 timeout 3 ros2 topic echo --once /scan --field header.frame_id >/dev/null 2>&1 || { echo "No /scan after 30 s (see $OUT/rplidar.log)"; exit 1; }
+[[ ${BAG:-1} == 1 ]] && { ros2 bag record -o "$OUT/bag" /scan > "$OUT/bag.log" 2>&1 & pids+=($!); }
+[[ $RVIZ == 1 ]] && { rviz2 -d "$HERE/room_map.rviz" --ros-args -p use_sim_time:=$st > "$OUT/rviz.log" 2>&1 & pids+=($!); }
 echo "Mapping. Push the lidar slowly round the room, finish where you started."
 if [[ -n ${DURATION:-} ]]; then sleep "$DURATION"; else read -r -p "Press Enter to save the map... " _; fi
 

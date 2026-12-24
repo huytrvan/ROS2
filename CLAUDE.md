@@ -441,5 +441,6 @@ Linux unless it says so: Windows has no ROS. Verify on Mint before trusting "wor
   The place comes from **slam_toolbox on a saved map**, not AMCL (F47 to F49). Sensor watch: `experiments/health/health.py` with the limits and `gyro_zero.py` (F51); on a fault it stops and waits for a badge. All cases: `methods/faults.md`.
   Always test with the deliberately worse robot too (`random_ward/README.md`): it found the gyro problem that the perfect one hid.
 - **No-go (Huy, 23 Dec 2026):** the robot drives only in corridors and the pharmacy: never into rooms, toilets, stores, reception, nurse station, lift or outside. On the saved map their doors are drawn shut.
-- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F53),
+- 24 Dec: `bash claude_workspace/menu.sh` starts the most used tools (map a room with the real lidar, webcam checks, hospital ward).
+- Latest state: `claude_workspace/log.md` (work log, cascade list, next), `findings/bugs_and_fixes.md` (F1-F56),
   `instructions/lessons_2-11_checklist.md` (replaces the study-project checklist named in 9.5), `methods/`.
