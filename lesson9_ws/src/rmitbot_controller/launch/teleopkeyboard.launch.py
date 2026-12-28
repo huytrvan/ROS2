@@ -12,9 +12,9 @@ from launch.substitutions import LaunchConfiguration
 def generate_launch_description():
     
     teleop_keyboard = Node(
-        package=    'teleop_twist_keyboard',
-        executable= 'teleop_twist_keyboard',
-        name=       'teleop_twist_keyboard',
+        package=    'rmitbot_controller',
+        executable= 'rmitbot_teleop_keyboard.py',
+        name=       'rmitbot_teleop_keyboard',
         output=     'screen',
         prefix=     'xterm -e',
         parameters=[

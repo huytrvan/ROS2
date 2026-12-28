@@ -8,4 +8,10 @@ install(
   DESTINATION share/${PROJECT_NAME}
 )
 
+# [NOTE] Python scripts need install(PROGRAMS), else ros2 cannot find them.
+install(
+  PROGRAMS scripts/rmitbot_teleop_keyboard.py
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 ament_package()

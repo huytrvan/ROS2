@@ -50,18 +50,37 @@ CallbackReturn RmitbotInterface::on_activate(const rclcpp_lifecycle::State &) {
   orientation_ = {0.0, 0.0, 0.0, 1.0};
   ang_vel_ = {0.0, 0.0, 0.0};
   lin_acc_ = {0.0, 0.0, 0.0};
-  last_run_ = rclcpp::Clock().now();
 
+  bool ready = false;
   try {
-    arduino_.Open(port_);
-    arduino_.SetBaudRate(LibSerial::BaudRate::BAUD_115200);
+
+    for (int attempt = 1; attempt <= 5 && !ready; attempt++) {
+      // [NOTE] Outerloop:
+      // - Opens the port, up to 5 times.
+      // - From the second time on, it closes it first.
+      if (arduino_.IsOpen()) arduino_.Close();
+      arduino_.Open(port_);
+      arduino_.SetBaudRate(LibSerial::BaudRate::BAUD_115200);
+
+      for (int i = 0; i< 10 && !ready; i++) {
+        // [NOTE] Innerloop: Read up to 10 lines, stop at the first readable one, waiting about 0.2 s for each.
+       std::string line;
+       try {arduino_.ReadLine(line, '\n', 200);} catch(...) {}
+       ready = line.size() > 2 && line.front() == '<' && line.find('>') != std::string::npos;
+      }
+    }
   } 
   catch (...) {
     RCLCPP_FATAL_STREAM(rclcpp::get_logger("RmitbotInterface"),"Something went wrong while interacting with port " << port_);
     return CallbackReturn::FAILURE;
   }
-
-  RCLCPP_INFO(rclcpp::get_logger("RmitbotInterface"),"Hardware started, ready to take commands");
+  // [BUG] Additional check for if nothing readable ever comes, ROS stops with a clear error instead of pretending all is well.
+  if (!ready) {
+    RCLCPP_FATAL_STREAM(rclcpp::get_logger("RmitbotInterface"), "No readable data from the ESP32 on " << port_);
+      return CallbackReturn::FAILURE;
+  }
+    last_run_ = rclcpp::Clock().now();
+    RCLCPP_INFO(rclcpp::get_logger("RmitbotInterface"),"Hardware started, ready to take commands");
   return CallbackReturn::SUCCESS;
 }
 
@@ -134,10 +153,18 @@ hardware_interface::return_type RmitbotInterface::read(const rclcpp::Time &,
   // Interpret the string from Arduino, e.g.: "<1.24\t-2.36>"
   // It is much better to use starting and ending delimiters, because serial will fail
   // Usually because Arduino is sending too fast, or the buffer is not empty
+  // [BUG]
+  // - We need to set zero wheel and gyro speeds if no valid packet arrives for 0.5 s.
+  // - Without this, ROS 2 odometry keeps moving at the last speed which is difficult to stop unless we give a new valid packet or reset it again (not ideal).
+  if ((rclcpp::Clock().now() - last_run_).seconds() > 0.5) {
+    velocity_states_ = {0.0, 0.0, 0.0, 0.0};
+    ang_vel_ = {0.0, 0.0, 0.0};
+  }
   if (arduino_.IsDataAvailable()) {
-    auto dt = (rclcpp::Clock().now() - last_run_).seconds();
     std::string message;
-    arduino_.ReadLine(message);
+
+    // [NOTE] Wait 0.1 s at most for the end of the line, else a hanging ESP32 freezes ROS as well.
+    try { arduino_.ReadLine(message, '\n', 100); } catch (...) {}
 
     // Remove only the newline and carriage return characters (i.e., \n, \r)
     message.erase(std::remove(message.begin(), message.end(), '\n'), message.end());
@@ -151,15 +178,23 @@ hardware_interface::return_type RmitbotInterface::read(const rclcpp::Time &,
       std::string token;
       std::vector<float> states_data;
 
-      while (std::getline(ss, token, '\t')) {
-        states_data.push_back(std::stof(token)); // Store the right_vel and left_vel in the vector
+      // [BUG] Skip a damaged line. Without this, one bad line stopped the whole link while the wheels kept turning.
+      try {
+        while (std::getline(ss, token, '\t')) states_data.push_back(std::stof(token));
+      } catch (...) {
+        return hardware_interface::return_type::OK; // [NOTE] Ignore this bad line and return OK so ROS 2 keeps the hardware link running.
       }
+      if (states_data.size() != 14) return hardware_interface::return_type::OK; // [NOTE] 14 = 4 wheel speeds + 10 IMU values to be considered as valid packet.
 
+      auto dt = (rclcpp::Clock().now() - last_run_).seconds();
       // Update each wheel state
-      velocity_states_.at(0) = states_data.at(0); // front right wheel
-      velocity_states_.at(1) = states_data.at(1); // front left wheel
-      velocity_states_.at(2) = states_data.at(2); // rear right wheel
-      velocity_states_.at(3) = states_data.at(3); // rear left wheel
+      // [BUG]
+      // - The original ESP32 firmware (developed by Harry) uses FR, FL, RR, RL, while ROS 2 and MATLAB joints (developed by Huy) uses FL, FR, RL, RR.
+      // - To keep it consistent, we swap each pair here and in write() to match Harry's firmware.
+      velocity_states_.at(0) = states_data.at(1); // front left wheel (order FL, FR, RL, RR = xacro joint order)
+      velocity_states_.at(1) = states_data.at(0); // front right wheel
+      velocity_states_.at(2) = states_data.at(3); // rear left wheel
+      velocity_states_.at(3) = states_data.at(2); // rear right wheel
       position_states_.at(0) += velocity_states_.at(0) * dt;
       position_states_.at(1) += velocity_states_.at(1) * dt;
       position_states_.at(2) += velocity_states_.at(2) * dt;
@@ -177,8 +212,11 @@ hardware_interface::return_type RmitbotInterface::read(const rclcpp::Time &,
       lin_acc_.at(0) = states_data.at(11); // imu linear acceleration x
       lin_acc_.at(1) = states_data.at(12); // imu linear acceleration y
       lin_acc_.at(2) = states_data.at(13); // imu linear acceleration z
+
+      last_run_ = rclcpp::Clock().now(); // [BUG] 
+      // - Update last_run_ only after a valid packet.
+      // - Before, lines like 'RX OK' were used to reset it, effectively shrinking dt and losing wheel distance.
     }
-    last_run_ = rclcpp::Clock().now();
   }
   return hardware_interface::return_type::OK;
 }
@@ -193,10 +231,10 @@ hardware_interface::return_type RmitbotInterface::write(const rclcpp::Time &,
   message_stream << "<";
   // Add the velocity data, separated by tab
   message_stream << std::fixed << std::setprecision(2)
-                 << velocity_commands_.at(0) << "\t" // front Right wheel
-                 << velocity_commands_.at(1) << "\t" // front left wheel
-                 << velocity_commands_.at(2) << "\t" // rear Right wheel
-                 << velocity_commands_.at(3);        // rear left wheel
+                 << velocity_commands_.at(1) << "\t" // front right wheel
+                 << velocity_commands_.at(0) << "\t" // front left wheel
+                 << velocity_commands_.at(3) << "\t" // rear right wheel
+                 << velocity_commands_.at(2);        // rear left wheel
   // Add ending delimiter
   message_stream << ">\n"; // Optionally include newline for easy serial monitor reading
 

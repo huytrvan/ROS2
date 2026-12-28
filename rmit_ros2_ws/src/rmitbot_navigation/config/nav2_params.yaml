@@ -1,40 +1,49 @@
 # ========================================================
-# BT: Behaviour Tree - decision-making brain of Nav2
+# planner_server: global path planner
 # ========================================================
-bt_navigator:
+planner_server:
   ros__parameters:
-    global_frame: map
-    robot_base_frame: base_footprint
-    odom_topic: /odometry/filtered
-    bt_loop_duration: 10
-    default_server_timeout: 20
-    wait_for_service_timeout: 1000
-    action_server_result_timeout: 900.0
-    navigators: ["navigate_to_pose", "navigate_through_poses"]
-    navigate_to_pose:
-      plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
-    navigate_through_poses:
-      plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
+    expected_planner_frequency: 20.0
+    planner_plugins: ["GridBased"]
+    GridBased:
+      plugin: "nav2_theta_star_planner::ThetaStarPlanner" 
+      how_many_corners: 8 #8
+      w_euc_cost: 1.0
+      w_traversal_cost: 8. #2.0
 
-    error_code_names:
-      - compute_path_error_code
-      - follow_path_error_code
+smoother_server:
+  ros__parameters:
+    costmap_topic: global_costmap/costmap_raw
+    footprint_topic: global_costmap/published_footprint
+    robot_base_frame: base_footprint
+    transform_tolerance: 0.4
+    smoother_plugins: ["simple_smoother"]
+    simple_smoother:
+      plugin: "nav2_smoother::SimpleSmoother"
+      tolerance: 1.0e-10
+      do_refinement: True
+      refinement_num: 2
+      max_its: 1000
+      w_data: 0.2
+      w_smooth: 0.3
+      enforce_path_inversion: True
 
 # ========================================================
 # controller_server:= trajectory follower
 # ========================================================
 controller_server:
   ros__parameters:
-    controller_frequency: 30. #20.
+    controller_frequency: 20.0 # [NOTE] MPPI algorithm plans in steps of 0.05 s = 1/20.
     costmap_update_timeout: 0.30
-    min_x_velocity_threshold: 0.02
-    min_y_velocity_threshold: 0.02
-    min_theta_velocity_threshold: 0.05
+    min_x_velocity_threshold: 0.001 # [NOTE] MPPI algorithm must see slow speeds too, else it thinks the robot is standing still.
+    min_y_velocity_threshold: 0.001 # [NOTE] MPPI algorithm must see slow speeds too, else it thinks the robot is standing still.
+    min_theta_velocity_threshold: 0.001 # [NOTE] MPPI algorithm must see slow speeds too, else it thinks the robot is standing still.
     failure_tolerance: 0.3
+    odom_topic: /odometry/filtered
+    odom_duration: 0.3
     progress_checker_plugins: ["progress_checker"]
     goal_checker_plugins: ["general_goal_checker"] # "precise_goal_checker"
     controller_plugins: ["FollowPath"]
-    use_realtime_priority: false
 
     # Progress checker parameters
     progress_checker:
@@ -46,87 +55,48 @@ controller_server:
     general_goal_checker:
       stateful: true
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.2 #0.2
-      yaw_goal_tolerance: 0.2 #0.25
+      xy_goal_tolerance: 0.1 #0.2
+      yaw_goal_tolerance: 0.2 #0.2
 
 
-    # DWB CONTROLLER
+    # [NOTE]
+    # - We use MPPI algorithm (see ASM1 Proposal, DI10) because our tests show that MPPI performs better while using less compute than DWB algorithm.
+    # - How MPPI works: each time NAV2 tries 'batch_size' random paths, then scores them with the critics and finally, drives ExcelBot using the weighted average of those paths.
     FollowPath:
-      plugin: "dwb_core::DWBLocalPlanner"
-      debug_trajectory_details: True
-      min_vel_x: -0.3
-      min_vel_y: -0.3
-      max_vel_x: 0.3
-      max_vel_y: 0.3
-      max_vel_theta: 1.
-      min_speed_xy: 0.
-      max_speed_xy: 0.3
-      min_speed_theta: 0.0
-      acc_lim_x: 2.0
-      acc_lim_y: 2.0
-      acc_lim_theta: 3.0
-      decel_lim_x: -2.0
-      decel_lim_y: -2.0
-      decel_lim_theta: -3.0
-      vx_samples: 10
-      vy_samples: 0 #1
-      vtheta_samples: 10
-      sim_time: 1.
-      linear_granularity: 0.05 # 0.05
-      angular_granularity: 0.025 # 0.025
-      transform_tolerance: 0.4
-      xy_goal_tolerance: 0.2 #0.2
-      trans_stopped_velocity: 0.05
-      short_circuit_trajectory_evaluation: True
-      limit_vel_cmd_in_traj: False
-      stateful: True
-      critics: ["BaseObstacle", "GoalAlign", "GoalDist", "Oscillation", "PathAlign", "PathDist", "PreferForward", "RotateToGoal", "Twirling"]
-
-      BaseObstacle:
-        scale: 0.5
-      GoalAlign:
-        scale: 0. #24.0
-        forward_point_distance: 1.
-      GoalDist:
-        scale: .5 #24.0
-      Oscillation:
-        scale: 0.
-      PathAlign: 
-        scale: 0.
-        forward_point_distance: 1.
-      PathDist:
-        scale: 0.5 #32.0
-      PreferForward:
-        scale: 0.
-      RotateToGoal:
-        scale: 5. #32.0
-        slowing_factor: 3.0
-        lookahead_time: 5.0
-        xy_goal_tolerance: 0.2 #0.2
-      Twirling: 
-        scale: 0.0
+      plugin: "nav2_mppi_controller::MPPIController"
+      motion_model: "Omni" # [NOTE] Use this because mecanum wheels can also drive sideways.
+      batch_size: 1000 # [NOTE] 500 touched a wall in our test, 2000 is smoother but needs twice the processor time. 1000 is a nice heuristic middle ground.
+      wz_max: 1.5
+      vx_min: 0.0 # [NOTE] No driving backwards because the lidar cannot see behind the robot (i.e. the lidar sees only 300 deg, not the 60 deg behind the robot due to the carriage/lift mast). Therefore, ExcelBot must only consider moves that turn or slide sideways.
+      critics: [
+        "ConstraintCritic", # [NOTE] Constraint (within the speed limits)
+        "CostCritic", # [NOTE] Cost (away from obstacles)
+        "GoalCritic", "GoalAngleCritic", # [NOTE] Goal and GoalAngle (arrive)
+        "PathAlignCritic", "PathFollowCritic", # [NOTE] PathAlign and PathFollow (stay on the route and follow with it as close as possible)
+        "PathAngleCritic",  # [NOTE] PathAngle (face the route)
+        "TwirlingCritic"] # [NOTE] Twirling (do not spin for nothing).
 
 # ========================================================
-# Eye of the navigation
+# part of controller_server and planner_server
 # ========================================================
 local_costmap:
   local_costmap:
     ros__parameters:
       update_frequency: 5.0
       publish_frequency: 2.0
-      global_frame: map
+      global_frame: odom
       robot_base_frame: base_footprint
       rolling_window: true
-      width: 5
-      height: 5
+      width: 2
+      height: 2
       resolution: 0.05
-      robot_radius: 0.18
+      robot_radius: 0.3
       plugins: ["obstacle_layer", "inflation_layer"]
       inflation_layer:
         enabled: true
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 2.0
-        inflation_radius: 0.2
+        cost_scaling_factor: 10.0
+        inflation_radius: 0.4 # [NOTE] Must be larger than robot_radius (0.3)
       obstacle_layer:
         enabled: true
         plugin: "nav2_costmap_2d::ObstacleLayer"
@@ -150,9 +120,12 @@ global_costmap:
       publish_frequency: 1.0
       global_frame: map
       robot_base_frame: base_footprint
-      robot_radius: 0.18
+      robot_radius: 0.3
       resolution: 0.05
       track_unknown_space: true
+      rolling_window: true # [NOTE] The route planner (Theta*) plans in a 30 x 30 m area around the robot, mapped or not. Without this, Nav2 refuses every goal outside the map.
+      width: 30
+      height: 30
       plugins: ["static_layer", "obstacle_layer", "inflation_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
@@ -173,51 +146,35 @@ global_costmap:
         map_subscribe_transient_local: True
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.0
-        inflation_radius: 0.2
+        cost_scaling_factor: 4.0 # [NOTE] Lower = cost is reduced more slowly, so the path planning keeps away from walls more gracefully.
+        inflation_radius: 0.7 # [NOTE] Must be larger than robot_radius (0.3)
       always_send_full_costmap: True
 
-map_saver:
+# ========================================================
+# bt_navigator: Behaviour Tree - decision-making brain of Nav2
+# ========================================================
+bt_navigator:
   ros__parameters:
-    save_map_timeout: 5.0
-    free_thresh_default: 0.25
-    occupied_thresh_default: 0.65
-    map_subscribe_transient_local: True
+    global_frame: map
+    robot_base_frame: base_footprint
+    odom_topic: /odometry/filtered
+    bt_loop_duration: 10
+    default_server_timeout: 200 # [BUG] ms. With 20 a goal was aborted because the planner answered a little late; the Pi is slower.
+    wait_for_service_timeout: 1000
+    action_server_result_timeout: 900.0
+    navigators: ["navigate_to_pose", "navigate_through_poses"]
+    navigate_to_pose:
+      plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
+    navigate_through_poses:
+      plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
+
+    error_code_names:
+      - compute_path_error_code
+      - follow_path_error_code
+
 
 # ========================================================
-# planner_server: global path planner
-# ========================================================
-planner_server:
-  ros__parameters:
-    planner_plugins: ['GridBased']
-    expected_planner_frequency: 5.0
-
-    # Default NavPlanner
-    GridBased:
-      plugin: "nav2_smac_planner::SmacPlannerHybrid"
-      angle_quantization_bins: 64
-      minimum_turning_radius: 0.0     # holonomic (mecanum)
-      retrospective_penalty: 0.0
-      smooth_path: true
-      downsample_costmap: false
-      goal_heading_mode: "BIDIRECTIONAL"
-      reverse_penalty: 1.0
-      change_penalty: 1.0
-      non_straight_penalty: 1.0
-
-
-# Refines planner paths before controller consumes them
-smoother_server:
-  ros__parameters:
-    smoother_plugins: ["simple_smoother"]
-    simple_smoother:
-      plugin: "nav2_smoother::SimpleSmoother"
-      tolerance: 1.0e-10
-      max_its: 500
-      do_refinement: True
-
-# ========================================================
-# Recovery and auxiliary actions
+# behavior_server - Recovery and auxiliary actions
 # ========================================================
 behavior_server:
   ros__parameters:
@@ -226,27 +183,26 @@ behavior_server:
     local_footprint_topic: local_costmap/published_footprint
     global_footprint_topic: global_costmap/published_footprint
     cycle_frequency: 10.0
-    behavior_plugins: ["spin", "backup", "assisted_teleop", "wait"]
+    behavior_plugins: ["spin", "backup", "wait"]
     spin:
       plugin: "nav2_behaviors::Spin"
     backup:
       plugin: "nav2_behaviors::BackUp"
-    drive_on_heading:
-      plugin: "nav2_behaviors::DriveOnHeading"
     wait:
       plugin: "nav2_behaviors::Wait"
-    assisted_teleop:
-      plugin: "nav2_behaviors::AssistedTeleop"
     local_frame: odom
     global_frame: map
     robot_base_frame: base_footprint
-    transform_tolerance: 0.4
+    transform_tolerance: 0.1
     simulate_ahead_time: 2.0
     max_rotational_vel: 1.0
     min_rotational_vel: 0.4
-    rotational_acc_lim: 3.2
+    rotational_acc_lim: 1.0 # [NOTE] To match the limiter in 'rmitbot_controller.yaml'
 
-# Executes multi-pose missions
+
+# ========================================================
+# waypoint_follower - not used currently
+# ========================================================
 waypoint_follower:
   ros__parameters:
     loop_rate: 20
@@ -258,97 +214,3 @@ waypoint_follower:
       enabled: True
       waypoint_pause_duration: 200
 
-# Post-processes velocity commands before sending to motors
-velocity_smoother:
-  ros__parameters:
-    smoothing_frequency: 30.0
-    scale_velocities: False
-    feedback: "CLOSED_LOOP"
-    max_velocity: [200.5, 200.5, 400.0]
-    min_velocity: [-200.5, -200.5, -400.0]
-    max_accel: [5.5, 5.5, 8.2]
-    max_decel: [-5.5, -5.5, -8.2]
-
-    odom_topic: "/odometry/filtered"
-    odom_duration: 0.1
-    deadband_velocity: [0.0, 0.0, 0.0]
-    velocity_timeout: 1.0
-
-collision_monitor:
-  ros__parameters:
-    base_frame_id: "base_footprint"
-    odom_frame_id: "odom"
-    cmd_vel_in_topic: "cmd_vel_smoothed"
-    cmd_vel_out_topic: "cmd_vel"
-    state_topic: "collision_monitor_state"
-    transform_tolerance: 0.4
-    source_timeout: 1.0
-    base_shift_correction: True
-    stop_pub_timeout: 2.0
-    # Polygons represent zone around the robot for "stop", "slowdown" and "limit" action types,
-    # and robot footprint for "approach" action type.
-    polygons: ["FootprintApproach"]
-    FootprintApproach:
-      type: "polygon"
-      action_type: "approach"
-      footprint_topic: "/local_costmap/published_footprint"
-      time_before_collision: 1.2
-      simulation_time_step: 0.1
-      min_points: 6
-      visualize: False
-      enabled: False
-    observation_sources: ["scan"]
-    scan:
-      type: "scan"
-      topic: "scan"
-      min_height: 0.15
-      max_height: 2.0
-      enabled: True
-
-docking_server:
-  ros__parameters:
-    controller_frequency: 50.0
-    initial_perception_timeout: 5.0
-    wait_charge_timeout: 5.0
-    dock_approach_timeout: 30.0
-    undock_linear_tolerance: 0.05
-    undock_angular_tolerance: 0.1
-    max_retries: 3
-    base_frame: "base_footprint"
-    fixed_frame: "odom"
-    dock_backwards: false
-    dock_prestaging_tolerance: 0.5
-
-    # Types of docks
-    dock_plugins: ['simple_charging_dock']
-    simple_charging_dock:
-      plugin: 'opennav_docking::SimpleChargingDock'
-      docking_threshold: 0.05
-      staging_x_offset: -0.7
-      use_external_detection_pose: true
-      use_battery_status: false # true
-      use_stall_detection: false # true
-
-      external_detection_timeout: 1.0
-      external_detection_translation_x: -0.18
-      external_detection_translation_y: 0.0
-      external_detection_rotation_roll: -1.57
-      external_detection_rotation_pitch: -1.57
-      external_detection_rotation_yaw: 0.0
-      filter_coef: 0.1
-
-    # Dock instances
-    # The following example illustrates configuring dock instances.
-
-    controller:
-      k_phi: 3.0
-      k_delta: 2.0
-      v_linear_min: 0.15
-      v_linear_max: 0.15
-      use_collision_detection: true
-      costmap_topic: "local_costmap/costmap_raw"
-      footprint_topic: "local_costmap/published_footprint"
-      transform_tolerance: 0.4
-      projection_time: 5.0
-      simulation_step: 0.1
-      dock_collision_threshold: 0.3

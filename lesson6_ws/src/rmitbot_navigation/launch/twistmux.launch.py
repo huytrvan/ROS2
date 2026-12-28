@@ -93,11 +93,23 @@ def generate_launch_description():
             {"use_sim_time": True},
         ], 
         remappings=[ 
-            ('cmd_vel_out', 'cmd_vel')], 
+            ('cmd_vel_out', 'cmd_vel_mux')], 
     ) 
+
+    # [NOTE]
+    # - 'accel_limit' runs after twist_mux to limit acceleration to 0.5 m/s^2 for all inputs (see our proposal and final report for the why).
+    # - It also ramps speed down smoothly when commands stop.
+    accel_limit = Node(
+        package=    'rmitbot_controller',
+        executable= 'accel_limit.py',
+        name=       'accel_limit',
+        output=     'screen',
+        parameters=[{"use_sim_time": True}],
+    )
 
     return LaunchDescription([ 
         DeclareLaunchArgument('joy', default_value='false'), # ED3 (Duy): true = Xbox controller
+        accel_limit,
         twistmux_node,  
         teleop_keyboard,
         twist_stamper_node, 
