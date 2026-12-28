@@ -1,4 +1,4 @@
-# From the code to a ready Pi: 28 Dec 2026, 23:39 to 29 Dec, 01:03
+# From the code to a ready Pi: 28 Dec 2026, 23:39 to 29 Dec, 02:29
 
 Facts, commands and results for the final report. **This is evidence, not report text.** Huy writes the report himself.
 Times are local (UTC+7). Logins, addresses and Wi-Fi names are left out on purpose, this repository is public.
@@ -8,10 +8,10 @@ Why each code edit was made: `../../instructions/today_28dec_robot_code_for_huy.
 
 | Item | State |
 |---|---|
-| ROS 2 code | `huytrvan/ROS2`, `main`, `bfe76ca` |
-| ESP32 firmware | Harry's `main`, `af43bb9` (our `a869d6c` + his pin change `c503eb2`). **Whether it is on the ESP32 is not known** |
+| ROS 2 code | `huytrvan/ROS2`, `main`, `d6c1969`, also on the Pi |
+| ESP32 firmware | Harry's `main`, `af43bb9` (our `a869d6c` + his pin change `c503eb2`). On the spare ESP32: flashed and verified here. On Harry's board: confirmed by Huy, 29 Dec |
 | Pi 5 (4 GB, Rev 1.0) | Ubuntu 24.04.5, kernel 6.8.0-1068-raspi, ROS 2 Jazzy, workspace built as Release |
-| Robot | **Not driven. The ESP32 was not connected to the Pi, no motor had power** |
+| Robot | **Not driven, no motor had power.** ROS runs on the Pi with a spare ESP32 that has nothing connected to it |
 
 ## 2. What runs where
 
@@ -44,6 +44,13 @@ Command chain: keyboard, Xbox pad or Nav2 -> `twist_mux` -> `accel_limit` -> `me
 | 00:46 | Pi disappears from the network | See 5.5 |
 | 00:49 | Pi back after its power was switched off and on | |
 | 00:52 to 01:03 | E1 and E2: download, install, build on the Pi | `Ready`, 5 of 5 checks ok |
+| before 01:20 | Spare ESP32 flashed and tested on the laptop, then moved to the Pi | Section 10 |
+| 01:20 to 01:25 | First test on the Pi: no readable line. After opening the port again it works. First start of `rpi.launch.py` | Fault found, ROS starts |
+| 01:26 to 01:30 | Unplugged and plugged in by hand, 5 times | Unreadable 5 of 5 |
+| 01:31 to 01:46 | Ways to open the port compared, old and new C++ code compared, ROS with the old code | Section 11 |
+| about 01:55 to 02:20 | Huy types the fix, compiler and Gemini check it, late and missing ESP32 tested in the VM | 3 typing errors, 1 improvement |
+| 02:19 to 02:24 | Huy's code on the Pi, healthy link and 5 software reconnects | 6 of 6 starts good |
+| 02:29 | Pi updated to `d6c1969`, cable pulled by hand, `robot` started | Good |
 
 ## 4. Results with numbers
 
@@ -129,12 +136,15 @@ bash ~/ROS2/setup_pi.sh
 - Everything on the real robot: F1 to F8. The new `rpi.launch.py` was first started at 01:25, with a bare ESP32, see section 11.
 - Load of the Pi while driving (F6), and whether the Wi-Fi now stays connected.
 
+- Whether the unreadable USB data also appears with Harry's board, and when Pi and ESP32 are switched on together. Its cause.
+- Whether Harry's board needs more than 2 s before its first line, because its IMU starts first.
+
 ## 9. Who did what (for the AI declaration)
 
-- **Huy:** edited the ROS 2 code and the firmware from written instructions, corrected E0 after the review, set up SSH, the hotspot and the Pi.
+- **Huy:** edited the ROS 2 code and the firmware from written instructions, corrected E0 after the review, set up SSH, the hotspot and the Pi. Typed the fix for the serial link (E4b) from code that Claude had written and tested, added his own comments, corrected 3 typing errors after the review, did the plugging and all steps with administrator rights.
 - **Harry:** his firmware, pins, merge, first installation of the Pi.
-- **Claude:** instructions, reviews, `setup_pi.sh`, the test scripts, ran C1 to C4 and the rehearsal, read the logs, wrote this record.
-- **Gemini:** reviewed the plan, the typed code and the comments before this evening. It took no part in the work recorded here.
+- **Claude:** instructions, reviews, `setup_pi.sh`, the test scripts, ran C1 to C4 and the rehearsal, read the logs, wrote this record. Flashed the spare ESP32, found the USB fault, wrote and tested the code of the fix.
+- **Gemini:** reviewed the plan, the typed code and the comments before this evening. In this record: checked the fix for the serial link in two blind chats. It found the same 3 typing errors and proposed to set `last_run_` after the loop, which was taken over. Two of its statements about ROS were wrong, shown by tests (section 11).
 
 ## 10. After 01:03: spare ESP32 on the desk
 
@@ -211,7 +221,7 @@ Tests in the VM with a pretend ESP32, Huy's code with its three typing errors co
 
 **Still open:** whether the real board needs more than 2 s before its first line (its IMU starts then), and the same fault on Harry's board.
 
-**Huy's finished code (E4b), 02:19 to 02:31.** Compiled without errors in the VM and on the Pi. The Pi used a temporary build next to the installed one. VM cases again with this code: normal, late (14 s) and missing ESP32 behave as above, no jump (`raw/usb_7_huys_code_vm.txt`).
+**Huy's finished code (E4b), 02:19 to 02:24.** Compiled without errors in the VM and on the Pi. The Pi used a temporary build next to the installed one. VM cases again with this code: normal, late (14 s) and missing ESP32 behave as above, no jump (`raw/usb_7_huys_code_vm.txt`).
 
 Real ROS start (`rpi.launch.py`) on the Pi with the spare ESP32 (`raw/usb_6_ros_new_code.txt`):
 
@@ -224,4 +234,6 @@ Real ROS start (`rpi.launch.py`) on the Pi with the spare ESP32 (`raw/usb_6_ros_
 | After reconnect 4 | 0.10 s (no fault this time) | 3 of 3 | 100.0 | 0 |
 | After reconnect 5 | 7.36 s | 3 of 3 | 100.0 | 0 |
 
-Compare the old code: 2 of 2 starts with the fault, 45 and 50 messages a second, 43 and 44 lines with overrun warnings. The reconnects were done by software, not by pulling the cable. Not tested: a cold power-on of Pi and ESP32 together, and the real board.
+Compare the old code: 2 of 2 starts with the fault, 45 and 50 messages a second, 43 and 44 lines with overrun warnings. These five reconnects were done by software. Not tested: a cold power-on of Pi and ESP32 together, and the real board.
+
+**Installed version, 02:29.** Pi updated to `d6c1969` with `git pull` and `setup_pi.sh`. Huy pulled the USB cable by hand, plugged it in again and started `robot`: port ready after 7.48 s, 3 of 3 controllers active, `/joint_states` 100.0 and `/odometry/filtered` 30.0 a second, no slow loops, no errors. Part E is done for the first drive, except E7 (camera, lidar, Nav2 settings, later). Log: `raw/usb_8_installed_version_launch.log`.

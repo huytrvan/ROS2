@@ -462,3 +462,10 @@ People stopped when the robot was in the direction they wanted to go, but not wh
 - **Ward:** that person now walks on through the passage. They still meet the robot there, they just do not rest there. **This makes the test easier, say so when you show the times.**
 - **Robot:** when somebody walks towards it and the way ahead is under 1.5 m (`NARROW`), it waits outside. 120 test meetings in gaps of 1.0 to 1.4 m: 3 not through in 60 s instead of 12, people lose 1.5 s instead of 6 s.
 - **Still so:** somebody who really stays standing in a gap that narrow blocks the robot. It waits, tries the way round, and else needs help.
+
+## F59: unreadable data from the ESP32 after plugging in, only on the Pi (29 Dec 2026), FIXED in `rmitbot_interface.cpp`, cause not proven
+- After a new USB connection the first opening of the port gave garbage, and ROS still said `Hardware started`. `read()` then waited 0.1 to 0.2 s again and again. A second start of ROS did not help.
+- Most likely the USB chip (CP2102) or its Linux driver: the same board and firmware worked on the laptop.
+- **Fix:** `on_activate` waits for one readable line, opens the port again up to 5 times, and else fails with a clear error. `last_run_` is set after that, else the waiting time counts as driving time.
+- Before 0 of 2 ROS starts good, after 7 of 7 (spare ESP32). Numbers: `../results/pi_setup_2026-12-29/README.md`, section 11.
+- **Lesson:** an open port is not a working link. Check what comes out of it.

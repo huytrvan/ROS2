@@ -258,4 +258,5 @@ Then: offline test for all, `--sim 3` .. `--sim 6`.
 - 29 Dec, 01:03: Pi set up over SSH, `setup_pi.sh` ends with `Ready`. Everything of this night with commands, numbers, faults and fixes: `results/pi_setup_2026-12-29/README.md`.
 - 29 Dec, 01:20 to 01:49: spare ESP32 flashed with Harry's `main`, first start of ROS on the Pi works. Found: unreadable USB data after every plug-in, fix E4b tested outside ROS (10 of 10), Huy types it. Record: `results/pi_setup_2026-12-29/README.md`, sections 10 and 11.
 - 29 Dec, 02:20: E4b typed by Huy, 3 typing errors found by compiling a copy. Blind Gemini check (prompts 10a, 10b): one point accepted (`last_run_` after the loop). Late and missing ESP32 tested in the VM. Not built or run on the Pi yet.
-- 29 Dec, 02:31: E4b finished by Huy. On the Pi 5 of 5 ROS starts work after a fresh USB connection (temporary build). `~/ROS2` on the Pi still has the old driver until the next push and pull.
+- 29 Dec, 02:24: E4b finished by Huy. On the Pi 5 of 5 ROS starts work after a fresh USB connection (temporary build). `~/ROS2` on the Pi still has the old driver until the next push and pull.
+- 29 Dec, 02:29: Pi updated to `d6c1969`, cable pulled by hand, `robot` starts correctly (7.48 s). Part E done except E7. Next: F1 on the real robot.
