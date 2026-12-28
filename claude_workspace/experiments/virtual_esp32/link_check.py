@@ -2,6 +2,7 @@
 """Used by run.sh: one test of the ROS side against the pretend ESP32. link_check.py CASE OUT_DIR"""
 import csv, math, os, signal, subprocess, sys, threading, time
 import rclpy
+from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import TwistStamped
 from nav_msgs.msg import Odometry
 from rclpy.qos import qos_profile_sensor_data
@@ -13,6 +14,7 @@ def true(): L = open(OUT + '/true.csv').read().splitlines(); v = [float(x) for x
 def say(ok, t): print(('  ok   ' if ok else '  BAD  ') + t, flush=True)
 time.sleep(1); env = dict(os.environ, ESP32_PORT=port)
 ros = subprocess.Popen(['ros2', 'launch', 'rmitbot_controller', 'controller.launch.py'], env=env, stdout=open(OUT + '/launch.log', 'w'), stderr=subprocess.STDOUT, start_new_session=True)
+rsp = subprocess.Popen(['ros2', 'launch', 'rmitbot_description', 'rsp.launch.py'], env=env, stdout=open(OUT + '/rsp.log', 'w'), stderr=subprocess.STDOUT, start_new_session=True) if os.path.exists(get_package_share_directory('rmitbot_description') + '/launch/rsp.launch.py') else None   # rmit_ros2_ws: rpi.launch.py starts it next to the controller. Lesson 7 has it inside controller.launch.py
 rclpy.init(); n = rclpy.create_node('link_check'); got = {}; count = {}; cmd = [0., 0., 0.]; stamp = [True]; talk = [True]
 def keep(k, m): got[k] = m; count[k] = count.get(k, 0) + 1
 n.create_subscription(JointState, '/joint_states', lambda m: keep('joints', m), 10); n.create_subscription(Odometry, '/odom', lambda m: keep('odom', m), 10); n.create_subscription(Odometry, '/mecanum_drive_controller/odometry', lambda m: keep('odom', m), 10)   # second name: rmit_ros2_ws
@@ -60,7 +62,7 @@ if CASE == 'crash':
     cmd[:] = [.5, 0., 0.]; time.sleep(2.5); subprocess.run(['pkill', '-9', '-g', str(ros.pid), '-f', 'ros2_control_node']); time.sleep(3); v = true()[1]
     say(max(abs(x) for x in v) < .5, f'ROS crashes while driving: 3 s later the wheels do {max(abs(x) for x in v):.1f} rad/s')
     if max(abs(x) for x in v) < .5: say(brake()[1] < .75, f'it brakes at {brake()[1]:.1f} m/s2 (hard limit 0.75)')
-for p in (ros,):
+for p in filter(None, (ros, rsp)):
     try: os.killpg(p.pid, signal.SIGINT); p.wait(5)
     except Exception: pass
     try: os.killpg(p.pid, signal.SIGKILL)

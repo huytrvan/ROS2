@@ -66,7 +66,7 @@ ok "ESP32 link built"            test -f "$WS/install/rmitbot_firmware/lib/librm
 ok "limiter can start"           test -x "$WS/install/rmitbot_controller/lib/rmitbot_controller/accel_limit.py"
 ok "robot model can be read"     xacro "$WS/install/rmitbot_description/share/rmitbot_description/urdf/rmitbot.urdf.xacro"
 ok "Pi launch file can be read"  ros2 launch rmitbot_bringup rpi.launch.py --show-args
-ok "Pi launch file starts the limiter (part E0)"  grep -q '"keyboard": "false"' "$WS/install/rmitbot_bringup/share/rmitbot_bringup/launch/rpi.launch.py"
+ok "Pi launch file starts the limiter (part E0)"  awk '/"keyboard": "false"/{k=1} /^ *twistmux, *(#.*)?$/{t=1} END{exit !(k&&t)}' "$WS/install/rmitbot_bringup/share/rmitbot_bringup/launch/rpi.launch.py"
 
 [[ -e /dev/esp32 ]] || TODO+=("No /dev/esp32: plug the ESP32 in, or make its name (part E4).")
 [[ $(timedatectl show -p NTPSynchronized --value 2>/dev/null) == yes ]] || TODO+=("The clock is not synchronized yet: wait a minute, then run timedatectl.")

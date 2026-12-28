@@ -20,14 +20,6 @@ def generate_launch_description():
         ),
     )
     
-    # Launch the twistmux instead of keyboard node only
-    twistmux = IncludeLaunchDescription(
-        os.path.join(get_package_share_directory("rmitbot_navigation"),
-            "launch","twistmux.launch.py"
-        ),
-        launch_arguments={"joy": LaunchConfiguration("joy")}.items(), # ED3 (Duy): joy:=true
-    )
-    
     navigation = IncludeLaunchDescription(
         os.path.join(
             get_package_share_directory("rmitbot_navigation"),
@@ -46,6 +38,6 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('joy', default_value='false'), # ED3 (Duy): true = Xbox controller
         rviz, 
-        twistmux, 
+        # [BUG] twist_mux and accel_limit is designed to run on the Pi (rpi.launch.py). Adding a second "twistmux" here would send its own speeds to the wheels.
         navigation_delayed,         
     ])

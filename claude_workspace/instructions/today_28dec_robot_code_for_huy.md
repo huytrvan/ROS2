@@ -533,6 +533,8 @@ source ~/Downloads/ROS2/rmit_ros2_ws/install/setup.bash && ros2 topic hz /rmitbo
 
 ## D. GitHub (PowerShell, from the folder `ED3 2026C ROS2`)
 
+**State on 29 Dec, 00:30:** D1 and D2 are done. Harry merged the firmware into his `main` (`af43bb9`), together with his own newer pin change (`c503eb2`). C3 passes with that version too. **So the ESP32 gets `main`, not `pi-ros2`.** D3 is open and can wait until the robot has driven.
+
 **D1. Your repo.** The second command makes the limiter executable. Windows does not store that, and in the VM it would not start.
 ```powershell
 git -C ROS2 add rmit_ros2_ws claude_workspace setup_pi.sh
@@ -561,11 +563,14 @@ Then open https://github.com/hazzgo/Team-KISS-ED3/compare/main...pi-ros2 and cho
 - your question: is front right wired to drive 16/4 and encoder 2/15, or to 16/2 and 4/15?
 - what is tested so far (C3), and what is not (the robot)
 
-**Who flashes the ESP32, and from which branch, agree on it before motor power.** Flash `pi-ros2` for the test. After F3 (U6) passes, add the result, click **Ready for review**, and Harry merges.
+**Who flashes the ESP32, and from which branch, agree on it before motor power.** Flash `main` (merged on 29 Dec). After F3 (U6) passes, tell Harry the result.
 
 **D3. Pull request 2: the ROS workspace, after C3 passes.** Its own branch, so Harry can merge the firmware without waiting for this. It can also wait until after the tests. Left out on purpose: the course's old firmware (wrong pins, somebody could flash it by mistake) and the calibration pictures.
 ```powershell
-git -C Team-KISS-ED3 switch -c ros2-workspace main
+git -C Team-KISS-ED3 fetch
+```
+```powershell
+git -C Team-KISS-ED3 switch -c ros2-workspace origin/main
 ```
 ```powershell
 robocopy ROS2\rmit_ros2_ws Team-KISS-ED3\rmit_ros2_ws /E /XD arduino_firmware calibrationdatawebcam build install log /XF *.tar.gz
@@ -585,7 +590,7 @@ git -C Team-KISS-ED3 commit -m "Add the ROS 2 workspace for the Raspberry Pi"
 ```powershell
 git -C Team-KISS-ED3 push -u origin ros2-workspace
 ```
-Open https://github.com/hazzgo/Team-KISS-ED3/compare/main...ros2-workspace. Afterwards go back to the firmware: `git -C Team-KISS-ED3 switch pi-ros2`.
+Open https://github.com/hazzgo/Team-KISS-ED3/compare/main...ros2-workspace. Afterwards go back to the firmware: `git -C Team-KISS-ED3 switch main`.
 After Harry has merged it, edit the workspace in **one** repo only and tell the other. Which one: you and Harry decide.
 
 ---
@@ -902,7 +907,7 @@ It needs only Python. A teammate without it runs the same script on the Pi. Exce
 | It says | It means | Then |
 |---|---|---|
 | U6: every line PASS, in all three runs at 0.5 | The ESP32 protects the robot when the Pi dies | Floor allowed. Mark Harry's pull request ready |
-| U6: `did not notice that the commands stopped` | The old firmware is on the ESP32 | Flash `pi-ros2`, repeat. **Not on the floor** |
+| U6: `did not notice that the commands stopped` | The old firmware is on the ESP32 | Flash Harry's `main`, repeat. **Not on the floor** |
 | U6: `a hard stop` or `too weak` | That wheel does not brake softly, or hardly brakes | One wheel: driver, motor, Harry. All four: B3 is wrong. Not on the floor |
 | `a wheel raced away` | Motor and encoder disagree | Harry swaps the two motor wires, start again at F2 |
 | `reported no speed`, `did not reach the speed` | Motor power off, plug, driver or encoder | Repair, repeat. The other lines of that file mean nothing |

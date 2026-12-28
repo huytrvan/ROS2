@@ -246,3 +246,12 @@ Then: offline test for all, `--sim 3` .. `--sim 6`.
 - `virtual_esp32/mock/PID_v1.h`: `MANUAL` added, B9 needs it. Not compiled yet.
 - `experiments/robot_tests/` (28 Dec): `link_lost.py` (U6, ROS off), `record.py` (V1, turn test), `read_results.py` (verdicts, Python only). Tested with a pretend ESP32 (20 cases) and a pretend robot (16 cases), not on the Pi. Gemini found in the first version: `Ctrl+C` could start stopped wheels again, and several false `PASS`. Corrected by Claude, checked again by Gemini. SSH, download and meaning of the results: today's file, E0c and F8.
 - 28 Dec: Gemini reviewed Huy's own code comments at Huy's request (prompt 8, reply 8). 20 comments: 7 keep, 3 shorten, 9 rewrite, 1 delete. Huy decides which wording he takes.
+
+**C1 to C4 run in the VM over SSH (Claude, night of 28 to 29 Dec), `d38a921` and firmware `a869d6c`:**
+- C2: all 8 packages build. The firmware also compiles with PlatformIO (`espressif32` 8.0.0). It was not flashed.
+- C3: first run failed in all 7 cases. Cause: the test, not the robot code. `link_check.py` did not start `rsp.launch.py`, which `rpi.launch.py` does. Fixed, then all checks `ok`.
+- C4: the limiter sends 50 messages a second.
+- Rehearsal of the robot tests against the pretend ESP32: `link_lost.py` at 0.1 and 0.5 m/s, and one drive through `rpi.launch.py`, `twist_mux` and `accel_limit`, recorded with `record.py`. No FAIL in `read_results.py`.
+- A pretend ESP32 proves the logic, not the wiring, motor directions, the Pi or the real cable.
+- Known and harmless: `accel_limit.py` prints a traceback (`ExternalShutdownException`) when the launch is stopped with Ctrl+C.
+- Harry's merged `main` (`af43bb9`, with his pin change `c503eb2`): C3 all 27 checks `ok`, compiles. The pretend ESP32 cannot check pins, F1 on the robot does.
