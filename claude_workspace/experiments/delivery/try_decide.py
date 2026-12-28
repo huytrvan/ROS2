@@ -4,13 +4,20 @@ python3 try_decide.py [how many] [first number of the random series] [module]   
 import importlib, math, os, random, sys, multiprocessing as mp
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../random_ward')
 KINDS = 'towards', 'across', 'overtaking', 'two', 'narrow'
-def scan(np, r, x, y, a, boxes, people):          # 300 deg, 301 beams, 1 cm noise
-    lx, ly = x + .12*math.cos(a), y + .12*math.sin(a); b = np.radians(np.arange(-150, 151)) + a; c, s = np.cos(b), np.sin(b); best = np.full(301, np.inf)
+LEGS = os.environ.get('LEGS') == '1'             # the real lidar is 15 cm high: two legs (6 cm radius, stride 50 cm) instead of a round body, and 8 % of the beams lost
+def legs(p):
+    vx, vy = (p[5], p[6]) if len(p) > 6 else (0., 0.); v = math.hypot(vx, vy); ux, uy = (vx/v, vy/v) if v > .05 else (1., 0.); s = .25*math.sin(2*math.pi*(p[0]*ux + p[1]*uy)/1.3)*(v > .05)
+    return [(p[0] + k*(s*ux - .1*uy), p[1] + k*(s*uy + .1*ux)) for k in (1, -1)]
+def scan(np, r, x, y, a, boxes, people):          # 300 deg, 301 beams, 1 cm noise. With LEGS 601 beams, as the real one
+    if LEGS: people, R = [q for p in people for q in legs(p)], .0036; n = 601
+    else: R = .0625; n = 301
+    lx, ly = x + .12*math.cos(a), y + .12*math.sin(a); b = np.radians(np.linspace(-150, 150, n)) + a; c, s = np.cos(b), np.sin(b); best = np.full(n, np.inf)
     with np.errstate(all='ignore'):
         for x0, x1, y0, y1 in boxes:
             t1, t2, t3, t4 = (x0 - lx)/c, (x1 - lx)/c, (y0 - ly)/s, (y1 - ly)/s; lo, hi = np.maximum(np.minimum(t1, t2), np.minimum(t3, t4)), np.minimum(np.maximum(t1, t2), np.maximum(t3, t4)); best = np.where((hi >= lo) & (lo > 0), np.minimum(best, lo), best)
-        for q in people: dx, dy = q[0] - lx, q[1] - ly; p = dx*c + dy*s; k = dx*dx + dy*dy - p*p; best = np.where((k < .0625) & (p > 0), np.minimum(best, p - np.sqrt(np.maximum(0, .0625 - k))), best)
-    return [float(v) if v < 12 else math.inf for v in best + r.normal(0, .01, 301)]
+        for q in people: dx, dy = q[0] - lx, q[1] - ly; p = dx*c + dy*s; k = dx*dx + dy*dy - p*p; best = np.where((k < R) & (p > 0), np.minimum(best, p - np.sqrt(np.maximum(0, R - k))), best)
+    if LEGS: best[r.random(n) < .08] = np.inf
+    return [float(v) if v < 12 else math.inf for v in best + r.normal(0, .01, n)]
 def meet(kind, seed, n, clock, out, walk, empty=False):
     import numpy as np; from geometry_msgs.msg import Twist, TwistStamped; from nav_msgs.msg import Odometry; from sensor_msgs.msg import LaserScan
     r = random.Random(f'{kind}{seed}'); g = np.random.default_rng(seed); W = 1.4 if kind == 'narrow' else r.choice((2.4, 2.4, 1.8)); boxes = [(-9, 30, -.1, 0), (-9, 30, W, W + .1)]
@@ -25,12 +32,12 @@ def meet(kind, seed, n, clock, out, walk, empty=False):
         if kind == 'narrow': p, q = (p[0], .6), (-6, W/2)
         d = math.dist(p, q); P.append([*p, q, v*(.8 if phone else 1), phone, v*(q[0] - p[0])/d, v*(q[1] - p[1])/d, None])
     way = .7 if kind == 'narrow' else W/2; x, y, a, v, w, vs = 0., way, 0., .45, 0., 0.; clock[0] += 100; t0 = clock[0]; out[:] = [None, None]
-    n.tracks, n.cells, n.back, n.told = [], {}, 0.0, -1e9; n.points = np.zeros((0, 2)) if hasattr(n, 'move') else []; n.job = None; n.move = 1; n.x = n.y = n.a = 0.0
+    n.tracks, n.people, n.cells, n.back, n.told = [], [], {}, 0.0, -1e9; n.points = np.zeros((0, 2)) if hasattr(n, 'move') else []; n.job = None; n.move = 1; n.x = n.y = n.a = 0.0
     n.lidar = (.12, 0., 0.)
     n.route = lambda: math.atan2(way - y, 1.5); gap = drove = wall = 9; late = [0.]*len(P); done = None; start = [q[0] if kind != 'across' else q[1] for q in P]
     for k in range(600):
         clock[0] += .05; m = Odometry(); m.pose.pose.position.x, m.pose.pose.position.y = x, y; m.pose.pose.orientation.z, m.pose.pose.orientation.w = math.sin(a/2), math.cos(a/2); m.twist.twist.linear.x, m.twist.twist.linear.y = v, vs; n.odom(m); q = Twist(); q.linear.x = .5; n.nav(q)
-        if k % 3 == 0: s = LaserScan(); s.angle_min, s.angle_increment, s.ranges = -math.radians(150), math.radians(1), scan(np, g, x, y, a, boxes, P); n.scan(s)
+        if k % 3 == 0: s = LaserScan(); s.angle_min, s.angle_increment, s.ranges = -math.radians(150), math.radians(.5 if LEGS else 1), scan(np, g, x, y, a, boxes, P); n.scan(s)
         if k % 2 == 0: n.step()
         c = TwistStamped()
         if out[0] and clock[0] - out[0][0] < .15: c.twist.linear.x, c.twist.angular.z, c.twist.linear.y = out[0][1:]
@@ -51,7 +58,7 @@ def meet(kind, seed, n, clock, out, walk, empty=False):
     return kind, seed, gap, drove, wall, done, max(late, default=0)
 def work(job):
     name, kind, seeds, i, w = job; os.environ['ROS_DOMAIN_ID'] = str(40 + i % 15)
-    import rclpy, walk; M = importlib.import_module(name); rclpy.init(); clock, out = [0.], [None, None]; n = getattr(M, 'Decide', None) or M.GiveWay; n = n(); n.get_logger().set_level(50); [setattr(M, k, v) for k, v in w.items()]
+    import rclpy, walk; M = importlib.import_module(name); rclpy.ok() or rclpy.init(); clock, out = [0.], [None, None]; n = getattr(M, 'Decide', None) or M.GiveWay; n = n(); n.get_logger().set_level(50); [setattr(M, k, v) for k, v in w.items()]
     n.now = lambda: clock[0]; n.cmd.publish = lambda m: out.__setitem__(0, (clock[0], m.twist.linear.x, m.twist.angular.z, m.twist.linear.y)); n.safe.publish = lambda m: out.__setitem__(1, (m.twist.linear.x, m.twist.angular.z, m.twist.linear.y)); n.say.publish = n.things.publish = lambda m: None
     return [meet(kind, s, n, clock, out, walk) for s in seeds]
 def show(R, title=''):

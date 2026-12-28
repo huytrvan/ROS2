@@ -11,5 +11,5 @@ rsync -rlpc --delete "$WS/src" "$OUT/ws/"          # a copy, only the port diffe
 sed -i -E 's#(<param name="port">)[^<]*#\1$(optenv ESP32_PORT /dev/ttyUSB0)#' "$OUT/ws/src/rmitbot_description/urdf/rmitbot_ros2_control.xacro"
 (cd "$OUT/ws" && colcon build --symlink-install --cmake-args -Wno-deprecated > "$OUT/build.log" 2>&1) || { echo "BUILD FAILED, see $OUT/build.log"; tail -20 "$OUT/build.log"; exit 1; }
 source "$OUT/ws/install/setup.bash"; export PYTHONDONTWRITEBYTECODE=1 PATH="$HERE/bin:$PATH"; d=${DOMAIN:-50}
-for c in ${CASES:-drive letters short half silent unplug crash key}; do mkdir -p "$OUT/$c"; d=$((d + 1)); ROS_DOMAIN_ID=$d timeout 90 python3 "$HERE/link_check.py" $c "$OUT/$c" > "$OUT/$c/summary.txt" 2>&1 & done; wait
+for c in ${CASES:-drive letters short half silent unplug crash key}; do mkdir -p "$OUT/$c/ros"; d=$((d + 1)); ROS_HOME=$OUT/$c/ros ROS_DOMAIN_ID=$d timeout 90 python3 "$HERE/link_check.py" $c "$OUT/$c" > "$OUT/$c/summary.txt" 2>&1 & done; wait
 for c in ${CASES:-drive letters short half silent unplug crash key}; do echo "== $c"; cat "$OUT/$c/summary.txt"; done; ! grep -q BAD "$OUT"/{drive,letters,short,half,silent,unplug,crash,key}/summary.txt 2>/dev/null

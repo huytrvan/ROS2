@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 # One delivery, step by step as in the ASM1 Proposal (Concept of operations, Table 3). The same program for Gazebo and the robot.
-# Use: deliver.py X Y YAW [DOCK_X DOCK_Y DOCK_YAW]    where to park outside the room: metres on the map, YAW in degrees (facing the door)
+# Use: deliver.py X Y YAW [DOCK_X DOCK_Y DOCK_YAW]    where to park outside the room: metres on the map, YAW in degrees (facing the door), DOCK_YAW in radians
 import math
 import sys
 import time
 import rclpy
 from rclpy.utilities import remove_ros_args
-from rclpy.qos import QoSProfile, DurabilityPolicy
+from rclpy.qos import QoSProfile, DurabilityPolicy, qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 from geometry_msgs.msg import PoseStamped, Twist
 from lifecycle_msgs.srv import GetState
 from nav2_msgs.msg import SpeedLimit
 from nav2_simple_commander.robot_navigator import BasicNavigator, TaskResult
+from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Bool, Float64, String
 from tf2_ros import Buffer, TransformListener
 
@@ -26,16 +27,18 @@ BADGE_WAIT = 120        # s for the nurse to tap the badge (ASM1 Table 3)
 LIFT_WAIT = 40          # s, the lift needs 4 to 22 s
 APPROACH = 1.5          # m before the goal: slow down
 SLOW = 0.2              # m/s on the approach (ASM1 DI6)
+ROOM = 0.33             # m from the middle of the robot to the nearest thing. Below 0.30 Nav2 thinks it has hit something and finds no way
 DOCK_TAG, TAG_AWAY = 'tag36h11:16', 1.5     # the AprilTag straight in front of the docked robot, as high as the camera, and m from it to the middle of the robot
 
 # [NOTE] Without this option Ctrl+C would end ROS at once and the robot could not be sent home any more.
 rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
 nav = BasicNavigator()
-seen = {'lift': None, 'lid closed': None, 'badge': None, 'health': 'ok', 'health at': None}     # the last message of the second ESP32 and of health.py
+seen = {'lift': None, 'lid closed': None, 'badge': None, 'health': 'ok', 'health at': None, 'scan': None}     # the last message of the second ESP32 and of health.py
 nav.create_subscription(String, 'lift_state', lambda m: seen.update({'lift': m.data}), 10)            # up, down, moving, fault
 nav.create_subscription(Bool, 'lid_closed', lambda m: seen.update({'lid closed': m.data}), 10)
 nav.create_subscription(String, 'badge', lambda m: seen.update({'badge': m.data}), 10)
 nav.create_subscription(String, 'health', lambda m: seen.update({'health': m.data, 'health at': now()}), 10)      # 'ok' or what is wrong
+nav.create_subscription(LaserScan, 'scan', lambda m: seen.update({'scan': m}), qos_profile_sensor_data)
 lift_goal = nav.create_publisher(Float64, 'lift_goal', 10)
 speed_limit = nav.create_publisher(SpeedLimit, 'speed_limit', 10)
 lock = nav.create_publisher(Bool, 'lid_locked', 10)
@@ -90,6 +93,17 @@ def check_up():             # [NOTE] Never drive with a broken sensor: stand sti
     step(before)
 
 
+def where():                # x, y and yaw of the robot on the map. None = not known at the moment
+    try:
+        t = tf.lookup_transform('map', 'base_footprint', Time())
+    except Exception:
+        return None
+    if now() - Time.from_msg(t.header.stamp).nanoseconds / 1e9 > 1.0:       # an old place: something has stopped
+        return None
+    t = t.transform
+    return t.translation.x, t.translation.y, 2 * math.atan2(t.rotation.z, t.rotation.w)
+
+
 def see_dock_tag():         # where the tag is, seen from the robot (m ahead, m left). None = not in the picture now, or no camera
     try:
         t = tf.lookup_transform('base_footprint', DOCK_TAG, Time())
@@ -101,13 +115,12 @@ def see_dock_tag():         # where the tag is, seen from the robot (m ahead, m 
 def line_up(x, y, yaw):     # Nav2 stops within 20 cm and any angle. From there slide and turn at the same time to the exact place, until it stands still
     still, end, place = now(), now() + 20, (math.inf, 0.0, 0.0)
     while now() < end and now() - still < 1.5 and not wrong():
-        rclpy.spin_once(nav, timeout_sec=0.05)
-        try:
-            t = tf.lookup_transform('map', 'base_footprint', Time()).transform
-        except Exception:
+        wait_for(lambda: False, 0.05)       # 20 times a second is enough
+        here = where()
+        if here is None:
+            wheels.publish(Twist())
             continue
-        a = 2 * math.atan2(t.rotation.z, t.rotation.w)
-        here = t.translation.x, t.translation.y, a
+        a = here[2]
         if math.dist(here[:2], place[:2]) > 0.01 or abs(math.remainder(a - place[2], 2 * math.pi)) > 0.02:
             place, still = here, now()      # it still moves
         dx, dy, turn = x - here[0], y - here[1], math.remainder(yaw - a, 2 * math.pi)
@@ -123,9 +136,34 @@ def line_up(x, y, yaw):     # Nav2 stops within 20 cm and any angle. From there 
     wheels.publish(Twist())
 
 
-def drive(x, y, yaw, waits=2, raise_tray=False):      # True = arrived. waits: so often it waits before a detour. raise_tray: already on the slow approach
+def nearest():              # the nearest thing the lidar sees: m ahead and m left of the middle of the robot. None = no picture yet
+    try:
+        t = tf.lookup_transform('base_footprint', seen['scan'].header.frame_id, Time()).transform
+    except Exception:
+        return None
+    m, turned = seen['scan'], 2 * math.atan2(t.rotation.z, t.rotation.w)
+    spots = [(t.translation.x + r * math.cos(turned + m.angle_min + i * m.angle_increment),
+              t.translation.y + r * math.sin(turned + m.angle_min + i * m.angle_increment)) for i, r in enumerate(m.ranges) if m.range_min < r < 2.0]
+    return min(spots, key=lambda q: math.hypot(*q), default=None)
+
+
+def make_room():            # [NOTE] A slip on a door strip can leave it against the frame. Nav2 then finds no way at all: first slide slowly away from what is too close
+    end = now() + 8
+    while now() < end:
+        rclpy.spin_once(nav, timeout_sec=0.05)
+        q = nearest()
+        if q is None or math.hypot(*q) > ROOM:
+            break
+        m = Twist()
+        m.linear.x, m.linear.y = -0.05 * q[0] / math.hypot(*q), -0.05 * q[1] / math.hypot(*q)
+        wheels.publish(m)
+    wheels.publish(Twist())
+
+
+def drive(x, y, yaw, waits=2):      # True = arrived. waits: so often it waits before a detour
     if not tray('down'):    # [NOTE] Every drive starts with the tray surely down, also the second try
         fault('lift')
+    make_room()
     goal = PoseStamped()
     goal.header.frame_id = 'map'
     goal.pose.position.x, goal.pose.position.y = x, y
@@ -139,7 +177,7 @@ def drive(x, y, yaw, waits=2, raise_tray=False):      # True = arrived. waits: s
         if wrong():
             nav.cancelTask()
             check_up()
-            return drive(x, y, yaw, waits, raise_tray)
+            return drive(x, y, yaw, waits)
         there = nav.getFeedback()
         if now() - start > TIME_LIMIT:
             nav.cancelTask()
@@ -151,18 +189,15 @@ def drive(x, y, yaw, waits=2, raise_tray=False):      # True = arrived. waits: s
                 nav.cancelTask()
                 wait_for(lambda: False, DETOUR_WAIT)
                 step(before)
-                return drive(x, y, yaw, waits - 1, raise_tray)
+                return drive(x, y, yaw, waits - 1)
             near = there.distance_remaining < APPROACH
             if near and not slow:
                 step('Approach, 0.2 m/s')
             slow = near
-            if slow and raise_tray:
-                lift_goal.publish(Float64(data=9.0))
         speed_limit.publish(SpeedLimit(speed_limit=SLOW if slow else 0.0))      # 0 = no limit
     speed_limit.publish(SpeedLimit(speed_limit=0.0))
-    there = nav.getFeedback()       # [NOTE] Do not trust Nav2's "succeeded" alone: once it said so 5 m away, because it still had the route of the last goal
-    at = there.current_pose.pose.position if there else None
-    if nav.getResult() != TaskResult.SUCCEEDED or at is None or math.hypot(at.x - x, at.y - y) > 0.5:
+    at = where()            # [NOTE] Do not trust Nav2's "succeeded" alone: once it said so 5 m away, because it still had the route of the last goal
+    if nav.getResult() != TaskResult.SUCCEEDED or at is None or math.dist(at[:2], (x, y)) > 0.5:
         return False
     line_up(x, y, yaw)
     return True
@@ -202,12 +237,12 @@ try:
     if not tray('down'):
         fault('lift')
     step('Drive to ward')
-    arrived = drive(*room, raise_tray=True)
+    arrived = drive(*room)
     if not arrived:
         step('Blocked: wait 60 s')
         wait_for(lambda: False, BLOCKED_WAIT)
         step('Try again')
-        arrived = drive(*room, raise_tray=True)
+        arrived = drive(*room)
     if arrived:
         step('Raise tray')  # the base station calls the nurse now, not only when the tray is up
         if not tray('up'):
@@ -220,11 +255,22 @@ try:
 except KeyboardInterrupt:
     nav.info('Ctrl+C: delivery called off, going home')
 finally:                    # [NOTE] Runs in every case: delivered, blocked, nobody came, an error above, or Ctrl+C.
+    nav.cancelTask()        # after Ctrl+C or an error Nav2 still drives to the room
+    wheels.publish(Twist())
+    if seen['lid closed'] is False:      # Ctrl+C while somebody has a hand in the box
+        step('Close the lid')
+        wait_for(lambda: seen['lid closed'])
+    lock.publish(Bool(data=True))
     step('Lower tray')
     if not tray('down'):
         fault('lift')
     step('Return')
-    while not drive(*DOCK):
-        step('Cannot reach the dock: trying again')
-        wait_for(lambda: False, 10)
-    step('Delivered' if delivered else 'Not delivered')
+    try:
+        while not drive(*DOCK):
+            step('Cannot reach the dock: trying again')
+            wait_for(lambda: False, 10)
+        step('Delivered' if delivered else 'Not delivered')
+    except KeyboardInterrupt:       # Ctrl+C a second time: stop here. Without this Nav2 drives on although this program has ended
+        nav.cancelTask()
+        wheels.publish(Twist())
+        step('Stopped by hand')
