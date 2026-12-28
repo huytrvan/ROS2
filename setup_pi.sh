@@ -28,8 +28,8 @@ WANT=(git chrony build-essential pkg-config libserial-dev python3-serial python3
       ros-jazzy-robot-state-publisher ros-jazzy-robot-localization ros-jazzy-twist-mux ros-jazzy-twist-stamper
       ros-jazzy-teleop-twist-keyboard)
 # navigation2, not nav2-bringup: nav2-bringup installs Gazebo parts.
-[[ $MODE != full ]] || WANT+=(v4l-utils ros-jazzy-rplidar-ros ros-jazzy-slam-toolbox ros-jazzy-usb-cam ros-jazzy-image-proc
-      ros-jazzy-apriltag-ros ros-jazzy-navigation2 ros-jazzy-joy ros-jazzy-teleop-twist-joy)
+[[ $MODE != full ]] || WANT+=(tmux v4l-utils ros-jazzy-rplidar-ros ros-jazzy-slam-toolbox ros-jazzy-usb-cam ros-jazzy-image-proc
+      ros-jazzy-apriltag-ros ros-jazzy-navigation2 ros-jazzy-laser-filters python3-numpy ros-jazzy-joy ros-jazzy-teleop-twist-joy)
 have() { [[ $(dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null) == installed ]]; }
 MISSING=(); for p in "${WANT[@]}"; do have "$p" || MISSING+=("$p"); done
 if ((${#MISSING[@]})); then

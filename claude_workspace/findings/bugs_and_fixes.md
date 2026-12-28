@@ -469,3 +469,62 @@ People stopped when the robot was in the direction they wanted to go, but not wh
 - **Fix:** `on_activate` waits for one readable line, opens the port again up to 5 times, and else fails with a clear error. `last_run_` is set after that, else the waiting time counts as driving time.
 - Before 0 of 2 ROS starts good, after 7 of 7 (spare ESP32). Numbers: `../results/pi_setup_2026-12-29/README.md`, section 11.
 - **Lesson:** an open port is not a working link. Check what comes out of it.
+
+## F60: the real lidar sees the robot's own mast (29 Dec 2026), FIXED in the Thursday steps (A9), not yet seen on the robot
+- In Gazebo the lidar looks 300 deg and never sees the mast. The real one looks 360 deg. `decide.py` then sees a thing right behind itself and allows no driving. Fix: a box filter cuts out the robot.
+
+## F61: standing still at a gap that is wide enough (found 25 Dec on the school PC, fixed again here 29 Dec 2026), FIXED in `decide.py`
+- **Cause:** beside the robot two margins were added, 5.5 cm + 15 cm, so it wanted 20.5 cm on each side. And when Nav2 cut a corner, the whole command was cancelled.
+- **Fix:** only the larger margin counts, and `slide()` moves slowly along the thing in the way instead of stopping. `try_gap.py`, gaps 75 to 110 cm, 80 starts: before 57 through, now 80, nothing touched. 70 cm beside a small box still fails (2 of 8), which is right: the robot is 41 cm wide.
+- The version of 25 Dec is still on the school PC (closed until 4 Jan). This one was written again from the description in the chat, so the two differ. Not taken over: nose parallel to the walls.
+- `deliver.py` first moves away from what is closer than 33 cm (`make_room`), else Nav2 finds no way. Never needed in the full runs. Tested alone in 8 cases (wall in front, left, right, rear left, lidar turned 0 and 180 deg): 26 to 33 cm in 1.5 s.
+
+## F62: people are legs for the lidar (29 Dec 2026), found by Gemini, FIXED in `decide.py`, real people not tested
+- **Seen by Gemini in the code:** things narrower than 10 cm were no person, and somebody exactly at the start and end of the lidar's turn was cut in two. With the lidar mounted turned, that is straight ahead.
+- **Test:** `LEGS=1 python3 try_decide.py`. 60 meetings, old: 21 not through, 1 touched. After the first fix still 3 touched of 100: legs hide each other, and the robot forgot that it was a person. Now it remembers 2 s: 0 of 200 touched, and 0 of 200 with round bodies.
+- **Price:** in passages of 1.0 to 1.4 m with a person in them it mostly waits (18 of 20 not through in 30 s).
+
+## F63: a stop that did not stay a stop (29 Dec 2026), found by Gemini, FIXED
+- `x` in `panel.py` stopped the lift, then `deliver.py` asked for "tray down" and the motor started again. Now a fault stays until somebody types `r`.
+- `Ctrl+C` in `deliver.py` did not stop Nav2 while the tray went down. Now it is cancelled first.
+- Without a lidar picture the robot stopped driving but could still turn. Now it stands completely still.
+
+## F64: fast sideways moves while the tray goes up (29 Dec 2026), FIXED in `decide.py`
+- **Seen:** the pretend world printed "fastest with the tray not down 0.45 m/s" in three runs that said PASS.
+- **Cause:** on the last 1.5 m Nav2 is held at 0.2 m/s (`speed_limit`), but `decide.py` makes way for people at up to 0.45 m/s and did not know about that limit.
+- **Fix:** `guard()` listens to the same limit, so it holds for everybody who sends commands. `deliver.py` does not raise the tray while driving any more (Gemini, 11b: the distance can jump up again, then it drove fast with the tray up). It costs a few seconds at the door. Huy allowed the rise on the last 1.5 m on 24 Dec, so he can bring it back.
+- **Lesson:** read the numbers of a run, not only its PASS.
+
+## F65: second blind check of the people and delivery code (29 Dec 2026, Gemini, prompt 11b)
+**Fixed:**
+- `allowed()` only looked at things ahead of the robot's middle. Sliding diagonally, the rear half could touch something 1.5 cm beside it (recalculated: contact after 3.6 cm). Now also what gets nearer beside the rear half.
+- Turning near things: the corner is 28.3 cm from the middle, the limit was 29 cm. Now 31 cm.
+- `x` in `panel.py`: the stop is noted before it is sent, else the motor could start again in between.
+- `Ctrl+C` with the lid open: waits until it is closed, then the tray goes down.
+- `line_up()` stops when the place on the map is not known, before it drove on for 0.6 s.
+
+**Open, known limits:**
+- The A1M8 sees nothing nearer than 15 cm, that is 7.5 cm in front of the robot. A person standing there is invisible. For now a rule for people (Thursday file).
+- `allowed()` does not count how fast a person walks towards the robot. Whoever walks into it on purpose is touched. 200 meetings with pretend legs: 0 touched, but those people slow down when close.
+- `accel_limit.py` counts with a fixed 0.02 s. If the Pi is too slow, it brakes more softly than calculated. Measure `ros2 topic hz` on the real Pi.
+
+**Not right, because the question left something out (Claude's mistake):** the mast is filtered out before (A9), `odom` is renamed in the launch file, `health.py` is not used on Thursday.
+**Not taken over:** removing `slide()` (measured: without it 61 of 80 through the gaps of 75 to 110 cm, with it 80 of 80), giving up on the way to the dock (Huy: it returns in every case).
+
+## F66: a door post stayed "a person" (29 Dec 2026), Claude's own mistake in F62, FIXED in `decide.py`
+- **Seen:** full run `t2` (seed 7) FAIL, door 1.2 m. On the way back the robot stood beside the door for over 2 minutes, log: "person at 0.5 m, 0.0 m/s", again and again.
+- **Cause:** the memory of F62 made everything that appears where somebody just was a person. A door post that disappears behind people and comes back became one, and renewed the memory itself, for ever.
+- **Test:** a post beside a walking person, lidar sees it every other second. Before: 44 s of 60 "somebody who just walked", now 2 s.
+- **Fix:** whoever is seen anew keeps the standing time of before. A first version that forgot after 8 s was wrong too: 1 of 100 touched. Final: 0 of 200 touched, gaps 80 of 80.
+- **Also:** the failed run left `deliver.py` running, which disturbed the start of the next run (`u2`). `pretend_world.py` ends it now.
+
+## F67: the robot does not stay parallel to the walls in a doorway (29 Dec 2026, asked by Huy), OPEN
+- **Measured** in four full runs, door 1.2 m wide, six passes: middle 31, 9, 5, 3, 21, 13 deg off, at most 33. On the open floor the nose was 11 to 32 deg off from the driving direction (middle).
+- **Effect:** at 33 deg the robot is 56 cm wide instead of 41. It passed the 1.2 m door each time without touching. For a door of about 75 cm that is too wide. `try_gap.py` starts straight, so its 80 of 80 does not show this.
+- The version of 25 Dec on the school PC has a rule for it (as reported in the chat). Not written again here. Compare on 4 Jan.
+
+## F68: third blind check (29 Dec 2026, Gemini, prompt 11c)
+- **Fixed:** in a lift fault `panel.py` sends "stop" five times a second, because `x` and a last "go" could cross. A second `Ctrl+C` in `deliver.py` now stops Nav2 too, before it drove on without the program. Tested in a full run: second `Ctrl+C` on the way home, Nav2 stopped the robot 0.04 s later.
+- **Again named, open:** walking speed towards the robot is not counted, blind 7.5 cm in front, fixed 0.02 s in `accel_limit.py` (see F65).
+- **Not taken over for Thursday:** a saved map instead of live SLAM, 180 deg moves out of `decide.py`, a time limit for closing the lid (it must not drive with an open lid).
+- Checked, no fault: Nav2's local map reads `/scan`, only the global one reads `/scan_things`.

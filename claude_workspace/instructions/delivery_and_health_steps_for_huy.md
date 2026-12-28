@@ -46,6 +46,14 @@ Right after the list of critics (after the line `"TwirlingCritic"]`), as far to 
 
 Whole file that was tested: `experiments/random_ward/nav2_hospital.yaml`.
 
+**Missing in the list above (found 29 Dec, by comparing with the tested file).** The steps for these were never written:
+- `global_costmap`, `inflation_layer`: `inflation_radius: 1.3`, `cost_scaling_factor: 1.5` (lesson 5 has 0.7 and 4.0). It keeps the robot in the middle of the corridor.
+- `global_costmap`, `scan`: `topic: /scan_things`. Only `decide.py` sends it, so without that program the planner sees no obstacles.
+- `bt_navigator`: `default_nav_to_pose_bt_xml`, the file `experiments/random_ward/nav_to_pose.xml`.
+- `decide.py` (gives way to people) runs between `twist_mux` and `accel_limit.py`. `vx_min: -0.1` is only safe together with it.
+
+So take all of part C together with `deliver.py` and `decide.py`, not piece by piece. For the first Nav2 test on the robot use G1 of `today_28dec_robot_code_for_huy.md`.
+
 ## D. AprilTag at the dock (lesson 6 and later, 24 Dec 2026)
 `deliver.py` already does it: while the robot parks and sees tag 16, it takes the distances from the tag, else from the map. No new node, no change in the EKF.
 1. Print tag **36h11 number 16**, black square 130 mm (the size in `apriltag_params.yaml` must be the measured one).

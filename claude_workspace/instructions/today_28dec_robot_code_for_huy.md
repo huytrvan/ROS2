@@ -983,13 +983,13 @@ One good run is not a result yet: write all runs into `test log.md`, also the fa
 |---|---|---|
 | `lesson2_steps` | Done. Open: D, measure `payload_z` | Nothing. The pad lift is for the simulation, Harry's ESP32 drives the real lift |
 | `lesson3_steps` | Done. Open: E1, real gyro numbers | Keyboard: A2. IMU numbers: after F7 |
-| `lesson5_steps`, `lesson5_mppi_steps` | Done in 5, 6 and 10 | **Missing: before Nav2, G1** |
-| `accel_limit_steps` | Not done in 5, 6, 10 | Parts A2 and A3 today. The lessons can stay as they are |
+| `lesson5_steps`, `lesson5_mppi_steps` | Done in 5, 6 and 10 | G1 done 29 Dec |
+| `accel_limit_steps` | Done, also in 5, 6, 10 (Claude, 29 Dec) | Nothing |
 | `slam_more_often_steps` | Not done in 5 and 6 | Not needed, 0.05 m is already set |
-| `lesson6_steps` | Done | **Missing: tag size, G3.** The camera servo needs Harry |
+| `lesson6_steps` | Done | Tag size done 29 Dec. The camera servo needs Harry |
 | `lesson7_steps` | Not done | Replaced by parts A, B and F |
 | Lesson 8 (checklist L8-1, L8-4, L8-6) | L8-1 not done in `lesson8_ws` | L8-1 is right here already. L8-4 and L8-6 after F7. Together with L8-4: `ekf.yaml` counts the wheels twice. `odom0_config` takes position **and** speed while `odom0_differential` is true. Set x, y, yaw to `false` and `odom0_differential: false`, before SLAM is used |
-| Lesson 9, 10 (checklist L9-1, L9-2, L10-1) | Partly | L9-1 is E4. The rest is G2, its Pi settings E7 |
+| Lesson 9, 10 (checklist L9-1, L9-2, L10-1) | Partly | L9-1 is E4. The rest is `thursday_31dec_full_run_for_huy.md`, Pi settings E7 |
 | `lift_measured_steps` | Not done | Simulation only. Skip it, unless the report needs that simulation |
 | `lesson5_return_to_dock`, `delivery_and_health_steps` | Not done | For the full run on 4 Jan. `deliver.py` waits for the lift, lid and badge messages from Harry's second ESP32 |
 
@@ -998,33 +998,16 @@ One good run is not a result yet: write all runs into `test log.md`, also the fa
 - For the full run on 4 Jan: `delivery_and_health_steps_for_huy.md`, and its part C with the newest Nav2 numbers. Saved map, lift from ROS and battery limit: `final_project_rmit_ros2_ws.md`.
 - Only in the lesson folders, the robot never runs them: limiter in 5, 6 and 10, L8-1 in `lesson8_ws`, lesson 7, lift measurements.
 
-### G1. Before Nav2: your lesson 10 settings into the robot workspace (Tue or Wed)
-**Why:** `rmit_ros2_ws` still has the past team's file. It treats the robot as a circle of 0.18 m radius. The corner of ours is 0.27 m from the middle, so it would plan too close to walls. Your tested file uses 0.3 m and MPPI.
-```powershell
-Copy-Item ROS2\lesson10_ws\src\rmitbot_navigation\config\nav2_params.yaml ROS2\rmit_ros2_ws\src\rmitbot_navigation\config\nav2_params.yaml
-```
-```powershell
-Copy-Item ROS2\lesson10_ws\src\rmitbot_navigation\launch\nav.launch.py ROS2\rmit_ros2_ws\src\rmitbot_navigation\launch\nav.launch.py
-```
-Git keeps the old versions. Both files go together. Then, because the topic names differ here:
-1. `nav2_params.yaml`, two places: `odom_topic: "odom_ekf"` and `odom_topic: odom_ekf` both become `odom_topic: /odometry/filtered`.
-2. `nav.launch.py`, two places (`nav2_controller` and `nav2_behavior_server`): delete the line that starts with `remappings=[('/cmd_vel', '/cmd_vel_navigation_unstamped')]`. Here the `twist_stamper` listens to `/cmd_vel`.
+### G1. Lesson 10 Nav2 settings in the robot workspace: DONE 29 Dec
+Copied by Claude, because Huy asked for the cascade. Tested on a pretend robot (`../experiments/nav_check/README.md`). The newest settings come with the next file, step A1.
 
-### G2. Lidar and SLAM on the Pi (Tue or Wed, tested Thursday)
-```bash
-bash ~/ROS2/setup_pi.sh full
-```
-In `rpi.launch.py` (from E0a), above `return LaunchDescription([`, then add `rplidar,` and `slamtoolbox,` to the list:
-```python
-    rplidar =     include("rmitbot_mapping", "rplidar.launch.py")
-    slamtoolbox = include("rmitbot_mapping", "slam.launch.py")
-```
-**Check the direction first.** This workspace says the lidar's 0 degrees points forward (`laser_joint`, yaw 0). Lesson 6 has it turned by 180 degrees, and our bug note F57 says the real one is turned too. Put a box in front of the robot: if RViz shows it behind, change the third `rpy` number in `rmitbot_laser.xacro` to 3.14.
+### G2. Lidar, SLAM, Nav2 and the delivery on the Pi: moved
+Now in `thursday_31dec_full_run_for_huy.md`, with the plan for Thursday.
 
 ### G3. Before the door tag test (Thursday, U9)
-- `rmitbot_vision/config/apriltag_params.yaml`: `size: 0.117` becomes the black square you measure with a ruler, in metres. Printed at 100% it is 0.1296.
+- `rmitbot_vision/config/apriltag_params.yaml`: `size` is 0.1296 since 29 Dec (from lesson 6). Measure the black square of the printed tag with a ruler, and change it if it differs.
 - `config/camera_param.yaml`: `video_device` is `/dev/video2`. Find the right one on the Pi with `v4l2-ctl --list-devices`.
-- `config/ostwebcam.yaml` is the past team's lens (focal length 722). You measured 464 on 24 Dec, but that file is not in the repo. Copy it over, else distances are about 1.5 times too long.
+- `config/ostwebcam.yaml` is the past team's lens (focal length 722). You measured 464 on 24 Dec, but that file is only on the school PC, closed until 4 Jan. Calibrate again (`../methods/webcam_check.md`), else distances are about 1.5 times too long.
 
 ---
 
