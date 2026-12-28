@@ -2,6 +2,7 @@
 #pragma once
 #include <Arduino.h>
 #define DIRECT 0
+#define MANUAL 0
 #define AUTOMATIC 1
 class PID {
   double *in, *out, *set, kp, ki, kd, sum = 0, last = 0, lo = 0, hi = 255; unsigned long T = 100, t0 = 0;

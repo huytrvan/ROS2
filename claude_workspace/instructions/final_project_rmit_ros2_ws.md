@@ -5,7 +5,7 @@
 2. Put all the lesson code into `rmit_ros2_ws`.
 3. Optimize the packages to run very efficiently on the Raspberry Pi 5.
 
-Nothing below is started. The ROS 2 code is Huy's to write (`../../CLAUDE.md` section 10), unless he hands a piece to Claude.
+**28 Dec: the driving part (ESP32 link, limiter, Pi launch file) is in `today_28dec_robot_code_for_huy.md`.** The rest below is not started. The ROS 2 code is Huy's to write (`../../CLAUDE.md` section 10), unless he hands a piece to Claude.
 
 ## What `rmit_ros2_ws` still needs (read from the code, 22 Dec 2026)
 | From | What | State in `rmit_ros2_ws` |

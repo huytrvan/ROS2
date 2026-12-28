@@ -15,13 +15,13 @@ time.sleep(1); env = dict(os.environ, ESP32_PORT=port)
 ros = subprocess.Popen(['ros2', 'launch', 'rmitbot_controller', 'controller.launch.py'], env=env, stdout=open(OUT + '/launch.log', 'w'), stderr=subprocess.STDOUT, start_new_session=True)
 rclpy.init(); n = rclpy.create_node('link_check'); got = {}; count = {}; cmd = [0., 0., 0.]; stamp = [True]; talk = [True]
 def keep(k, m): got[k] = m; count[k] = count.get(k, 0) + 1
-n.create_subscription(JointState, '/joint_states', lambda m: keep('joints', m), 10); n.create_subscription(Odometry, '/odom', lambda m: keep('odom', m), 10)
-n.create_subscription(Imu, '/imu', lambda m: keep('imu', m), 10); n.create_subscription(Imu, '/imu_sensor_broadcaster/imu', lambda m: keep('imu', m), 10); pub = n.create_publisher(TwistStamped, '/cmd_vel', 10)
+n.create_subscription(JointState, '/joint_states', lambda m: keep('joints', m), 10); n.create_subscription(Odometry, '/odom', lambda m: keep('odom', m), 10); n.create_subscription(Odometry, '/mecanum_drive_controller/odometry', lambda m: keep('odom', m), 10)   # second name: rmit_ros2_ws
+n.create_subscription(Imu, '/imu', lambda m: keep('imu', m), 10); n.create_subscription(Imu, '/imu_sensor_broadcaster/imu', lambda m: keep('imu', m), 10); pubs = [n.create_publisher(TwistStamped, t, 10) for t in ('/cmd_vel', '/rmitbot_controller/cmd_vel')]      # lesson 7, rmit_ros2_ws
 def send():
     if talk[0]:
         m = TwistStamped(); m.header.frame_id = 'base_footprint'; m.twist.linear.x, m.twist.linear.y, m.twist.angular.z = cmd
         if stamp[0]: m.header.stamp = n.get_clock().now().to_msg()
-        pub.publish(m)
+        for p in pubs: p.publish(m)
 n.create_timer(.05, send); threading.Thread(target=lambda: rclpy.spin(n), daemon=True).start()
 def odom(): o = got['odom'].pose.pose; return o.position.x, o.position.y, 2*math.atan2(o.orientation.z, o.orientation.w)
 def speed(): t = got['odom'].twist.twist; return math.hypot(t.linear.x, t.linear.y)

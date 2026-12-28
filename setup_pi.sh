@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Sets up the robot's Raspberry Pi 5, and nothing else. For the PC and the VM use setup_ros2_ubuntu.sh.
+#     bash setup_pi.sh          what the first drive needs: ESP32 link, wheel controller, EKF, limiter
+#     bash setup_pi.sh full     also lidar, SLAM, camera, tag detector, Nav2, Xbox pad
+# Run it again after every "git pull": it installs only what is missing and builds the new code.
+# On purpose NOT here: RViz and Gazebo programs, the lessons, tests, VS Code, PlatformIO. They stay on the PC.
+# It changes no desktop, udev or launch setting. At the end it says what is left for you.
+set -Eeo pipefail       # no -u: ROS's own setup.bash reads unset variables
+
+ROS=${ROS:-/opt/ros/jazzy}; REPO=${REPO:-$HOME/ROS2}; WS=$REPO/rmit_ros2_ws; MODEL=${MODEL:-/proc/device-tree/model}
+say()  { printf '\n==> %s\n' "$*"; }
+stop() { printf '\n[STOP] %s\n' "$*" >&2; exit 1; }
+trap 'echo "[STOP] line $LINENO failed: $BASH_COMMAND" >&2' ERR
+
+say "1. Is this the robot's Pi?"
+grep -qa "Raspberry Pi" "$MODEL" 2>/dev/null || stop "This is not a Raspberry Pi. On a PC or VM: bash setup_ros2_ubuntu.sh"
+[[ $EUID != 0 ]] || stop "Run it without sudo. It asks for the password when it needs it."
+[[ -f $ROS/setup.bash ]] || stop "ROS 2 Jazzy is not in $ROS. Install ros-jazzy-ros-base first (not desktop)."
+[[ -d $WS/src ]] || stop "No robot workspace in $WS. Clone the repo first."
+case ${1:-drive} in drive|full) MODE=${1:-drive} ;; *) stop "Unknown word '$1'. Use nothing, or: full" ;; esac
+echo "yes, setting up: $MODE"
+
+say "2. Programs"
+# Single controllers instead of the ros2-controllers bundle: the robot uses 3 of its 28.
+WANT=(git chrony build-essential pkg-config libserial-dev python3-serial python3-colcon-common-extensions libraspberrypi-bin
+      ros-jazzy-controller-manager ros-jazzy-ros2controlcli ros-jazzy-mecanum-drive-controller
+      ros-jazzy-joint-state-broadcaster ros-jazzy-imu-sensor-broadcaster ros-jazzy-xacro
+      ros-jazzy-robot-state-publisher ros-jazzy-robot-localization ros-jazzy-twist-mux ros-jazzy-twist-stamper
+      ros-jazzy-teleop-twist-keyboard)
+# navigation2, not nav2-bringup: nav2-bringup installs Gazebo parts.
+[[ $MODE != full ]] || WANT+=(v4l-utils ros-jazzy-rplidar-ros ros-jazzy-slam-toolbox ros-jazzy-usb-cam ros-jazzy-image-proc
+      ros-jazzy-apriltag-ros ros-jazzy-navigation2 ros-jazzy-joy ros-jazzy-teleop-twist-joy)
+have() { [[ $(dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null) == installed ]]; }
+MISSING=(); for p in "${WANT[@]}"; do have "$p" || MISSING+=("$p"); done
+if ((${#MISSING[@]})); then
+  echo "missing: ${MISSING[*]}"
+  sudo apt-get update
+  # New ROS packages need the matching version of the old ones, so bring those up to date in the same go.
+  # Only when something is missing: a finished Pi is never changed, also not just before the demo.
+  mapfile -t OLD < <(dpkg-query -W -f='${db:Status-Status} ${Package}\n' 'ros-jazzy-*' 2>/dev/null | awk '$1=="installed"{print $2}')
+  sudo apt-get install -y --no-install-recommends "${MISSING[@]}" "${OLD[@]}"
+else echo "all there, nothing installed or upgraded"; fi
+
+say "3. Serial port and clock"
+TODO=()
+id -nG "$USER" | grep -qw dialout || sudo usermod -aG dialout "$USER"
+if id -nG | grep -qw dialout; then echo "serial port: allowed"      # without a name: the rights of this login
+else TODO+=("Log out and in again, else the serial port says 'permission denied'."); fi
+sudo systemctl enable --now chrony > /dev/null 2>&1 || TODO+=("chrony did not start: sudo systemctl status chrony")
+
+say "4. Build (Release = the compiler makes the C++ code fast)"
+git -C "$REPO" config core.fileMode false       # else 'git pull' trips over executable bits
+source "$ROS/setup.bash"; cd "$WS"
+# A build made with --symlink-install points into src/ and cannot be mixed with a normal one, so start clean.
+# These three folders hold only what colcon made. The code is in src/.
+if [[ -n $(find install -type l -lname '*/src/*' -print -quit 2>/dev/null) ]]; then echo "old development build found: building from zero"; rm -rf "$WS/build" "$WS/install" "$WS/log"; fi
+colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
+LINE="source $WS/install/setup.bash"
+grep -qxF "$LINE" ~/.bashrc 2>/dev/null || printf '\n%s\n' "$LINE" >> ~/.bashrc
+[[ ${AMENT_PREFIX_PATH:-} == *"$WS/install"* ]] || TODO+=("Open a new terminal, or run: source ~/.bashrc")
+
+say "5. Check"
+source "$WS/install/setup.bash"; BAD=0
+ok() { if "${@:2}" > /dev/null 2>&1; then echo "  ok   $1"; else echo "  BAD  $1"; BAD=1; fi; }
+ok "ESP32 link built"            test -f "$WS/install/rmitbot_firmware/lib/librmitbot_firmware.so"
+ok "limiter can start"           test -x "$WS/install/rmitbot_controller/lib/rmitbot_controller/accel_limit.py"
+ok "robot model can be read"     xacro "$WS/install/rmitbot_description/share/rmitbot_description/urdf/rmitbot.urdf.xacro"
+ok "Pi launch file can be read"  ros2 launch rmitbot_bringup rpi.launch.py --show-args
+ok "Pi launch file starts the limiter (part E0)"  grep -q '"keyboard": "false"' "$WS/install/rmitbot_bringup/share/rmitbot_bringup/launch/rpi.launch.py"
+
+[[ -e /dev/esp32 ]] || TODO+=("No /dev/esp32: plug the ESP32 in, or make its name (part E4).")
+[[ $(timedatectl show -p NTPSynchronized --value 2>/dev/null) == yes ]] || TODO+=("The clock is not synchronized yet: wait a minute, then run timedatectl.")
+[[ $(systemctl get-default 2>/dev/null) != graphical.target ]] || TODO+=("The desktop still starts with the Pi and uses memory (part E6).")
+say "Left for you"; ((${#TODO[@]})) && printf '  - %s\n' "${TODO[@]}" || echo "  nothing"
+((BAD == 0)) || stop "Something above says BAD."
+say "Ready. Start the robot: ros2 launch rmitbot_bringup rpi.launch.py"

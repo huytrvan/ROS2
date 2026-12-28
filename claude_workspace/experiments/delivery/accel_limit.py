@@ -10,6 +10,7 @@ MAX_ACCEL = 0.5     # m/s^2, speeding up, braking and sideways together (ASM1 DI
 MAX_JERK = 4.0      # m/s^3, how fast the push itself may grow: full push after 0.13 s, not at once. Costs 3 cm of stop distance
 MAX_CURVE = 0.2     # m/s^2, speed x turn rate
 MAX_SPEED = 0.5     # m/s (ASM1)
+MAX_TURN = 1.5      # rad/s, turning on the spot. The keyboard can ask for more with every press of 'e'
 MAX_TURN_ACCEL = 1.0  # rad/s^2
 TIMEOUT = 0.6       # s without a command: brake softly to 0
 
@@ -30,6 +31,7 @@ def main():
         x, y, turn = asked['x'], asked['y'], asked['turn']
         if (node.get_clock().now() - asked['time']).nanoseconds * 1e-9 > TIMEOUT:
             x = y = turn = 0.0
+        turn = max(-MAX_TURN, min(MAX_TURN, turn))
 
         # 1. Too fast, or too fast for this curve: slow down, but keep the same curve.
         speed = math.hypot(x, y)

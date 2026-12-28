@@ -21,7 +21,8 @@ def generate_launch_description():
         parameters=[ 
             {"use_sim_time": False}, 
             {'stamped': True},  
-            {'frame_id': 'base_footprint'},],  
+            {'frame_id': 'base_footprint'},],
+        condition=IfCondition(LaunchConfiguration('keyboard')),
         remappings=[('cmd_vel', '/cmd_vel_keyboard')],  
     ) 
 
@@ -50,7 +51,7 @@ def generate_launch_description():
             {"use_sim_time": False},
         ], 
         remappings=[ 
-            ('/cmd_vel_out', '/rmitbot_controller/cmd_vel')], 
+            ('/cmd_vel_out', '/cmd_vel_mux')], 
     ) 
 
     # ED3 (Duy), from lesson 5: Xbox controller through twist_mux (joy:=true), hold LB to drive
@@ -88,9 +89,27 @@ def generate_launch_description():
         condition=  IfCondition(LaunchConfiguration('joy')),
     )
 
+    # [NOTE]
+    # - 'accel_limit' runs after twist_mux to limit acceleration to 0.5 m/s^2 for all inputs (see our proposal and final report for the why).
+    # - It also ramps speed down smoothly when commands stop.
+    # -----------------------------------------
+    # [BUG] In this workspace '/cmd_vel' is Nav2's output, so the result must go to '/rmitbot_controller/cmd_vel'.
+    accel_limit = Node(
+        package=    'rmitbot_controller',
+        executable= 'accel_limit.py',
+        name=       'accel_limit',
+        output=     'screen',
+        parameters=[{"use_sim_time": False}],
+        remappings=[
+            ('cmd_vel_mux', '/cmd_vel_mux'),
+            ('cmd_vel', '/rmitbot_controller/cmd_vel'),
+        ],
+    )
 
     return LaunchDescription([ 
         DeclareLaunchArgument('joy', default_value='false'), # ED3 (Duy): true = Xbox controller
+        DeclareLaunchArgument('keyboard', default_value='true'),
+        accel_limit,
         twistmux_node,  
         teleop_keyboard,
         twist_stamper_node, 

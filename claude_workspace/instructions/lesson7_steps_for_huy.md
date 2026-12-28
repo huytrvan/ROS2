@@ -1,5 +1,7 @@
 # Lesson 7: steps for Huy (23 Dec 2026)
 
+> For the robot (`rmit_ros2_ws`) use `today_28dec_robot_code_for_huy.md`. This file is for `lesson7_ws` only, and its 0.5 s stop is now 0.2 s.
+
 Tested without the robot: your launch file against a pretend ESP32 that runs Harry's real firmware code with simulated motors
 (`bash test_ros2_packages.sh --sim 7`, 1 minute). Driving, wheel order and `/odom` are right today. These faults are not:
 
