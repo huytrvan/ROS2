@@ -1,0 +1,5 @@
+first line: <0.00 0.00 0.00 0.00 0.000000 0.000000 0.000000 1.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000>
+listening 5 s: 50 complete lines, longest gap 0.104 s, other lines: none
+largest speed without a command (FR FL RR RL): 0.00 0.00 0.00 0.00 rad/s
+commands heard: RX OK 10 times, damaged lines: 0 []
+  ok   silence noticed 10 of 10 times after 0.212 to 0.223 s, mean 0.215 s (0.2 wanted, 0.19 to 0.30 allowed)

@@ -1,0 +1,19 @@
+  old  1: 0 good, 5 bad lines, ready=1, attempts 0, opening took 0.0213586 s, longest read 0.102105 s
+  old  2: 0 good, 5 bad lines, ready=1, attempts 0, opening took 0.0201569 s, longest read 0.102077 s
+  old  3: 0 good, 5 bad lines, ready=1, attempts 0, opening took 0.0191925 s, longest read 0.200362 s
+  old  4: 0 good, 5 bad lines, ready=1, attempts 0, opening took 0.0203007 s, longest read 0.200381 s
+old: works 0 of 4
+
+  new  1: 10 good, 0 bad lines, ready=1, attempts 2, opening took 7.32041 s, longest read 0.00915094 s
+  new  2: 10 good, 0 bad lines, ready=1, attempts 2, opening took 7.32715 s, longest read 0.00915314 s
+  new  3: 10 good, 0 bad lines, ready=1, attempts 2, opening took 8.33529 s, longest read 0.00917484 s
+  new  4: 10 good, 0 bad lines, ready=1, attempts 2, opening took 7.31802 s, longest read 0.00911901 s
+  new  5: 10 good, 0 bad lines, ready=1, attempts 1, opening took 0.113877 s, longest read 0.00916536 s
+  new  6: 10 good, 0 bad lines, ready=1, attempts 2, opening took 7.38784 s, longest read 0.00917058 s
+  new  7: 10 good, 0 bad lines, ready=1, attempts 2, opening took 7.29426 s, longest read 0.00915616 s
+  new  8: 10 good, 0 bad lines, ready=1, attempts 2, opening took 7.30021 s, longest read 0.0091816 s
+  new  9: 10 good, 0 bad lines, ready=1, attempts 2, opening took 7.30642 s, longest read 0.00915891 s
+  new 10: 10 good, 0 bad lines, ready=1, attempts 2, opening took 7.31169 s, longest read 0.00916434 s
+new: works 10 of 10
+
+finished, board left freshly connected

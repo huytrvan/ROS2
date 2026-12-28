@@ -1,0 +1,30 @@
+== good_state   driver from: /tmp/claude/e4b_ws/install/rmitbot_firmware
+imu_sensor_broadcaster active,mecanum_drive_controller active,joint_state_broadcaster active,
+average rate: 100.053
+opening took 0.11 s: Hardware started
+slow loops: 0, errors: 0
+== replug_1   driver from: /tmp/claude/e4b_ws/install/rmitbot_firmware
+imu_sensor_broadcaster active,mecanum_drive_controller active,joint_state_broadcaster active,
+average rate: 100.001
+opening took 7.34 s: Hardware started
+slow loops: 0, errors: 0
+== replug_2   driver from: /tmp/claude/e4b_ws/install/rmitbot_firmware
+imu_sensor_broadcaster active,mecanum_drive_controller active,joint_state_broadcaster active,
+average rate: 99.950
+opening took 7.56 s: Hardware started
+slow loops: 0, errors: 0
+== replug_3   driver from: /tmp/claude/e4b_ws/install/rmitbot_firmware
+imu_sensor_broadcaster active,mecanum_drive_controller active,joint_state_broadcaster active,
+average rate: 100.004
+opening took 7.40 s: Hardware started
+slow loops: 0, errors: 0
+== replug_4   driver from: /tmp/claude/e4b_ws/install/rmitbot_firmware
+imu_sensor_broadcaster active,mecanum_drive_controller active,joint_state_broadcaster active,
+average rate: 100.001
+opening took 0.10 s: Hardware started
+slow loops: 0, errors: 0
+== replug_5   driver from: /tmp/claude/e4b_ws/install/rmitbot_firmware
+imu_sensor_broadcaster active,mecanum_drive_controller active,joint_state_broadcaster active,
+average rate: 99.997
+opening took 7.36 s: Hardware started
+slow loops: 0, errors: 0

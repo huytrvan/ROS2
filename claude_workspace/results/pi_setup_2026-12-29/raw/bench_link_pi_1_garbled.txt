@@ -1,0 +1,6 @@
+lrwxrwxrwx 1 root root 7 Dec 29 01:21 /dev/esp32 -> ttyUSB0
+lrwxrwxrwx 1 root root 7 Dec 29 01:19 /dev/esp_motors -> ttyUSB0
+SUBSYSTEM=="tty", KERNELS=="2-1", SYMLINK+="esp32"
+Bus 002 Device 003: ID 10c4:ea60 Silicon Labs CP210x UART Bridge
+122:alias robot='chronyc waitsync 60 0.1 0 1 && ros2 launch rmitbot_bringup rpi.launch.py'
+BAD  no complete line in 10 s

@@ -29,6 +29,19 @@ def speeds(line):
     return v[:4] if len(v) == 14 else None
 
 
+def open_port(name):
+    """On the Pi the USB chip can send garbage after it was plugged in. Opening the port again cures it."""
+    for _ in range(5):
+        port, data, end = serial.Serial(name, 115200, timeout=0), b'', time.monotonic() + 2
+        while time.monotonic() < end:
+            data += port.read(port.in_waiting or 0)
+            if any(speeds(l.decode('ascii', 'replace').strip()) for l in data.split(b'\n')[:-1]):
+                return port
+            time.sleep(0.01)
+        port.close()
+    sys.exit('BAD  no readable line from the ESP32, also after opening the port 5 times')
+
+
 def main():
     speed = float(sys.argv[1]) if len(sys.argv) > 1 else 0.1
     if not 0 < speed <= 0.5:
@@ -39,7 +52,7 @@ def main():
             sys.exit('ROS is still running and uses the same cable. Stop it first (Ctrl+C in its window).')
     except FileNotFoundError:
         pass
-    port, rest = serial.Serial(PORT, 115200, timeout=0), [b'']
+    port, rest = open_port(PORT), [b'']
 
     def standing():
         """Waits for a new line from the ESP32. All four wheels must stand still."""

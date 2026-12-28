@@ -744,20 +744,60 @@ git -C ~/ROS2 pull && bash ~/ROS2/setup_pi.sh
 ```
 If nothing is missing it installs and upgrades nothing, so a working Pi stays as it is before the demo.
 
-**E4. Name for the ESP32.** Only the wheel ESP32 plugged in:
+**E4. Name for the ESP32, by USB socket.** Motor switch off, only the wheel ESP32 plugged in. Harry's rule already names one socket. Find it, this must show a line (else try the next socket):
 ```bash
-udevadm info -q property -n /dev/ttyUSB0 | grep -E '^ID_(VENDOR_ID|MODEL_ID|SERIAL_SHORT)='
+ls -l /dev/esp_motors
 ```
-`ID_VENDOR_ID` belongs to `idVendor`, `ID_MODEL_ID` to `idProduct`. Put your two numbers into this line, in `/etc/udev/rules.d/99-serial-aliases.rules` (`sudo nano`):
-```
-SUBSYSTEM=="tty", ATTRS{idVendor}=="xxxx", ATTRS{idProduct}=="xxxx", SYMLINK+="esp32"
+Add our name for the same socket, load it and check. The last line must be `/dev/esp32 -> ttyUSB0` or similar:
+```bash
+echo 'SUBSYSTEM=="tty", KERNELS=="2-1", SYMLINK+="esp32"' | sudo tee /etc/udev/rules.d/99-serial-aliases.rules
 ```
 ```bash
 sudo udevadm control --reload-rules && sudo udevadm trigger && sudo udevadm settle && ls -l /dev/esp32
 ```
-Trap: the lidar and the second ESP32 can have the same numbers. Leave them unplugged today, or add `ATTRS{serial}=="..."`.
+Why the socket and not the chip numbers: Harry's board and the spare both have the serial number `0001`. So the wheel ESP32 **must always stay in this socket**, mark it with tape.
 
-**E5. Clock.** Must say `System clock synchronized: yes` before you start. A clock that jumps while driving makes the odometry jump.
+**E4b. The link must check itself (found on 29 Dec).** After plugging in, the Pi can get unreadable data from the ESP32, and ROS still said `Hardware started`. Evidence: `../results/pi_setup_2026-12-29/README.md`, section 11. In `rmit_ros2_ws/src/rmitbot_firmware/src/rmitbot_interface.cpp`, function `on_activate`.
+Find:
+```cpp
+  try {
+    arduino_.Open(port_);
+    arduino_.SetBaudRate(LibSerial::BaudRate::BAUD_115200);
+  } 
+```
+Replace with:
+```cpp
+  bool ready = false;
+  try {
+    for (int attempt = 1; attempt <= 5 && !ready; attempt++) {
+      if (arduino_.IsOpen()) arduino_.Close();
+      arduino_.Open(port_);
+      arduino_.SetBaudRate(LibSerial::BaudRate::BAUD_115200);
+
+      for (int i = 0; i < 10 && !ready; i++) {
+        std::string line;
+        try { arduino_.ReadLine(line, '\n', 200); } catch (...) {}
+        ready = line.size() > 2 && line.front() == '<' && line.find('>') != std::string::npos;
+      }
+    }
+  }
+```
+Then find:
+```cpp
+  RCLCPP_INFO(rclcpp::get_logger("RmitbotInterface"),"Hardware started, ready to take commands");
+```
+Put this **above** it:
+```cpp
+  if (!ready) {
+    RCLCPP_FATAL_STREAM(rclcpp::get_logger("RmitbotInterface"), "No readable data from the ESP32 on " << port_);
+    return CallbackReturn::FAILURE;
+  }
+
+```
+
+Last, move the line `last_run_ = rclcpp::Clock().now();` from above `bool ready` to just above the `Hardware started` line. Otherwise the 7 s of opening count as driving time in the first step of `read()`.
+
+**E5. Clock.** Must say `System clock synchronized: yes` before you start. A clock that jumps while driving makes the odometry jump. The alias `robot` waits for it by itself: `alias robot='chronyc waitsync 60 0.1 0 1 && ros2 launch rmitbot_bringup rpi.launch.py'` in `~/.bashrc`.
 ```bash
 timedatectl
 ```
@@ -797,6 +837,8 @@ Write every result in `test log.md`: date, setup, result, commit.
 ```bash
 python3 -m serial.tools.miniterm /dev/esp32 115200
 ```
+**Only strange signs?** Known fault of the USB chip after plugging in. Leave with `Ctrl+]` and start the command again, up to 5 times.
+
 Roll one wheel forward at a time. The first four numbers must be **front right, front left, rear right, rear left**, and positive. Leave with `Ctrl+]`.
 
 | You see | Then |

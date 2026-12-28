@@ -1,0 +1,51 @@
+== normal (variant A, silent for 0 s)
+ros2_control_node: still running
+launch: still running
+mecanum_drive_controller active
+joint_state_broadcaster active
+	state: id=3 label=active
+joint_states lines: 591
+1798485198,54321435,base_link,front_left_wheel_joint,front_right_wheel_joint,rear_left_wheel_joint,rear_right_wheel_joint,30.095028256000006,30.095028256000006,30.095028256000006,30.095028256000006,2.0,2.0,2.0,2.0,nan,na
+[INFO] 182.95 [RmitbotInterface]: Starting robot hardware ...
+[INFO] 182.97 [RmitbotInterface]: Hardware started, ready to take commands
+[spawner-3] [INFO] 198.05 [spawner_joint_state_broadcaster]: Configured and activated joint_state_broadcaster
+[spawner-4] [INFO] 199.61 [spawner_mecanum_drive_controller]: Configured and activated mecanum_drive_controller
+== never (variant A, silent for 999 s)
+ros2_control_node: ENDED
+launch: still running
+[INFO] available...
+failed ./src/rcl/node.c:404
+joint_states lines: 0
+[INFO] 183.11 [RmitbotInterface]: Starting robot hardware ...
+[FATAL] 213.17 [RmitbotInterface]: No readable data from the ESP32 on /tmp/claude_c3/e4b/tty_never
+[ERROR] 213.17 [resource_manager]: Failed to 'activate' hardware 'RobotSystem'
+  what():  Failed to set the initial state of the component : RobotSystem to active
+[ERROR] [ros2_control_node-2]: process has died [pid 42905, exit code -6, cmd '/opt/ros/jazzy/lib/controller_manager/ros2_control_node --ros-args --params-file /tmp/launc
+== late (variant A, silent for 15 s)
+ros2_control_node: still running
+launch: still running
+imu_sensor_broadcaster active
+mecanum_drive_controller active
+joint_state_broadcaster active
+	state: id=3 label=active
+joint_states lines: 962
+1798485267,7906628,base_link,front_left_wheel_joint,front_right_wheel_joint,rear_left_wheel_joint,rear_right_wheel_joint,28.538035078,28.538035078,28.538035078,28.538035078,2.0,2.0,2.0,2.0,nan,nan,nan,nan
+[INFO] 252.69 [RmitbotInterface]: Starting robot hardware ...
+[INFO] 266.76 [RmitbotInterface]: Hardware started, ready to take commands
+[spawner-3] [INFO] 267.00 [spawner_joint_state_broadcaster]: Configured and activated joint_state_broadcaster
+[spawner-4] [INFO] 267.78 [spawner_mecanum_drive_controller]: Configured and activated mecanum_drive_controller
+[spawner-5] [INFO] 268.88 [spawner_imu_sensor_broadcaster]: Configured and activated imu_sensor_broadcaster
+== late_fixed (variant B, silent for 15 s)
+ros2_control_node: still running
+launch: still running
+imu_sensor_broadcaster active
+mecanum_drive_controller active
+joint_state_broadcaster active
+	state: id=3 label=active
+joint_states lines: 966
+1798485298,96259875,base_link,front_left_wheel_joint,front_right_wheel_joint,rear_left_wheel_joint,rear_right_wheel_joint,0.2115286,0.2115286,0.2115286,0.2115286,2.0,2.0,2.0,2.0,nan,nan,nan,nan
+[INFO] 283.78 [RmitbotInterface]: Starting robot hardware ...
+[INFO] 297.90 [RmitbotInterface]: Hardware started, ready to take commands
+[spawner-3] [INFO] 298.09 [spawner_joint_state_broadcaster]: Configured and activated joint_state_broadcaster
+[spawner-4] [INFO] 298.85 [spawner_mecanum_drive_controller]: Configured and activated mecanum_drive_controller
+[spawner-5] [INFO] 300.11 [spawner_imu_sensor_broadcaster]: Configured and activated imu_sensor_broadcaster

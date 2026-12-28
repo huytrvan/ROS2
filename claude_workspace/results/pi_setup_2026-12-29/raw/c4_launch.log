@@ -1,0 +1,30 @@
+[INFO] [launch]: All log files can be found below /home/huy/.ros/log/2026-12-28-23-59-48-477645-huy-vm-30724
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [accel_limit.py-1]: process started with pid [30736]
+[INFO] [twist_mux-2]: process started with pid [30737]
+[INFO] [twist_stamper-3]: process started with pid [30738]
+[twist_mux-2] [INFO] [1798477188.581137433] [twist_mux_node]: Topic handler 'topics.joy' subscribed to topic '/cmd_vel_joystick': timeout = 0.500000s , priority = 10.
+[twist_mux-2] [INFO] [1798477188.582580781] [twist_mux_node]: Topic handler 'topics.keyboard' subscribed to topic '/cmd_vel_keyboard': timeout = 0.500000s , priority = 20.
+[twist_mux-2] [INFO] [1798477188.582780502] [twist_mux_node]: Topic handler 'topics.navigation' subscribed to topic '/cmd_vel_navigation': timeout = 0.500000s , priority = 5.
+[twist_mux-2] [INFO] [1798477203.033031971] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[accel_limit.py-1] Traceback (most recent call last):
+[accel_limit.py-1]   File "/home/huy/Downloads/ROS2/rmit_ros2_ws/install/rmitbot_controller/lib/rmitbot_controller/accel_limit.py", line 81, in <module>
+[accel_limit.py-1]     main()
+[accel_limit.py-1]   File "/home/huy/Downloads/ROS2/rmit_ros2_ws/install/rmitbot_controller/lib/rmitbot_controller/accel_limit.py", line 75, in main
+[accel_limit.py-1]     rclpy.spin(node)
+[accel_limit.py-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+[accel_limit.py-1]     executor.spin_once()
+[accel_limit.py-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 934, in spin_once
+[accel_limit.py-1]     self._spin_once_impl(timeout_sec)
+[accel_limit.py-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 915, in _spin_once_impl
+[accel_limit.py-1]     handler, entity, node = self.wait_for_ready_callbacks(
+[accel_limit.py-1]                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[accel_limit.py-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 885, in wait_for_ready_callbacks
+[accel_limit.py-1]     return next(self._cb_iter)
+[accel_limit.py-1]            ^^^^^^^^^^^^^^^^^^^
+[accel_limit.py-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 793, in _wait_for_ready_callbacks
+[accel_limit.py-1]     raise ExternalShutdownException()
+[accel_limit.py-1] rclpy.executors.ExternalShutdownException
+[INFO] [twist_mux-2]: process has finished cleanly [pid 30737]
+[INFO] [twist_stamper-3]: process has finished cleanly [pid 30738]
+[ERROR] [accel_limit.py-1]: process has died [pid 30736, exit code 1, cmd '/home/huy/Downloads/ROS2/rmit_ros2_ws/install/rmitbot_controller/lib/rmitbot_controller/accel_limit.py --ros-args -r __node:=accel_limit --params-file /tmp/launch_params_xzb7h55l -r cmd_vel_mux:=/cmd_vel_mux -r cmd_vel:=/rmitbot_controller/cmd_vel'].

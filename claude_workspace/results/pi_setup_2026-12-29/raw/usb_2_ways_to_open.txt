@@ -1,0 +1,22 @@
+  plain                        try 1:  0 good lines,   2130 bytes
+  plain                        try 2:  0 good lines,   2130 bytes
+  plain                        try 3:  0 good lines,   2130 bytes
+  other speed first            try 1: 10 good lines,   1647 bytes
+  other speed first            try 2: 10 good lines,   1696 bytes
+  other speed first            try 3:  0 good lines,   1989 bytes
+  open twice                   try 1: 10 good lines,  17229 bytes
+  open twice                   try 2: 10 good lines,   1695 bytes
+  open twice                   try 3: 10 good lines,   1695 bytes
+  lines off (no reset)         try 1:  0 good lines,   4065 bytes
+  lines off (no reset)         try 2:  0 good lines,   4065 bytes
+  lines off (no reset)         try 3:  0 good lines,   4065 bytes
+  plain, ModemManager off      try 1:  0 good lines,   2119 bytes
+  plain, ModemManager off      try 2: 10 good lines,   1634 bytes
+  plain, ModemManager off      try 3:  0 good lines,  15067 bytes
+
+Good at once, out of 3:
+  plain                        0
+  other speed first            2
+  open twice                   3
+  lines off (no reset)         0
+  plain, ModemManager off      1

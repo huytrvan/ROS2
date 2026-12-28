@@ -1,0 +1,24 @@
+== after_plugin
+[INFO] available...
+imu_sensor_broadcaster active
+mecanum_drive_controller active
+joint_state_broadcaster active
+average rate: 45.408
+overrun warnings: 43
+[ros2_control_node-2] [INFO] [1798483559.861364806] [controller_manager]: Overruns handling is : enabled
+[ros2_control_node-2] [WARN] [1798483560.115293532] [controller_manager]: Overrun might occur, Total time : 101659.325 us (Expected < 10000.000 us) --> Read time : 101582.287 us, Update time : 19.852 us, Write time : 57.186 us
+[ros2_control_node-2] [INFO]  [RmitbotInterface]: Starting robot hardware ...
+[ros2_control_node-2] [INFO]  [RmitbotInterface]: Hardware started, ready to take commands
+== second_start
+[INFO] available...
+imu_sensor_broadcaster active
+mecanum_drive_controller active
+joint_state_broadcaster active
+average rate: 50.496
+overrun warnings: 44
+[ros2_control_node-2] [INFO] [1798483590.549845498] [controller_manager]: Overruns handling is : enabled
+[ros2_control_node-2] [WARN] [1798483591.053124997] [controller_manager]: Overrun might occur, Total time : 102239.047 us (Expected < 10000.000 us) --> Read time : 102175.843 us, Update time : 16.278 us, Write time : 46.926 us
+[ros2_control_node-2] [INFO]  [RmitbotInterface]: Starting robot hardware ...
+[ros2_control_node-2] [INFO]  [RmitbotInterface]: Hardware started, ready to take commands
+Dec 29 01:46:28 pi kernel: cp210x ttyUSB0: failed set request 0x12 status: -110
+Dec 29 01:46:58 pi kernel: cp210x ttyUSB0: failed set request 0x12 status: -110

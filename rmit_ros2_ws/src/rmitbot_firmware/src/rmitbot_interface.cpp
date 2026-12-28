@@ -50,18 +50,37 @@ CallbackReturn RmitbotInterface::on_activate(const rclcpp_lifecycle::State &) {
   orientation_ = {0.0, 0.0, 0.0, 1.0};
   ang_vel_ = {0.0, 0.0, 0.0};
   lin_acc_ = {0.0, 0.0, 0.0};
-  last_run_ = rclcpp::Clock().now();
 
+  bool ready = false;
   try {
-    arduino_.Open(port_);
-    arduino_.SetBaudRate(LibSerial::BaudRate::BAUD_115200);
+
+    for (int attempt = 1; attempt <= 5 && !ready; attempt++) {
+      // [NOTE] Outerloop:
+      // - Opens the port, up to 5 times.
+      // - From the second time on, it closes it first.
+      if (arduino_.IsOpen()) arduino_.Close();
+      arduino_.Open(port_);
+      arduino_.SetBaudRate(LibSerial::BaudRate::BAUD_115200);
+
+      for (int i = 0; i< 10 && !ready; i++) {
+        // [NOTE] Innerloop: Read up to 10 lines, stop at the first readable one, waiting about 0.2 s for each.
+       std::string line;
+       try {arduino_.ReadLine(line, '\n', 200);} catch(...) {}
+       ready = line.size() > 2 && line.front() == '<' && line.find('>') != std::string::npos;
+      }
+    }
   } 
   catch (...) {
     RCLCPP_FATAL_STREAM(rclcpp::get_logger("RmitbotInterface"),"Something went wrong while interacting with port " << port_);
     return CallbackReturn::FAILURE;
   }
-
-  RCLCPP_INFO(rclcpp::get_logger("RmitbotInterface"),"Hardware started, ready to take commands");
+  // [BUG] Additional check for if nothing readable ever comes, ROS stops with a clear error instead of pretending all is well.
+  if (!ready) {
+    RCLCPP_FATAL_STREAM(rclcpp::get_logger("RmitbotInterface"), "No readable data from the ESP32 on " << port_);
+      return CallbackReturn::FAILURE;
+  }
+    last_run_ = rclcpp::Clock().now();
+    RCLCPP_INFO(rclcpp::get_logger("RmitbotInterface"),"Hardware started, ready to take commands");
   return CallbackReturn::SUCCESS;
 }
 
