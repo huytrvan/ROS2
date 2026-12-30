@@ -72,12 +72,39 @@ def hand_on_switch(where):
         raise SystemExit('Stopped, nothing moved.')
 
 
+SHEET = {       # where a person writes by hand: the headings of "test sheet Wednesday 30 Dec.docx". A test that is not here: the Pi saves everything
+    'kill': 'section 2 (Air), all four columns, from the film',
+    'drive': 'section 3 (Floor), "Stopping distance", line ~/t drive NAME. With a strip on the floor: table "strip"',
+    'map': 'section 4 (The map), lines A, B and C: three distances with the tape',
+    'empty': 'section 5 (The deliveries), line "empty"', 'box': 'section 5 (The deliveries), line "box"',
+    'nobadge': 'section 5 (The deliveries), line "nobadge"', 'blocked': 'section 5 (The deliveries), line "blocked"',
+    'people': 'section 5 (The deliveries), line "LINE". In three deliveries with people also section 6 (The hand-over): height, tray floor, photo',
+    'demo': 'section 5 (The deliveries), the next free line "more", write "demo" beside it',
+    'tray': 'section 7 (Tray up), the whole table, then the height of the tray floor below it',
+    'early': 'section 7 (Tray up), the last line: early lift'}
+SHEET_AFTER = {'check': 'section 1 (Before the first start), all four lines', 'floor': 'section 3 (Floor): now ~/t drive for the stopping distance, then "Warm parts"', 'off': 'section 8 (At the end)'}
+
+
+def sheet(test, name=''):
+    """The place on the sheet, or ''"""
+    line = 'people'
+    if test == 'people':                # the first one has its own line, then more 1, more 2 ...
+        since = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time.time() - 16 * 3600))
+        try:
+            n = sum(q['test'] == 'people' and q['time'] > since and q['verdict'] != 'STOPPED' for q in csv.DictReader(open(f'{RESULTS}/results.csv')))
+        except OSError:
+            n = 0
+        line = f'more {n}' if n else line
+    return SHEET.get(test, '').replace('NAME', name).replace('LINE', line)
+
+
 class Run:
     """One test: its own folder with everything that was printed, typed and measured."""
     def __init__(self, test, name='', ros=False, drive=False):
         self.test, self.name, self.ros, self.drive = test, name, ros, drive
         self.folder = f'{RESULTS}/{time.strftime("%m%d_%H%M%S")}_{test}' + (f'_{name}' if name else '')
         self.answers, self.helpers, self.ended = [], [], threading.Event()
+        self.sheet = sheet(test, name)
 
     def __enter__(self):
         try:
@@ -92,6 +119,8 @@ class Run:
         os.makedirs(self.folder)
         self.log, run = open(f'{self.folder}/log.txt', 'w', buffering=1), self
         say(f'\n=== Test {self.test} {self.name}')
+        if self.sheet:
+            say(f'SHEET: {self.sheet}')
         self.watcher = threading.Thread(target=watch_pi, args=(self,), daemon=True)
         self.watcher.start()
         if self.ros:
@@ -139,6 +168,7 @@ class Run:
             numbers += f'; 5 V: {volts}'
         self.verdict = verdict
         say(f'--- {verdict}: {numbers}')
+        say('SHEET: ' + (self.sheet or 'nothing to write, the Pi has saved it') + ('' if verdict == 'PASS' else '. Something went wrong? Also section 9'))
         asked, note = len(self.answers), ''
         if verdict != 'STOPPED':
             try:
@@ -404,7 +434,7 @@ class Robot:
         self.canceller = self.node.create_client(CancelGoal, '/navigate_to_pose/_action/cancel_goal')
         self.tf = Buffer()
         self.listener = TransformListener(self.tf, self.node)
-        self.send = TransformBroadcaster(self.node)        # here, before the thread below starts
+        self.tag_out = TransformBroadcaster(self.node)        # here, before the thread below starts
         self.thread = threading.Thread(target=self.spin, daemon=True)
         self.thread.start()
 
@@ -602,6 +632,7 @@ def check():
     line('TMUX' in os.environ, 'tmux', 'type tmux first, else a lost Wi-Fi ends the test')
     line(not running('ros2_control_node') or alive(state().get('group')), 'no ROS from another window', 'Ctrl+C there')
     print('All fine.' if not bad else f'{bad} points above.')
+    print('SHEET: ' + SHEET_AFTER['check'])
     supply = input('?? Which supply is the Pi on? (r = the robot, c = official charger, Enter = something else): ').strip().lower() if sys.stdin.isatty() else ''
     with open(f'{RESULTS}/checks.txt', 'a') as f:
         f.write(f'\n{time.strftime("%F %T")}, code {commit()}, supply: {dict(r="robot", c="official charger").get(supply, supply or "not said")}\n' + '\n'.join(seen) + '\n')
@@ -1434,7 +1465,7 @@ def follow_tags(r, b, spot, found, docked, end):
         t = TransformStamped()
         t.header.stamp, t.header.frame_id, t.child_frame_id = stamp, 'base_footprint', name      # the time of the picture: deliver.py ignores an old one
         t.transform.translation.x, t.transform.translation.y, t.transform.rotation.w = c * dx + n * dy, c * dy - n * dx, 1.0
-        b.send.sendTransform(t)
+        b.tag_out.sendTransform(t)
 
 
 def demo():
@@ -1507,6 +1538,8 @@ def group(names):
         if name not in GO_ON or not ask(f'{name} did not pass. Go on with the next test', 'yes'):
             raise SystemExit(f'Stopped at {name}. Repair, then the same command again: it goes on here.')
     print('\nThis part is done.')
+    if names is GROUPS['floor']:
+        print('SHEET: ' + SHEET_AFTER['floor'])
     overview()
 
 
@@ -1551,6 +1584,8 @@ def main():
         if word == 'air':
             check()
         todo[word]()
+        if word == 'off':
+            print('SHEET: ' + SHEET_AFTER['off'])
         code = 0
     except KeyboardInterrupt:
         print('\nStopped.')
