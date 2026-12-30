@@ -7,6 +7,7 @@
 # 3. No detours because of people: /scan_things = /scan with only what stayed 3 s at its place, for Nav2's route (global_costmap).
 # Use: decide.py --ros-args -p keep:=right      right: Vietnam, Canada, USA, most of Europe. left: Australia, UK, Japan, Singapore
 import math
+from copy import deepcopy
 import numpy as np
 import rclpy
 from rclpy.node import Node
@@ -41,7 +42,9 @@ GAP, GAP_SIZE, GAP_STANDING, GAP_WALKING = 0.12, 0.13, 0.22, 0.35       # m, nev
 #                                 0.12: closer than 0.30 m to our middle, Nav2 thinks it has hit something and does not move any more
 BESIDE = 0.055                  # m, a thing we only pass, beside us
 TIGHT, SLOW = 0.15, 0.2         # m, m/s: anything this close, also beside the robot = slow
-BACK = 0.15                     # m, never further backwards: the lidar cannot see behind the robot
+BACK = 0.4                      # m, never further backwards: the mast hides a part of what is behind the robot. Docking needs about 0.3
+BEHIND = 20.0                   # s, not backwards towards a place within 1.5 m where somebody walked behind the robot: the mast can hide them now. As long as line_up() in deliver.py tries at most. It gives up, drives forward and looks
+REMEMBER = 10.0                 # s, what the lidar saw there before the mast hid it still counts for so long. Turning into the dock and driving in takes 8 s
 STANDS = 3.0                    # s at the same place = stands
 LEG, STRIDE = 0.2, 0.7          # m, a leg is narrower, and its two are never further apart
 WAITS = 8.0                     # s, somebody who has walked is no furniture yet, only waits for us: no detour round them. Longer costs time at people who really just stand there
@@ -83,14 +86,18 @@ class Decide(Node):
         self.x = self.y = self.a = 0.0      # where the robot is (odom frame)
         self.back = 0.0                     # m driven backwards since it last drove forwards
         self.told = self.scanned = -math.inf        # when Nav2 last wanted to drive; time of the last lidar picture
+        self.behind = []                    # when and where (odom frame) people walked close behind the robot, the last 20 s
         self.lidar = None                   # where the lidar sits on the robot (m ahead, m left, turned): scan() asks TF once. The real one is turned 180 deg
         self.points = np.zeros((0, 2))      # that picture, odom frame
+        self.hidden = np.zeros((0, 4))      # what it saw before the mast hid it: x, y, when, and the distance to keep
+        self.known, self.gap = np.zeros((0, 2)), np.zeros(0)      # both together, and the distance to keep from each point
         self.cells = {}                     # which 25 cm squares are taken: since when, and seen last
         self.tracks = []
         self.people = []                    # the persons among the tracks, 2 s longer than the lidar sees them
         self.path = None                    # Nav2's route (map frame)
         self.side = 1                       # where it slid last time: 1 = left, -1 = right
         self.limit = math.inf               # m/s, from deliver.py: slow on the last 1.5 m, people stand at the door
+        self.asked, self.asked_at = None, 0.0       # the last command for the wheels, and when it came
         self.move = 1                       # the last decision: number in MOVES, 1 = straight on
         self.tf = Buffer()
         self.listener = TransformListener(self.tf, self)
@@ -132,7 +139,16 @@ class Decide(Node):
         far = np.where((far > 12) & (before < 12) & (abs(before - after) < 0.15), (before + after) / 2, far)      # one lost beam does not cut a thing in two
         b = self.a + turned + m.angle_min + m.angle_increment * np.arange(len(far))
         spot = np.stack([self.x + lx * math.cos(self.a) - ly * math.sin(self.a) + far * np.cos(b), self.y + lx * math.sin(self.a) + ly * math.cos(self.a) + far * np.sin(b)], 1)     # where every beam ends
+        # what was seen a moment ago, and is now where no beam looks: remember it. NaN = the beam ends on our own mast. Straight behind also inf: the real lidar loses 1 beam in 12
+        n = len(self.points)
+        old = np.vstack([np.column_stack([self.points, np.full(n, self.scanned), np.minimum(self.gap[:n], GAP_STANDING)]), self.hidden])
+        px, py = self.x + lx * math.cos(self.a) - ly * math.sin(self.a), self.y + lx * math.sin(self.a) + ly * math.cos(self.a)
+        beam = np.round((np.arctan2(old[:, 1] - py, old[:, 0] - px) - b[0]) % (2 * math.pi) / m.angle_increment).astype(int) % round(2 * math.pi / m.angle_increment)
+        blind = np.append(np.isnan(m.ranges) | np.isinf(m.ranges) & (np.cos(b - self.a) < -0.88), True)[np.minimum(beam, len(far))]
+        self.hidden = old[blind & (now - old[:, 2] < REMEMBER) & (np.hypot(old[:, 0] - self.x, old[:, 1] - self.y) < 1.0)]
         self.points, self.scanned = spot[far < 12], now
+        self.known = np.vstack([self.points, self.hidden[:, :2]])
+        self.gap = np.append(np.zeros(len(self.points)), self.hidden[:, 3])
         rear = int(np.argmin(np.cos(b - self.a)))        # start behind us: a lidar turned 180 deg begins and ends straight ahead, and would cut a person there in two
         f, s = np.roll(far, -rear), np.roll(spot, -rear, 0)
         jumps, seen = np.flatnonzero(np.abs(np.diff(f)) > 0.15) + 1, []
@@ -158,6 +174,14 @@ class Decide(Node):
                 self.tracks.append(new)
         self.tracks = [t for t in self.tracks if now - t.path[-1][0] < 0.8]
         self.people = [t for t in {*self.people, *self.tracks} if t.person and now - t.path[-1][0] < 2]
+        self.behind = [q for q in self.behind if now - q[0] < BEHIND]
+        for t in self.tracks:                     # somebody walks close behind us (120 deg wide, the mast hides 50): their next step can be into its shadow
+            dx, dy = t.at()[0] - px, t.at()[1] - py
+            if t.person and t.stands() < STANDS and math.hypot(dx, dy) < 1.5 and dx * math.cos(self.a) + dy * math.sin(self.a) < -0.5 * math.hypot(dx, dy):
+                self.behind.append((now, *t.at()))
+        for t in self.tracks:                     # everything of a person's size: who has not moved yet can be one too
+            hit = np.hypot(self.known[:, 0] - t.at()[0], self.known[:, 1] - t.at()[1]) < 0.4
+            self.gap[hit] = np.maximum(self.gap[hit], GAP_SIZE if not t.person else GAP_WALKING if t.stands() < STANDS else GAP_STANDING)
         # for the route: only what has been at its place for 3 s and is not a waiting person
         square = [tuple(q) for q in np.round(4 * spot).astype(int).tolist()]
         self.cells = {k: v for k, v in self.cells.items() if now - v[1] < 1.0}
@@ -171,6 +195,10 @@ class Decide(Node):
                 waiting |= np.hypot(spot[:, 0] - t.at()[0], spot[:, 1] - t.at()[1]) < 0.4
         m.ranges = [math.inf if r > 12 else float(r) if k in old and not w else math.nan for k, r, w in zip(square, far, waiting)]
         self.things.publish(m)
+        # [NOTE] Nav2 can be silent for up to 1 s while it waits for its place on the map, and accel_limit.py goes on with the last command for 0.6 s.
+        # So every lidar picture checks that command again. step() ends it after 0.5 s.
+        if self.asked and 0.1 < self.now() - self.asked_at < 0.5:
+            self.check(deepcopy(self.asked))
 
     # ---- decide ----
     def route(self):                              # direction of the route 1.5 m ahead (odom frame)
@@ -225,6 +253,10 @@ class Decide(Node):
 
     def step(self):
         now = self.now()
+        if self.asked and max(now - self.asked_at, now - self.scanned) > 0.5:      # no new command or no lidar picture any more: stop. Here and not in scan(), so that it also works without lidar
+            old, self.asked = self.asked, None
+            old.twist = Twist()
+            self.safe.publish(old)
         people = [t for t in self.tracks if t.person and t.stands() < 1.0 and math.dist(t.at(), (self.x, self.y)) < 6]
         h = self.route() if people and now - self.told < 0.5 and now - self.scanned < 0.5 else None
         last, self.move = self.move, 1 if h is None else int(np.argmin(self.prices(h, people)))
@@ -248,13 +280,17 @@ class Decide(Node):
         self.say.publish(String(data='Person comes: ' + ('wait' if not speed else 'make way' if abs(turn) > 2 else 'move ' + ('right' if turn < 0 else 'left') if turn else 'slow')))
 
     # ---- keep the distance ----
-    def guard(self, m):                           # makes a command slower, never faster. Another direction only if the wanted one is blocked: slide()
+    def guard(self, m):                           # every new command
+        self.asked, self.asked_at = deepcopy(m), self.now()
+        self.check(m)
+
+    def check(self, m):                           # makes a command slower, never faster. Another direction only if the wanted one is blocked: slide()
         if self.now() - self.scanned > 0.5:       # no lidar picture: stand still, do not turn either
             m.twist = Twist()
             self.safe.publish(m)
             return
         vx, vy = m.twist.linear.x, m.twist.linear.y
-        if self.back > BACK:
+        if self.back > BACK or self.somebody_behind():
             vx = max(vx, 0.0)
         v = math.hypot(vx, vy)
         if v > 0.01:
@@ -264,31 +300,31 @@ class Decide(Node):
             else:
                 vx, vy = vx * min(1.0, limit / v), vy * min(1.0, limit / v)
         m.twist.linear.x, m.twist.linear.y = vx, vy
-        beside = np.hypot(self.points[:, 0] - self.x, self.points[:, 1] - self.y).min(initial=9.0)
+        beside = np.hypot(self.known[:, 0] - self.x, self.known[:, 1] - self.y).min(initial=9.0)
         if beside < 0.31 or any(t.person and math.dist(t.at(), (self.x, self.y)) < CORNER + 0.25 for t in self.tracks):
             m.twist.angular.z = 0.0               # something is right next to us: the corners (0.28 m from the middle) must not swing into it
         self.safe.publish(m)
+
+    def somebody_behind(self):                    # still behind us, and not beside or ahead because we have turned: there the lidar sees them
+        return any(self.now() - t < BEHIND and math.dist((x, y), (self.x, self.y)) < 1.5 and (x - self.x) * math.cos(self.a) + (y - self.y) * math.sin(self.a) < 0 for t, x, y in self.behind)
 
     def slide(self, way):                         # Nav2 cuts a corner: move along the thing in the way, slowly, in the free direction nearest to the wanted one
         for d in range(15, 91, 15):
             for side in (self.side, -self.side):  # the last side first, else it goes left and right in turn
                 a = way + side * math.radians(d)
-                if (math.cos(a) >= -0.01 or self.back < BACK) and self.allowed(math.cos(a), math.sin(a)) > 0.1:
+                if (math.cos(a) >= -0.01 or self.back < BACK and not self.somebody_behind()) and self.allowed(math.cos(a), math.sin(a)) > 0.1:
                     self.side = side
                     return 0.1 * math.cos(a), 0.1 * math.sin(a)
         return 0.0, 0.0
 
     def allowed(self, ux, uy):                    # fastest speed (m/s) in this direction (seen from the robot) that still stops in time
-        if not len(self.points):
+        if not len(self.known):
             return 9.0
         c, s = math.cos(self.a), math.sin(self.a)
-        dx, dy = self.points[:, 0] - self.x, self.points[:, 1] - self.y
+        dx, dy = self.known[:, 0] - self.x, self.known[:, 1] - self.y
         u, w = c * dx + s * dy, -s * dx + c * dy
         free = np.hypot(np.maximum(abs(u) - LENGTH, 0), np.maximum(abs(w) - SIDE, 0))      # m from the outside of the robot
-        gap = np.zeros(len(u))
-        for t in self.tracks:                     # everything of a person's size: who has not moved yet can be one too
-            hit = np.hypot(self.points[:, 0] - t.at()[0], self.points[:, 1] - t.at()[1]) < 0.4
-            gap[hit] = np.maximum(gap[hit], GAP_SIZE if not t.person else GAP_WALKING if t.stands() < STANDS else GAP_STANDING)
+        gap = self.gap
         along, across, far = u * ux + w * uy, abs(-u * uy + w * ux), np.hypot(u, w)
         half = SIDE * abs(ux) + LENGTH * abs(uy)      # half as wide as the robot is in this direction: diagonally the corners stick out
         passing = (gap == GAP_WALKING) & (along > -0.5 * far)       # on every side, only not when we drive away from them

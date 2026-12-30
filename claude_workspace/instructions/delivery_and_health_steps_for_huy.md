@@ -68,7 +68,7 @@ So take all of part C together with `deliver.py` and `decide.py`, not piece by p
 - **Why the tag at the dock?** The map is 2 to 7 cm off, the tag 1 cm, because it is close and fixed to the place where the robot has to stand. `apriltag_ros` publishes the tag as a TF frame, so "where is the tag, seen from the robot" is one lookup.
 - **Why not the angle from the tag?** A flat tag seen straight from the front looks almost the same when it is turned a few degrees. The lidar map knows the angle better.
 - **Why not into the EKF, as the lesson 6 PDF says?** Possible, but then a wrong reading shifts the robot everywhere. Here it only matters for the last few centimetres.
-- **Tray on the approach:** it starts to rise 1.5 m before the door, at 0.2 m/s. Every drive starts with `tray('down')`, so it never drives off with the tray up.
+- **Tray on the approach:** only when parked, as ASM1 promises. `RAISE_AT = 1.0` lets it start 1 m before the door, at 0.2 m/s (F98). Every drive starts with `tray('down')`, so it never drives off with the tray up.
 - **Speed limit topic:** Nav2 listens to `/speed_limit`. 0.2 for the last 1.5 m, 0 means "no limit".
 - **ROS clock:** with `use_sim_time` the program counts Gazebo's seconds. With the PC's clock a slow simulation gave a false lift fault.
 - **Lifecycle node:** Nav2's programs first load (`configure`), then work (`activate`). `deliver.py` asks `bt_navigator` until it is `active`.

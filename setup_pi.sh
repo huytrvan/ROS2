@@ -31,21 +31,30 @@ WANT=(git chrony build-essential pkg-config libserial-dev python3-serial python3
 [[ $MODE != full ]] || WANT+=(tmux v4l-utils ros-jazzy-rplidar-ros ros-jazzy-slam-toolbox ros-jazzy-usb-cam ros-jazzy-image-proc
       ros-jazzy-apriltag-ros ros-jazzy-navigation2 ros-jazzy-laser-filters python3-numpy ros-jazzy-joy ros-jazzy-teleop-twist-joy)
 have() { [[ $(dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null) == installed ]]; }
+# Was an earlier install cut off (Wi-Fi, power)? Finish it first.
+if [[ -n $(dpkg --audit 2>/dev/null) ]]; then
+  sudo apt-get -o DPkg::Lock::Timeout=300 check > /dev/null 2>&1 || true       # only waits: perhaps Ubuntu updates itself at this moment
+  sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a dpkg --force-confdef --force-confold --configure -a
+fi
 MISSING=(); for p in "${WANT[@]}"; do have "$p" || MISSING+=("$p"); done
 if ((${#MISSING[@]})); then
   echo "missing: ${MISSING[*]}"
-  sudo apt-get update
+  sudo apt-get -o DPkg::Lock::Timeout=300 update       # waits while Ubuntu updates itself
   # New ROS packages need the matching version of the old ones, so bring those up to date in the same go.
   # Only when something is missing: a finished Pi is never changed, also not just before the demo.
   mapfile -t OLD < <(dpkg-query -W -f='${db:Status-Status} ${Package}\n' 'ros-jazzy-*' 2>/dev/null | awk '$1=="installed"{print $2}')
-  sudo apt-get install -y --no-install-recommends "${MISSING[@]}" "${OLD[@]}"
+  # No questions: a settings file that was changed on this Pi stays as it is.
+  sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
+    install -y --no-install-recommends "${MISSING[@]}" "${OLD[@]}"
 else echo "all there, nothing installed or upgraded"; fi
 
 say "3. Serial port and clock"
 TODO=()
 id -nG "$USER" | grep -qw dialout || sudo usermod -aG dialout "$USER"
+id -nG "$USER" | grep -qw video || sudo usermod -aG video "$USER"       # vcgencmd reads the voltage of the Pi only with this right, the webcam needs it too
 if id -nG | grep -qw dialout; then echo "serial port: allowed"      # without a name: the rights of this login
 else TODO+=("Log out and in again, else the serial port says 'permission denied'."); fi
+id -nG | grep -qw video || TODO+=("Restart the Pi, else it cannot read its own voltage and the webcam is refused.")
 sudo systemctl enable --now chrony > /dev/null 2>&1 || TODO+=("chrony did not start: sudo systemctl status chrony")
 
 say "4. Build (Release = the compiler makes the C++ code fast)"
@@ -58,6 +67,8 @@ colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
 LINE="source $WS/install/setup.bash"
 grep -qxF "$LINE" ~/.bashrc 2>/dev/null || printf '\n%s\n' "$LINE" >> ~/.bashrc
 [[ ${AMENT_PREFIX_PATH:-} == *"$WS/install"* ]] || TODO+=("Open a new terminal, or run: source ~/.bashrc")
+
+printf '#!/bin/bash\nexec python3 "%s/claude_workspace/experiments/robot_tests/day.py" "$@"\n' "$REPO" > ~/t && chmod +x ~/t       # all robot tests: ~/t
 
 say "5. Check"
 source "$WS/install/setup.bash"; BAD=0

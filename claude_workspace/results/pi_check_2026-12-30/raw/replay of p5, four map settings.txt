@@ -1,0 +1,4 @@
+a_now.yaml             late by: middle -0.38  99% 2.86  99.9% 5.68  worst 5.76 s, over 0: 6.20 %, processor 24 %, end correction 0.03 0.02 0.1
+b_every_20cm.yaml      late by: middle -0.39  99% 2.83  99.9% 5.68  worst 5.75 s, over 0: 2.67 %, processor 9 %, end correction 0.04 0.03 -0.3
+c_no_loops.yaml        late by: middle -0.39  99% 2.86  99.9% 5.68  worst 5.76 s, over 0: 6.30 %, processor 25 %, end correction 0.04 0.02 0.1
+d_map_every_10s.yaml   late by: middle -0.38  99% 2.83  99.9% 5.68  worst 5.75 s, over 0: 5.44 %, processor 21 %, end correction 0.04 0.02 0.1

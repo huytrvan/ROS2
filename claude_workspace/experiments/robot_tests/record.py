@@ -22,8 +22,9 @@ def yaw(q):
 def main():
     if len(sys.argv) != 2 or not re.fullmatch(r'\w+', sys.argv[1]):
         sys.exit('Give the test a name with letters, numbers and _: python3 record.py v1_forward_1')
-    os.makedirs(os.path.expanduser('~/results'), exist_ok=True)
-    path = os.path.expanduser(time.strftime(f'~/results/%m%d_%H%M%S_{sys.argv[1]}.csv'))
+    folder = os.path.expanduser(os.environ.get('RESULTS', '~/results'))      # day.py gives every test its own folder
+    os.makedirs(folder, exist_ok=True)
+    path = folder + time.strftime(f'/%m%d_%H%M%S_{sys.argv[1]}.csv')
     rclpy.init()
     node = rclpy.create_node('record_test')
     now = dict.fromkeys(COLUMNS, '')                 # the newest value of everything, empty = nothing came yet

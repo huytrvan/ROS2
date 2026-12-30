@@ -146,7 +146,7 @@ def sdf(w):
 def save_tags(w, out):                                    # the pictures: 8 x 8 squares black and white, and one white square around it. Turned, because OpenCV draws them upside down compared with lesson 6
     import cv2; os.makedirs(out + '/tags', exist_ok=True); all_tags = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11)
     for n in {t[0] for t in w['tags']} | {d['tag'][0] for d in w['doors'] if 'tag' in d}:
-        p = cv2.copyMakeBorder(cv2.rotate(cv2.aruco.generateImageMarker(all_tags, n, 8), cv2.ROTATE_180), 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=255); cv2.imwrite(f'{out}/tags/{n}.png', cv2.resize(p, (400, 400), interpolation=cv2.INTER_NEAREST))
+        p = cv2.copyMakeBorder(cv2.rotate((getattr(cv2.aruco, 'generateImageMarker', None) or cv2.aruco.drawMarker)(all_tags, n, 8), cv2.ROTATE_180), 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=255); cv2.imwrite(f'{out}/tags/{n}.png', cv2.resize(p, (400, 400), interpolation=cv2.INTER_NEAREST))
 def film():                                                # FILM=1: a camera 60 m above the robot with a narrow angle, almost like a drawing; film.py moves it along. FILM=norobot: the whole ward
     all_ = os.environ['FILM'] == 'norobot'; x, y, wide, a, b = (4.5, 7.3, 31, 1600, 1000) if all_ else (0, 0, 10, 1000, 900)
     usual = ''.join(f'<plugin filename="gz-sim-{f}-system" name="gz::sim::systems::{n}"/>' for f, n in (('physics', 'Physics'), ('user-commands', 'UserCommands'), ('scene-broadcaster', 'SceneBroadcaster')))      # Gazebo leaves these out as soon as the world names a plugin itself

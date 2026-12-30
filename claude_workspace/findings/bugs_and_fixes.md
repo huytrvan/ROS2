@@ -528,3 +528,368 @@ People stopped when the robot was in the direction they wanted to go, but not wh
 - **Again named, open:** walking speed towards the robot is not counted, blind 7.5 cm in front, fixed 0.02 s in `accel_limit.py` (see F65).
 - **Not taken over for Thursday:** a saved map instead of live SLAM, 180 deg moves out of `decide.py`, a time limit for closing the lid (it must not drive with an open lid).
 - Checked, no fault: Nav2's local map reads `/scan`, only the global one reads `/scan_things`.
+
+## F69: a person who stands still during mapping becomes a wall for good (29 Dec 2026), found by Gemini (12a), measured, FIXED in the steps (rule, no code)
+- **Measured** with `rpi.launch.py full:=true`, SLAM and Nav2, pretend lidar, door 1.2 m. Room mapped empty first: somebody walks through the door again and again, or stands in it for 8 s: 0 wall cells, way free again at the latest 6 s after they left.
+- Somebody stands in the door from the first moment of mapping: 8 wall cells, `NO WAY`. Still so after they left, after `clearGlobalCostmap` and after three small moves of the robot.
+- **Claude's mistake:** the Thursday steps said that people may "stand still" during mapping. Now nobody is there.
+- **Not taken over:** `/scan_things` for SLAM (new walls 3 s late) or pausing SLAM (no position corrections any more). Gemini withdrew both. **Assumption:** the operator keeps the room empty.
+
+## F70: the start may give up before the gyro is ready (29 Dec 2026), found by Gemini (12a), OPEN, needs the real board
+- **Read:** `setup()` loads 14301 bytes into the gyro in blocks of 16 and reads them all back, at 100 kHz about 4 to 5 s (calculated from the library). Only then comes the first `<...>` line. `on_activate()` waits 10 lines or 2 s, then opens the port again, 5 times.
+- **Only a fault if opening the port restarts the ESP32.** Our spare board has no gyro, so it never showed this. One of its 10 openings gave a good line after 0.11 s, so at least that one did not restart it.
+- **Test:** `start` in `~/t air`. **If it fails:** the Thursday file, C6, has one command that lets the program wait 12 s. `link_lost.py` waits 10 s already.
+- **30 Dec:** Gemini named it again, twice, as a sure stop. Not shared: a healthy link answered after 0.10 to 0.11 s, so opening the port did not restart that board (`results/pi_setup_2026-12-29/README.md`). Harry's board is not tested.
+
+## F71: silence instead of a stop command: 0.56 m (29 Dec 2026), found by Gemini (12a), known limit
+- **Calculated with the real `step()` of `accel_limit.py`:** from 0.5 m/s with a stop command 0.31 m, with silence (key let go, Nav2 dead) 0.56 m, because it waits 0.6 s. From 0.2 m/s: 0.06 and 0.16 m. `guard()` does not run during the silence. ASM1 O5 asks for 0.3 m.
+- 0.6 s is needed: a held key repeats only after about 0.5 s. `key_timeout` and `repeat_rate`, which both chats proposed, do not exist in the Jazzy keyboard program.
+- **For Thursday:** 0.2 m/s with the keyboard, stop with `k`. **Later, if wanted:** 0.6 s only for the first command, 0.2 s once commands stream (0.37 m).
+
+## Other points of the blind check 12a / 12b (Gemini, two separate chats, then one that saw our measurements)
+| Claim | Result |
+|---|---|
+| Wheel commands of `deliver.py` go nowhere | Right without the `-r` part of the command, which the steps have. The clean folder did not show it to Gemini |
+| Nav2 starts too early | Not on the PC: sensors 25 s late, Nav2 ready 3 s after them. On the Pi: seen in step 7 |
+| Encoder pins disagree | Claude's facts sheet was out of date, the firmware was right. Corrected |
+| MPPI plans with 3 m/s2, limiter allows 0.5 | True (defaults). Four simulated deliveries fine. Not changed before Thursday |
+| Gyro trusted without limit (covariance 0) | Known, L8-4, after the gyro is measured |
+| Lidar direction, gyro address, wheel twitch at reset | Only the robot can show it. Steps 7, 5 and the new power rule |
+| Lift: no time limit, single reading of the switch, badge opens the lock at any time | True, Harry's firmware. `panel.py` stops after 35 s, only while it runs |
+| Wheels can be driven by keyboard while the tray is up | True. Close the keyboard before the delivery (in the steps) |
+
+## F72: the lift had no time limit of its own, and the card opened the lock at any time (29 Dec 2026), changes written for Harry, not on the robot
+- **Read** in the lift program on `main`: the motor stops only at a switch. `panel.py` stopped it after 35 s, and only while it runs. The card changed the lock whenever it was shown, also while driving, and shown twice it locked again.
+- **Time:** 40 cm in 3.55 s (measured 24 Dec), so 74 cm in about 6.5 s (calculated). Limit 10 s until `~/t lift` has measured the whole way, `panel.py` 12 s.
+- **Card, first idea:** open only while the top switch is pressed. Gemini (13): a card that stays near opens it again after the Pi has locked it, before the tray leaves the switch. **Now:** the ESP32 only says `badge`, the Pi opens the lock at the hand-over. Needs the second ESP32 on USB.
+- **Tested** with the real program text against a pretend lift, compiled for the ESP32. The test caught Claude's own mistake: the limit was first inside the wrong bracket and worked only at the top. It had compiled.
+- **`panel.py`, found by Gemini (13), corrected:** an old "down" could count although the switch was not asked again, an answer of the cable could undo an `x` (three threads, now a lock), a new direction came up to 1 s late. Not taken over: a stop of the lift when the Pi is silent for 1.5 s, because the time limit covers it.
+
+## F73: the robot tests as three commands (29 Dec 2026)
+- **Wish (Huy):** the Pi logs every test, as few commands as possible, tables for the tests by hand. `robot_tests/day.py` (`~/t air`, `floor`, `room`), paper sheet outside the repo.
+- **Per test one folder:** what was printed and typed, `ros2 bag` of 29 topics, wheel speeds as CSV, load, temperature and 5 V of the Pi. One line per run in `results.csv`.
+- **Safety:** no driving on the floor before wheel order, directions and link lost have passed that day. A wheel that stands, turns the wrong way or races stops the test.
+- **Tested in the VM** with Harry's wheel firmware as a PC program, the real launch file, SLAM and Nav2 (`experiments/day_test`). Planted faults found: wheels swapped, lidar turned round, lift switch broken.
+- **Mistakes of Claude that this test found:** the note that ROS runs was wiped when the goal was saved (a file opened for writing is empty at once), so every delivery refused to start. The map test punished bad parking although the map was right to 2 cm: now map against tape. The map was not saved when the computer was busy: 15 s and three tries.
+
+## F74: a robot that drives before the gyro has started keeps a wrong heading (29 Dec 2026), step A11 for Huy
+- **Seen** in a mapping test in the VM: PASS, but the goal was 1.5 m away from where the robot really stood, and the map was turned by about 12 deg with double walls.
+- **Cause, from the recording:** `controller.launch.py` starts the gyro broadcaster after the wheel controller, here 3 to 5 s later. The robot was already turning. At the first gyro message the EKF heading jumped from 25 to 3 deg (`imu0_relative` takes the first gyro angle as zero) and stayed about 35 deg off the wheels.
+- **Changed:** gyro before the wheels in the launch file (Huy types it, tried on the VM copy: 4 of 4 starts in the right order). `~/t` also waits for wheels, gyro and EKF before anything moves.
+- **The map test was too weak:** back at the dock SLAM had corrected itself, so it said PASS although the saved goal was wrong. It now also watches for sudden jumps of the map (more than 0.3 m or 8 deg after the goal was saved = FAIL).
+- **Found on the way:** `ros2 bag` had lost most of `/tf`, because its senders use different settings and the recorder takes those of the first one. `robot_tests/bag_qos.yaml` fixes it: before 4 refused senders in one run, now 0.
+
+## F75: blind check of the test program by Gemini (review 14, 29 Dec 2026)
+- 73 files opened, none outside the clean room. 19 points taken over, checked in the code first. The most important:
+  - Link test: its output, also "MAIN SWITCH OFF", was shown only after it had ended, and `Ctrl+C` killed it before it could brake.
+  - A "LOOK" in the link test was enough to let the robot onto the floor. Now only a PASS.
+  - Three runs of 1 m counted as passed when only the last one was good, and 25 cm sideways was no fault.
+  - `apriltag_params.yaml` allows only tags 0 and 1: the dock tag 16 would never have been reported (step A12).
+  - Added: stopping distance at 0.5 m/s, blocked corridor, nobody shows a card, position error with and without gyro (V2).
+- **Not taken over:** "gyro always says the same number = FAIL". A standing robot with a coarse sensor can do that honestly. It stays a LOOK, and test `hand` finds a dead gyro.
+- **What it did not see:** the start order of F74. Running the program found that, reading it did not.
+- **Claude's own mistake, found by running it:** the distance to the goal was asked when the robot was back at the dock. Now it asks for the measurement while the robot stands at the goal.
+
+## F76: things lower than the lidar, for example a cable on the floor (29 Dec 2026, question of Huy), open limitation
+- The lidar sees only what crosses its plane, about 15 cm above the floor. The robot drives onto a cable, and a loose one can wind round a Mecanum wheel.
+- **For now an assumption, not a function:** corridors are kept free of cables. What the robot does with a caught wheel is not tested. Main switch.
+- **Later:** a camera or a low sensor that looks at the floor ahead.
+
+## F77: the robot does not refuse to drive where there is no map (29 Dec 2026, question of Huy), OPEN, final project
+- **Read and asked, no drive into unmapped space tried:** `global_costmap` is a 30 x 30 m window around the robot "mapped or not", and the planner's `allow_unknown` is not set, so it is true (asked the running planner in the VM). So Nav2 may plan through space nobody has mapped. Only `~/t` refuses: no delivery without a map made in the same session.
+- **Wanted:** saved map, `rolling_window: false` without `width` and `height` (F44: a goal outside is then refused), and `allow_unknown: false`. Test before use: small unseen spots behind furniture must not block a corridor.
+- **Mapping in a working hospital:** a person drives the robot once by keyboard in a quiet hour. People who walk through leave nothing (F69: 0 wall cells). Who stands still from the start becomes a wall. Automatic exploring is not built: the robot would go into no-go areas, and it does not see glass, stairs or cables.
+- **Things that move later:** the saved map holds what stays (walls, pillars). Beds, trolleys and chairs are seen live by the lidar in every drive. Remove movable things from the map picture, else their old place stays blocked. In the simulated ward only 34 to 55% of the beams fitted the map at the worst places, and slam_toolbox in localization mode stayed within 26 cm (F47, F48).
+- **Not built:** a check "the lidar no longer fits the map: stop, ask for a new map".
+- **Added 29 Dec 2026, start value for that check:** more than 15% of the beams go more than 30 cm through a mapped wall, for 3 s. Only calculated, not driven: `results/map_fit_2026-12-29/README.md`. **Corrected 30 Dec:** beams without an answer must be left out (else false alarms), and 1 m wrong along a corridor is seen only about half the time. It is one sign, not a proof. Order to build: saved map, `allow_unknown: false`, then the check, then `deliver.py` refuses at the dock and does not drive home while lost.
+
+**Added to F72, 29 Dec 2026, 15:08:** whole deliveries in the VM with the new behaviour of the lift program (pretend lift, real `panel.py` and `deliver.py`). Card: the lock opened only with the tray at the top, `Delivered`. Dead top switch: `timeout` after 10 s, `Fault: lift`, the robot did not drive.
+
+## F78: two quick `Ctrl+C` could leave Nav2 driving (30 Dec 2026), found by Gemini (29a), FIXED
+- **Read:** after the first `Ctrl+C`, `deliver.py` cancels the goal. A second one in the middle of that ends the program, Nav2 keeps the goal. After an emergency stop the wheel ESP32 then stores power, and the robot drives off when the button is released.
+- **How likely:** narrow. With 0.15 s between the two, the old program still cancelled in time (one run). Killing `deliver.py` leaves the goal alive for certain.
+- **Changed, twice:** `deliver.py` lets no `Ctrl+C` interrupt the cancelling and cancels every goal, also one that Nav2 has only just got. `day.py` cancels too, and **asks for motor power only after the wheels have been told 0 for half a second**. Else: `Button stays PRESSED`.
+- **Tested in the VM, pretend robot:** `deliver.py` killed at 0.5 m/s: the robot stood still after 0.56 m and stayed there.
+
+## F79: a dead limit switch, and the delivery started the lift motor anyway (30 Dec 2026), found by Gemini (29a), FIXED
+- `lift` said FAIL and did not start the motor. With `y` at "Go on" the delivery started it, up to 12 s against the end. Now the Pi moves the lift only when `lift` has passed on the same day. Else a person moves the tray and types `u` and `d`.
+- Also: `lift` waits for Enter with motor power off before a finger goes to a switch, and the lift port is opened before motor power is asked for.
+
+## F80: smaller faults of the test program (30 Dec 2026), found by Gemini (29a, 29b), all read in the code, FIXED
+- After `Ctrl+C` in `kill` the half dead ROS was used again: 40 s of waiting, every time. The same after a missing lidar.
+- "Largest jump of the map" compared pairs: a turn of 15 deg was hidden by a longer jump somewhere else, so `map` could pass with a wrong goal.
+- A crash instead of the red button warning, when the wheel speeds stop at the very first moment. A crash when `~/results` does not exist. A tape value of 0 counted as "not measured".
+- `twistmux.launch.py` (step A7): with `full:=True`, capital T, `decide.py` would have run without being in the way of the commands. `~/t` always writes `true`.
+- `check_part_a.py` did not look at the fourth copied file, and an old line left in or a wrong indent passed. Now it compares every whole file with what the guide gives. Tried: finished = complete, other words in a comment = complete, five planted mistakes = five found.
+- **Not taken over:** locks around single bytes to the lift, "go" sent again every second (the new lift program ignores repeats). 4096 instead of 4095 for full motor power is right: the ESP32 library itself turns 4095 into 4096, "fully on" (`esp32-hal-ledc.c`, versions 2.0.17 and 3.0.7).
+
+## F81: what the pretend robot cannot show (30 Dec 2026), found by Gemini (29c)
+- In `people` nobody walked, and "did it touch anything" was always "no". Now a pretend person walks across the way and the answer comes from the true distance.
+- Still true: no slip, no gyro drift, no lidar shadow, invented motor behaviour. **Speeds after an emergency stop from this model are an order of size, not a number for the report.** That the jump exists follows from the real firmware: its controller reaches full power after about 0.7 s at 0.3 m/s (calculated).
+
+## F82: `Ctrl+C` inside a ROS call is no `KeyboardInterrupt` (30 Dec 2026), found by running it, FIXED
+- **Seen in the VM:** two quick `Ctrl+C`, the second one while `deliver.py` was on its way home. It came out of `rclpy.spin_once` as `RuntimeError: Unable to convert call argument`, went past `except KeyboardInterrupt`, and the program ended without its own stop. The robot stayed still after the red button was released, because `day.py` had cancelled the goal (F78).
+- **Measured** (`experiments/delivery/interrupt_check.py`, interrupts at random moments, 500 messages per s, more than on the robot): 1 of 164 came out as `RuntimeError`, and after 3 of 164 the program heard no answer any more. Such a `deliver.py` would stay where it is instead of driving home.
+- **Changed:** `Ctrl+C` only leaves a note, `listen()` looks at it between two ROS calls. Same check: 0 of 166 without an answer. On the way home any other error also cancels the goal. A third `Ctrl+C` that nobody has looked at ends the program at once.
+- Three blind readings had not found it, one run did. Before the fix it needed bad luck: the second `Ctrl+C` has to arrive inside a ROS call.
+
+## F83: somebody who stays standing right beside the robot holds it (30 Dec 2026), found by running it, behaviour as designed
+- **Seen in the VM:** the pretend person stopped for good 35 cm from the robot, exactly between it and the opening in the wall. `decide.py` wanted to slide away, its distance guard (0.35 m to somebody who walks) did not allow that direction. The robot stood for more than a minute and touched nothing.
+- **The pretend person was wrong:** real people walk on. Now they wait 4 s and walk back. Added to the Thursday file: do not stay standing right beside the robot.
+- Not changed: the guard. Assumption: people walk on within a few seconds. If a test on Thursday shows otherwise, look at `passing` in `allowed()`.
+
+## F84: the confirming round of Gemini (30 Dec 2026, 30a and 30b), final version, clean room, nothing told about 29
+96 and 72 files read, nothing outside. Each point was checked in the code before it was taken over.
+- **Would have hurt the robot, FIXED:** `power` in `~/t air` started the lift motor about 3 s each way before the limit switches had ever been tested. Named by both chats, missed by 29. Now `lift` runs in `~/t air` before `power`, the lift runs only 1.2 s, and only when `lift` has passed.
+- **Hands beside live wheels, FIXED:** in `forward`, `side`, `turn`, `square` the tape was put down after motor power was on. Now before. In `map` the button is pressed while the goal is marked, and motor power is asked for again before the keys.
+- **Wrong PASS, FIXED:** `blocked` without a second try, `nobadge` that never reached the goal, `forward` more than 5 cm from 1.00 m, a three times test after one run, `more` that counted late and inexact deliveries as good.
+- **Quick second `Ctrl+C` was lost, FIXED** (found by us an hour earlier, F82). The test is now STOPPED instead of asking four questions.
+- **The typing check said "complete" for `priority:8`** (no space, YAML reads it as text) and for a space inside a topic name, FIXED: it compares what the computer reads. 8 of 8 planted mistakes found, 3 of 3 harmless changes accepted.
+- **The pretend person always said yes, FIXED:** now it looks whether wheels, robot and tray really stand still and whether the way was 1 m in the right direction.
+- Smaller: `panel.py` that does not start ends the test before motor power, lift cable out = a person takes over, "hold the key down", card shown twice locks again, dock 25 cm from the wall.
+- **Rejected:** "`nav2_simple_commander` will be missing on the Pi": `ros-jazzy-navigation2` depends on it (`apt-cache depends`, asked in the VM). "A lid left open blocks the robot for ever": wanted, it must not drive with an open lid. `decide.py` with an empty lidar picture: not seen, `~/t lidar` would show it.
+- **Known, open:** the dock tag is not used in deliveries, there is no camera in the robot description and `rpi.launch.py` does not start it. The apriltag node gets the picture with lens distortion.
+- **Honest count for the report:** V4 once instead of 5, V5 three times instead of 10, U16 only the 5 V of the Pi. Written on the sheet.
+
+## F85: Nav2 gives up when the map position is late (30 Dec 2026), found by running it, FIXED
+- **Seen:** first in the VM with three or four robots on it, then **on the real Pi 5 with one robot**: `Unable to transform goal pose into costmap frame`, `map` to `odom`, then sometimes `Blocked: wait 60 s` with a free way. 6 times in one delivery.
+- **Cause 1:** `slam_toolbox` dates this position 0.5 s ahead (`transform_timeout`). On the Pi it is about 0.4 s ahead most of the time, but now and then the calculation of one lidar picture takes 0.5 to 1.6 s, and then Nav2 has no position for "now".
+- **Cause 2, the one that matters:** the path follower (MPPI) waits only 0.1 s for it, its built-in value, then it throws the whole goal away. `failure_tolerance` does not help here.
+- **Tried on the Pi, one change at a time** (numbers: `results/pi_check_2026-12-30/README.md`): position dated 1.0 s ahead, and a smaller search window for closed loops (3 m instead of 8 m). Both still gave up, so both were taken back.
+- **Fix 1:** `transform_tolerance: 1.0` under `FollowPath` in `nav2_hospital.yaml` (step A1 copies it). Alone: 0 times given up in the delivery with a person, but still 2 times in the one with a box, there the position was up to 2.2 s late.
+- **Fix 2:** less work. slam_toolbox calculated a new position every 5 cm. Now every 15 cm (`minimum_travel_distance`, step A13), the value that already worked in the simulated ward with door strips on 23 Dec. Recorded drive played back on the Pi, four settings beside each other: 24% to 9% of a core for 20 cm, no gain from switching off the search for closed loops or from a map every 10 s.
+- **Both together:** 0 times given up in runs p6 to p9 (4 map runs, 9 deliveries). The map is still up to 1.8 s late now and then.
+- **Third cause, seen in p7:** Nav2 said `Reached the goal!`, `deliver.py` said `Blocked: wait 60 s`. It threw the place on the map away because it was more than 1 s old, and counted that as "not arrived". **Fix 3:** it waits up to 3 s for a fresh place first.
+- **My assumption was wrong, found by Gemini (32):** "`decide.py` still stops it in front of anything the lidar sees while Nav2 waits". No: it only looked when a command came, and `accel_limit.py` goes on with the last command for 0.6 s. **Fix 4:** every lidar picture checks the last command again, older than 0.5 s = stop. Tested with the real programs (`delivery/test_silent_nav.py`), somebody steps in 65 cm in front of the robot while Nav2 is silent for 1 s: it stops 9 cm before, now 14 cm, as without the silence.
+- **Assumption now:** the lidar gives a picture at least every 0.2 s (7.3 per second measured with the pretend lidar on the Pi, the real one is measured tonight in `lidar`).
+- **Second cause on that day:** Ubuntu was updating itself during the first runs. `~/t check` and every start of ROS now say so. Recordings run with lower priority (`nice`).
+
+## F86: new ROS programs hang at their start (30 Dec 2026), seen in the VM only, cleaned at every start
+- **Seen:** at 11:53, with several pretend robots on one computer, three things failed within one minute in three different runs: `ros2 bag does not record`, `panel.py` said nothing for 15 s, the keyboard program never showed its first line.
+- **Measured:** ROS programs on one computer talk through shared memory (`/dev/shm`, Fast DDS 2.14.8). Of 302 locks there exactly one (`sem.fastrtps_port7031_mutex`) stayed locked, and the hanging keyboard program had that port open. All ROS domains share these ports, so runs that have nothing to do with each other can meet there.
+- **Two ways compared while it was stuck,** 10 small programs each: shared memory 4 start, **6 hang**. Network inside the computer (UDP) **10 of 10 start**. The room also ran through over UDP with the lock still stuck.
+- **First explanation, only half right:** "a killed program leaves the lock behind". Tested: a program killed on purpose while it held the locks (value 0). All 5 new programs start, and the value goes back to 1. Fast DDS repairs that by itself. So 11:53 needed something more, probably the many robots at once (assumption).
+- **Fix tried and taken back:** `FASTDDS_BUILTIN_TRANSPORTS=UDPv4`. On the Pi `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` is set, so that other teams cannot drive our robot, and in that mode ROS uses shared memory whatever this setting says (seen: ROS did not start with both). Without LOCALHOST a lost Wi-Fi could also touch the robot.
+- **Again at 12:30 and 12:36 in the VM:** first `panel.py`, then two programs of a ROS start said nothing. The same lock (`port7031`) was stuck since 12:36:11, 1011 old files lay in shared memory, and **no living program had it open**. So it is left over from programs that I had killed, and nobody repairs it.
+- **Fix:** `~/t off` and every fresh start of ROS by `day.py` clear `/dev/shm` like a restart does, but only when no ROS program uses it. Proven: 1011 files, one stuck lock, then 3 files, no lock, 10 of 10 small programs start.
+- **Also:** `day.py` starts `panel.py` a second time by itself when it hangs (nothing has moved yet), and `panel.py` prints where it hangs. Line in C6: nothing at a start = `~/t off`, again, else `sudo reboot`.
+- **On the Pi:** not seen in 9 runs.
+
+## F87: "I cannot ssh into the Pi" (30 Dec 2026), no fault of the Pi
+- The hotspot gave the Pi a **new address** (not the one of 29 Dec), so the old command waited for nobody. The laptop shows the address: Settings, Mobile hotspot, connected devices.
+- The two drops of about 18 s at 11:53 and 11:55 came from the laptop: its Wi-Fi log says the hotspot was stopped and started again by the user. The Pi did not restart (same start time 11:51:01), signal -29 dBm.
+- Same Pi as on 29 Dec: the fingerprint of its key is the same.
+
+## F88: the Pi cannot read its own voltage (30 Dec 2026), found on the real Pi, FIXED
+- `vcgencmd` says `Can't open device file: /dev/vcio`: the file belongs to the group `video`, the user is not in it. All 5 V values and the low voltage warning of tonight would have been empty (test U16).
+- Fix: `setup_pi.sh` adds the user to `video`, and the step is in `tonight_30dec_edits_for_huy.md`, B1.
+
+## F89: `setup_pi.sh full` waits for ever on a question (30 Dec 2026), found on the real Pi
+- 222 packages, 82 MB. At 12:02:46 `dpkg` stopped at `avahi-daemon`: "keep your settings file or take the new one?" Our files there are empty (0 bytes), so `y` is right. `openmpi` asks the same.
+- What the Pi had before: no Nav2, no SLAM, no lidar driver, no tag detector, no webcam driver. 4 GB of memory.
+
+## F90: USB power of the Pi 5 without USB-C PD (Huy asked, 30 Dec 2026)
+- The Raspberry Pi page says: 1.6 A for all USB devices with a supply of 5 A, else 600 mA. `usb_max_current_enable=1` in `/boot/firmware/config.txt` lifts the limit. Source for the second half: `RP-009856.pdf`, p. 7 and 8, read in the PCB folder (`critique/reply 37.md`). The web page itself names the line only for starting from USB.
+- Seen on the Pi before the change, on today's supply: `max_current` 5000 mA, `usb_max_current_enable` 1, no PD answer from the supply. So the board probably already has `PSU_MAX_CURRENT=5000` stored (assumption, reading it needs the password). The line in the file makes it certain.
+- It does not give more current and does not stop low voltage. The converter must hold 5.1 V at 5 A.
+
+## F91: last check of everything by Gemini, round 31 (30 Dec 2026)
+Three separate chats, none knew of the others or of our notes: 31a plays the whole evening, 31b the code and Pi steps, 31c every change since yesterday. Prompts and replies: folder `gemini review`, outside this repository. Each point was checked in the code before it was accepted.
+| From | Real, changed |
+|---|---|
+| 31a | **`forward`, `side`, `turn`: recording began before the robot was pushed back to its start, so a good run would have been a FAIL.** Now it starts after the mark is on the floor |
+| 31a | `link`: motor power only after the cable of the ESP32 has been opened once. Lid opens for the tests by hand in `tray`. Red button before every tape measure. 1 kg into the tray before the motor power |
+| 31a | Sheet: red button is tested with KCD4 on, X of the rollers seen from above, "does not sink" with the tray up, tipping before the tray comes down, eighth extra delivery, close the SSH window instead of the Wi-Fi |
+| 31c | One more `Ctrl+C` while a delivery cleans up could leave `panel.py` and a goal of Nav2 behind |
+| 31c | `deliver.py`: two quick `Ctrl+C` could still start the lift. Now it looks once more before it moves the tray |
+| 31c | `estop`: a cut cable looked like "button not pressed", too few stops counted as LOOK. `tray`: the same. `lidar` stopped half way left ROS on |
+| 31c | `panel.py`: two threads could write to the cable at the same time. `~/t off` could end before its cleaning. `square` stayed "not passed" after a stopped extra pair |
+| 31b | `setup_pi.sh`: repairs a cut-off install, waits for a running update, asks no questions. B2 runs in `tmux`. Search texts without spaces at the end of a line |
+
+| Not accepted | Why |
+|---|---|
+| 31b: `nav2_simple_commander` is missing on the Pi | It is there, `ros-jazzy-navigation2` brings it (`apt-cache rdepends` on the Pi) |
+| 31a: `rmitbot_interface.cpp` gives up too early after opening the port | Opening does not restart the real ESP32 (measured today on the spare one: first data after 0.11 s, no start text). The row in C6 stays for the case that Harry's board does |
+| 31a: motor power off before all four openings in `link` | Same measurement. Once is enough: wheels in the air, hand on the button |
+| 31c: exit code of `deliver.py` after an error, a failed extra delivery makes `people` run again, crash of the check program without git | No harm, or wanted |
+
+## F92: Gemini on the corrections themselves, round 32 (30 Dec 2026)
+One new chat, only the changes since round 31. 12 points.
+| Point | Decision |
+|---|---|
+| Nav2 may wait 1 s, the guard does not look meanwhile | **Real, the most important one.** Not the wait shortened to 0.3 s as it proposed (the map is up to 1.8 s late, Nav2 would give up again), but the guard made independent of Nav2 (F85, fix 4) |
+| Shared memory is not cleaned after `kill`, because `day.py` itself still uses it | Real. It closes its own node first |
+| Second start of `panel.py` could take the "ready" of the first | Real, cleared in between |
+| `power`: timer could write into the closed port after `Ctrl+C` | Real, waits for it |
+| `try_day.py` no longer noticed a drive in the wrong direction | Real, a capital letter. The tests n19 to n22 did not check the direction of `forward` and `side`, repeated |
+| `setup_pi.sh` did not wait when Ubuntu updates itself at that moment | Real, waits |
+| B4: `check` before the updates are stopped. Help text of `day.py`, one command in a README | Real, order and text corrected |
+| `link`: motor power off before each of the four openings | Not taken, as in F91: opening does not restart the measured ESP32, wheels are in the air, hand on the button |
+| Stop command does not end an update that is already running | On purpose, cutting an install in half is worse. The guide says: wait 5 minutes |
+| `tmux` missing on the Pi | It is there |
+| A1 changed at noon | Huy had not copied anything yet, `check_part_a.py` compares it |
+
+## F93: nose along the corridor, and backwards into the dock (30 Dec 2026, asked by Huy after the hospital video)
+Huy's wish, from `1_hospital_normal 1.mp4` (made in another Claude Code session whose DWB solution was never pushed): nose parallel to the corridor, 90 deg turn at the ward while it still moves, backwards into the dock with the tag in front.
+
+**Measured before** (real Pi, pretend room, `experiments/pi_check/nose.py`): nose 9 to 11 deg off the driving direction in the corridor. At the dock 139 to 155 deg turned on the spot, 0 to 2 cm backwards, 11 s. The turn at the ward was already like the video.
+
+**Cause, corridor:** Nav2 (MPPI) uses all the sideways speed that it may have. So the angle is $\arctan(v_{y,max}/0.5)$. This fits three measurements: 0.3 gave 28 deg (24 Dec), 0.1 gave 10 deg, 0.03 gives 3 deg.
+**Cause, dock:** Nav2 drove nose first to within 20 cm, `line_up()` had to do all of the turn there.
+
+| Change | Before | Now |
+|---|---|---|
+| `nav2_params.yaml`, `vy_max` | 0.1 | 0.03 |
+| `deliver.py`, `TURN_AT` | Nav2 to the end | 0.9 m before the dock `line_up()` takes over, turns and slides at the same time |
+| `decide.py`, `BACK` | 0.15 m | 0.4 m |
+
+| Real Pi, all PASS | Nose off (middle) | Turned on the way | On the spot at the dock | Backwards | Dock error |
+|---|---|---|---|---|---|
+| p7, p8 (before) | 9 to 11 deg | 18 to 36 deg | 139 to 155 deg | 0 to 2 cm | up to 4 cm |
+| p9, p10 (now) | 3 deg | 152 to 165 deg | 7 to 14 deg | 18 to 30 cm | 0 to 2 cm |
+
+Time of a delivery with one person: 103 s before, 98 to 104 s now. Turn at the ward: no change (20 to 44 deg on the way, 9 s).
+0.05 was not tried, 0.03 had no disadvantage. `TURN_AT` 0.7 was tried first: only 0 to 10 cm backwards in the VM.
+**Assumption it rests on:** what is behind the robot in the dock does not appear in the 10 s after the lidar saw that place (F94).
+**Compare later:** the DWB solution, when branch `school-pc` is pushed (Mon 4 Jan 2027). F67 (doorway) stays open until then.
+
+## F94: Gemini on hallway and docking, round 33 (30 Dec 2026)
+New chat, told only what Huy wants from the driving and which lines changed. 12 points, each checked in the code.
+| Point | Decision |
+|---|---|
+| Backwards the mast hides a part, the program remembers nothing of what it saw there | **Real, the most important one.** `decide.py` remembers for 10 s what went behind the mast. `test_behind_mast.py`, post 0.6 m away: before 5 cm **into** it, now stops 9 cm before it. With nothing there both drive 40 cm |
+| Between 0.9 and 0.5 m before the dock `decide.py` could push the robot along the old route because of a walking person | Real. `line_up()` sends an empty route first |
+| A failed docking could repeat for ever: 40 cm backwards used up, nose already out | Real. `into_dock()`: 0.6 m out, turn, look at the dock, once more |
+| Nav2 and `deliver.py` both send commands for a moment | Real, waits until Nav2 has ended |
+| "Delivered" with the nose to the wall, or after a late map | Real. Checks place (15 cm) **and** angle (11 deg) in the dock. A late map does not count as "stands still" |
+| Second start of the last command after 0.5 s hangs on the lidar | Real, moved to `step()`, which runs without lidar |
+| First 2 s of a drive know neither 0.2 m/s nor `TURN_AT` | Real for the dock: already nearer than 0.9 m = no Nav2 at all. Not changed for the ward: `decide.py` brakes there |
+| `power`: `Ctrl+C` between two lines could leave the lift running | Real, one line |
+| Texts still said 15 cm, 26 cm | Real, corrected |
+| Tag 16 is never seen in a delivery | Known, stands in the guide. The comment promised it, corrected |
+| `vy_std` stays 0.2 | Not changed: measured 3 deg and no more jitter than before |
+| `transform_tolerance` also for `bt_navigator` and the global map | Not changed: 0 times given up in 5 runs. The guide now says that only the part that follows the route waits |
+| Ward: check the angle too, take over earlier | Not changed: 0 deg and 0 to 1 cm off in all runs. A person beside the robot can stop the turn there, then the tray still comes up |
+
+## F95: after somebody stood in the dock, no delivery starts any more (30 Dec 2026)
+**Seen:** real Pi, run p11: somebody stands in the dock for 40 s, leaves, the robot docks (PASS). The next delivery: "Blocked", it never moves, `Could not generate path`.
+**Cause:** SLAM draws whoever stands still into its map as a wall. Two black cells stayed 18 cm from the middle of the dock, inside the robot's own outline (`results/pi_check_2026-12-30/pictures/p11 live map after map, box, people.png`). For Nav2 the robot stood in a wall.
+**Fix:** `footprint_clearing_enabled: True` for the `static_layer` of the global costmap, one line in `nav2_params.yaml` (copied in A1). It is in the installed version 1.3.14. Where the robot stands is no wall.
+**Proof:** run p12, same order, same person: all PASS, the delivery after it too (101 s).
+**What stays:** a wall like that **beside** the robot, or in a doorway, is not removed. Then `~/t map` again (guide, help table).
+
+## F96: Gemini on the corrections of F94, round 34 (30 Dec 2026)
+New chat, only the changes of the last hour. 10 points.
+| Point | Decision |
+|---|---|
+| The real lidar loses about 1 beam in 12 (`inf`). Each one deleted a remembered point behind the mast | **Real, the most important one, a fault of my fix.** `inf` straight behind counts as "not seen". `try_day.py` had no lost beams on the mast, so it could not show this, corrected |
+| Nose out and nearer than 0.9 m: it would drive back without having looked | Real. Turns to the dock first, then docks |
+| The place on the map can become too old between two lines, then the program ends with an error | Real, asked once and checked |
+| Behind the mast a person counted as a thing: 12 cm instead of 22 | Real. The distance is remembered together with the point |
+| Lidar fails while Nav2 is silent: 0.5 s longer blind | Real, `step()` looks at both |
+| A wrong "0.9 m left" of Nav2 could start the docking far away | Real. The distance on the map must fit too |
+| Somebody stays in the dock: it turns its back to them again every 25 s | Real. `dock_taken()`: it looks first, and waits with the nose to the dock |
+| Tag check without the angle | Real, corrected, not used tonight |
+| Sensor fault while docking | One line. Nothing sends `/health` tonight |
+| `try_day.py`: person in the dock only in the first test | Real, corrected |
+
+`test_behind_mast.py`, post 0.6 m away, 8% of the beams lost, smallest distance to the outline: version of 13:06 **5 cm into the post**, first fix 9 cm, now 14 cm.
+
+On the Pi (p13), somebody steps into the dock in both deliveries: PASS, it waits with the nose to the dock, nearest 37 cm from the person. Before (p11, p12) 7 cm, because its corners turned beside them.
+
+## F97: Gemini 35, the docking once more (30 Dec 2026)
+New blind chat, only the changes since round 34. 7 points, each checked in the code.
+| Point | Decision |
+|---|---|
+| Place on the map not known: `dock_taken()` answered "free" and it went in without looking | **Real.** Not known = not free, `into_dock()` waits up to 3 s for the place |
+| The turn to look at the dock is blocked by somebody beside it: it went on backwards without having looked | **Real.** Checks its angle after the turn, else it tries again in 10 s |
+| "Nose out" was measured against the dock's angle, not the direction to the dock | **Real** when it stands beside the dock. Corrected |
+| Nav2 does not confirm the cancel within 3 s: return without a stop | **Real.** `halt()` first |
+| Somebody in the dock before the robot is near: the map keeps a wall there and the robot tries for ever | **Real limit, not solved in code.** The robot stands still and says so. Guide, help table: `~/t map` again |
+| `TURN_AT + 0.3` lets the docking start too far out for 40 cm backwards | Real. Now `TURN_AT + 0.1`, for both ways in |
+| `spots()` uses an old lidar picture | Not changed: `decide.py` stops the wheels after 0.5 s without lidar |
+| Edge of a 25 degree mast shadow, 0.8 to 1 m away | Not changed: the mast in the CAD model is 17 degrees to each side. **Rests on:** the real mast is not wider. The `air` tests show its shadow |
+
+**Tested after these corrections:** Pi run p15 (somebody steps into the dock twice) and in the VM box, person, blocked way: all PASS. The two cases "turn blocked by somebody beside it" and "Nav2 does not confirm the cancel" were only read, not provoked. **Round 36** (only these corrections) got no answer at 14:26: Gemini's quota was used up. Claude read the lines once more and found nothing.
+
+## F98: tray rises before the robot stands (30 Dec 2026), built, tested, OFF
+**Huy's wish:** the tray may start near the ward, not only at a full stop. **His original video:** it starts just after the stop (2:49 standing, 2:51 tray +3 cm, 0.00 m/s), and stays down at the dock.
+**The proposal:** "only when parked" (DI5, DI6, O5, the risk of a caught finger). It names no distance. So `RAISE_AT = 0.0` in `deliver.py`.
+**With another number:** the tray starts that many metres before the ward, and the robot stays at 0.2 m/s until the tray is down again, also when the way gets longer (that was the reason to take it out in F64). The badge is asked for only when the top switch says "up".
+
+| Pretend robot | Tray leaves the bottom | Fastest while the tray is not down | Tray when it stands |
+|---|---|---|---|
+| start at 1.5 m (Pi p16, VM) | 1.3 m before | **0.48 to 0.50 m/s**, it was still braking | up |
+| start at 1.0 m (VM) | 0.95 m before, at 0.20 m/s | 0.21 m/s | up |
+
+Somebody stepped in front while the tray rose (`FAULT=at_door`): waited, went on, no contact. Saves about 6 s per delivery. **Lesson:** p16 said PASS, only the printed speed showed the fault.
+
+## F99: a wrong AprilTag at the dock is believed (30 Dec 2026), OPEN, not active tonight
+**Read in the code:** `line_up()` and `into_dock()` take the distance from tag 16 without comparing it with the map. Tag 16 at another place, or moved: the robot follows it, up to 20 s at 0.15 m/s, and `into_dock()` can say "in the dock" at the wrong place. `decide.py` still keeps it off things. A half-covered or damaged tag is no danger: `max_hamming: 0` rejects it, then the map counts.
+**Tonight:** no camera program runs in a delivery, only the map counts.
+**Fix when the camera is used:** ignore the tag when it differs from the map by more than about 0.3 m (the map is 2 to 7 cm off in the simulation).
+**Also open against the proposal:** the check of the room by the door tag (DI10, D4.2, V3) is not in `deliver.py`.
+
+**30 Dec, 16:25:** now switched by the optional last test `early` (`RAISE_AT=1.0` from `day.py`), 0 in every other delivery. Three runs PASS: from `Approach` to `Badge` 11.3 to 12.6 s against 18.0 s (one normal run).
+
+## F100: it backed into somebody who walks into the mast's shadow (30 Dec 2026, Gemini round 36), fixed
+**Found by** Gemini (blind room, prompt `36b`), by reading `decide.py`. **Measured by Claude** with a new test, `experiments/delivery/test_walk_behind.py`: the robot drives backwards at 0.15 m/s, a leg comes from the side, 0.6 m behind its start.
+**Cause:** `self.hidden` remembers a point only when its own place gets dark. Somebody who walks is already one step further, in the dark, and at their old place the lidar sees the wall. So they were forgotten.
+
+| Leg | Before: nearest | After: nearest |
+|---|---|---|
+| 0.3 m/s, stops behind the robot | 7 cm | 9 cm |
+| 0.5 m/s, stops behind the robot | **touched** | 35 cm |
+| 1.0 m/s, stops behind the robot | **touched** | 22 cm |
+| 1.4 m/s, stops behind the robot | **touched** | 18 cm |
+| 0.5 m/s, walks past | 15 cm | 35 cm |
+| 1.0 m/s, walks past | 17 cm | 22 cm |
+
+**First fix (table above, right column):** somebody walks within 1.2 m in the rear 90 degrees, then no driving backwards for 4 s. **Not enough (Gemini round 37):** it still turned and slid, `line_up()` did not give up after 1.5 s, the 4 s ran out and it drove backwards after all. Measured with the real docking movement: touched in 2 of 6 cases.
+
+**Second fix:** stand completely still for those 4 s, unless turned more than 57 degrees. Touched nothing in the small test and passed the deliveries. **Not good (Gemini round 38, read in the code):** it would also freeze in a corridor instead of stepping aside, at the door without turning to it, and at the dock because the person with the red button walks behind it. Never copied to the robot.
+
+**Third fix:** `somebody_behind()`: only the part "backwards" is taken away, for `BEHIND = 20` s, and only while the place where somebody last walked is still behind the robot. Turned away from it, the lidar sees them again. 20 s = the time limit of `line_up()`, so the rule cannot run out while it still tries. Then `into_dock()` drives 0.6 m forward, looks, and tries again.
+
+| Leg stops behind the robot | First fix | Third fix |
+|---|---|---|
+| 1.0 m/s, robot turning from 40 deg, 10 cm aside | **touched** | 18 cm |
+| 1.4 m/s, robot 10 cm aside | **touched** | 24 cm |
+| 0.5 m/s, robot turning from 90 deg | 18 cm | 18 cm |
+| 1.0 m/s, robot turning from 90 deg | 11 cm | 12 cm |
+| 0.3 m/s, robot straight | 9 cm | 30 cm |
+| 1.0 m/s, robot turning from 60 deg, 30 cm aside | not run | 17 cm |
+| 0.7 m/s, robot turning from -60 deg, the leg is in the shadow all the time | not run | **touched** |
+
+**The last line cannot be solved with this lidar:** nothing ever sees that person. So the rule for tonight: nobody within 1 m of the dock when it comes home.
+**Complete deliveries, pretend robot in the VM** (`results/day_test_2026-12-30/third fix, x6 *.csv`): somebody walks behind it at the dock and stands there 15 s (`FAULT=walks_behind`), the person with the red button 0.9 m behind it all the time (`FAULT=follows`), normal, tray, 3 x early: all PASS, nothing touched. The person who walked in came within 3 to 4 cm of the robot. The same test with the second fix said "touched", but there the person came when the robot already stood in the dock: a fault of the test, corrected.
+**Added after Gemini round 39:** it remembered only one person, so the one with the red button could overwrite the one at the dock (real, tonight's situation). Now a list of all places of the last 20 s, and only those within 1.5 m of the robot count, so somebody passed 8 m back does not block it at the door.
+| Not changed after round 39 | Why |
+|---|---|
+| One step of less than 0.4 m out of standing still into the shadow | Would need "everything of a person's size is a person", then furniture stops the docking. The 1 m rule covers it |
+| `early`: lift fault during the last `line_up()` | The lift has already stopped, the robot moves at 0.15 m/s for some seconds |
+
+**Gemini round 40 (this last version): "no showstopper that breaks normal deliveries or causes permanent standstill".** Programs frozen at 17:30.
+| Still open, on purpose | Why |
+|---|---|
+| Seen for less than 0.5 s, or one short step into the shadow: not noticed | Not worse than before. The 1 m rule |
+| Somebody walks 1.0 to 1.4 m beside the dock while it turns: it breaks off and tries again, about 20 s | The safe side. Only waiting |
+| Turning round right in front of somebody who stands hidden less than half a metre behind it: the corner comes 7 cm nearer | Rare, the 1 m rule |
+| With somebody 0.7 m behind it, it cannot drive back onto its mark at the ward | Runs with the person with the red button: 3 to 4 cm off, limit 10 cm |
+
+**Last version, complete deliveries** (`last version, x7 *.csv`): normal (person, box, blocked way) and the person with the red button (person, box) all PASS. With both people (`FAULT=follows,walks_behind`): `people` PASS, **`box` FAIL, touched at about 0.1 m/s**. The recording (`experiments/day_test/who_touched.py BAG`) shows why: the robot turned clockwise at 34 deg/s, the person walked in from the same side at 0.8 m/s and stayed in the turning shadow. Only the edge of the leg was seen for about 0.5 s. A track needs more than 0.5 s and 0.4 m to count as a person.
+**This is a limit of a lidar behind which a mast stands, not solved.** Honest for the report: the robot cannot promise "never touches" for somebody who walks into the dock behind it. Tonight a rule for people covers it: nobody within 1 m of the dock. Later: a sensor that looks backwards.
+
+**Not run on the Pi.** Only `decide.py` and `deliver.py` changed since Pi run p18.
+
+**Other points of round 36**
+| Point | Decision |
+|---|---|
+| `early`: a start less than 1.5 m from the goal lifts the tray while it still brakes from 0.5 m/s | **Real.** First 1 s of slow driving, then the tray |
+| `early`: lift stopped with `x` while driving, the robot drives on to the door | **Real.** Stops at once, also while Nav2 has no way (round 37) |
+| `day.py`: the speed with the tray up was not counted once panel.py said `unknown`, and not checked in `blocked` | **Real.** Corrected, also the time when it approaches twice |
+| `FAULT=at_door` could not happen any more | **Real.** Now in `early` |
+| No wait for the place on the map after the turn in front of the dock | Real, 1 line |
+| `dock_taken()` with an old lidar picture | Not changed: `decide.py` stops the wheels without lidar |
+| `line_up()` ends after 20 s while still moving: the tray starts within 0.3 s of the stop | Not changed: only when it swings for 20 s. `day.py` then says FAIL |
+| Wall 25 cm beside the dock and the map 10 cm off: "dock taken" | Not changed: the map test fails at 10 cm |

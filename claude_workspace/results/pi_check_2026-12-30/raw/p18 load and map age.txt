@@ -1,0 +1,42 @@
+== 14:55:40 6.31 57 C, free 3562 MB
+3116.1   ;30.9 python3  ;29.3 python3  ;25.1 python3  ;23.8 ros2_control_no  ;23.6 twist_stamper  ;16.8 controller_serv  ;16.6 planner_server  ;15.8 ros2  ;15.8 bt_navigator  ;14.0 spawner  ;13.6 async_slam_tool  ;
+('odom', 'base_footprint') 161 per 15 s; age (s): middle 0.009, 99% 0.033, worst 0.050
+('map', 'odom') 267 per 15 s; age (s): middle -0.399, 99% -0.278, worst -0.247
+== 14:56:02 7.28 59 C, free 3021 MB
+3038.1   ;42.7 python3  ;25.3 python3  ;17.2 ros2_control_no  ;15.4 ros2  ;9.8 async_slam_tool  ;8.0 ekf_node  ;6.8 python3  ;6.4 controller_serv  ;6.4 bt_navigator  ;5.8 planner_server  ;5.4 esp32_new  ;
+('odom', 'base_footprint') 433 per 15 s; age (s): middle 0.007, 99% 1.664, worst 1.789
+('map', 'odom') 564 per 15 s; age (s): middle -0.404, 99% -0.308, worst -0.303
+== 14:56:23 5.67 57 C, free 3049 MB
+3047.5   ;42.6 python3  ;25.1 python3  ;16.9 ros2_control_no  ;14.1 ros2  ;8.0 ekf_node  ;6.6 python3  ;6.2 controller_serv  ;6.2 bt_navigator  ;6.2 async_slam_tool  ;5.6 planner_server  ;5.4 esp32_new  ;
+('map', 'odom') 718 per 15 s; age (s): middle -0.404, 99% -0.196, worst -0.115
+('odom', 'base_footprint') 450 per 15 s; age (s): middle 0.007, 99% 1.567, worst 1.706
+== 14:56:45 7.50 57 C, free 3047 MB
+3045.6   ;43.1 python3  ;25.1 python3  ;16.8 ros2_control_no  ;14.6 ros2  ;7.8 ekf_node  ;6.8 python3  ;6.4 bt_navigator  ;6.4 async_slam_tool  ;6.2 controller_serv  ;5.8 planner_server  ;5.2 esp32_new  ;
+('odom', 'base_footprint') 392 per 15 s; age (s): middle 0.007, 99% 0.225, worst 0.319
+('map', 'odom') 649 per 15 s; age (s): middle -0.400, 99% -0.120, worst -0.112
+== 14:57:07 6.10 57 C, free 3049 MB
+3048.6   ;42.7 python3  ;25.1 python3  ;16.8 ros2_control_no  ;14.2 ros2  ;10.2 async_slam_tool  ;7.6 ekf_node  ;6.8 python3  ;6.2 controller_serv  ;6.2 bt_navigator  ;5.6 planner_server  ;5.6 esp32_new  ;
+('map', 'odom') 751 per 15 s; age (s): middle -0.400, 99% -0.049, worst -0.037
+('odom', 'base_footprint') 439 per 15 s; age (s): middle 0.008, 99% 0.597, worst 0.715
+== 14:57:28 6.29 58 C, free 3075 MB
+3041.4   ;33.7 python3  ;27.1 python3  ;25.5 python3  ;20.8 ros2_control_no  ;20.0 ros2  ;12.0 bt_navigator  ;10.8 ekf_node  ;9.2 controller_serv  ;8.8 planner_server  ;8.6 async_slam_tool  ;7.8 python3  ;
+('odom', 'base_footprint') 451 per 15 s; age (s): middle 0.009, 99% 0.804, worst 0.938
+('map', 'odom') 750 per 15 s; age (s): middle -0.395, 99% 0.581, worst 0.590
+== 14:57:51 5.73 57 C, free 2928 MB
+2927.9   ;45.6 python3  ;30.7 python3  ;26.1 python3  ;24.1 python3  ;19.1 ros2_control_no  ;15.9 ros2  ;8.6 ekf_node  ;6.6 controller_serv  ;6.4 bt_navigator  ;6.0 python3  ;5.6 planner_server  ;
+('odom', 'base_footprint') 450 per 15 s; age (s): middle 0.009, 99% 0.418, worst 0.551
+('map', 'odom') 666 per 15 s; age (s): middle -0.395, 99% 0.490, worst 0.609
+== 14:58:14 5.42 60 C, free 2922 MB
+2915.8   ;56.6 python3  ;46.0 python3  ;30.9 python3  ;26.9 python3  ;23.1 controller_serv  ;21.7 ros2_control_no  ;17.7 ros2  ;15.5 async_slam_tool  ;12.5 bt_navigator  ;8.8 ekf_node  ;7.8 python3  ;
+('odom', 'base_footprint') 447 per 15 s; age (s): middle 0.008, 99% 0.586, worst 0.675
+('map', 'odom') 580 per 15 s; age (s): middle -0.405, 99% -0.327, worst -0.201
+== 14:58:36 6.09 58 C, free 2922 MB
+2921.7   ;45.3 python3  ;30.6 python3  ;25.8 python3  ;24.1 python3  ;19.3 ros2_control_no  ;16.3 ros2  ;8.3 ekf_node  ;6.4 bt_navigator  ;6.2 controller_serv  ;6.0 python3  ;5.8 async_slam_tool  ;
+('map', 'odom') 710 per 15 s; age (s): middle -0.402, 99% -0.284, worst -0.226
+('odom', 'base_footprint') 426 per 15 s; age (s): middle 0.009, 99% 0.019, worst 0.031
+== 14:58:58 5.88 61 C, free 2923 MB
+2919.9   ;53.8 python3  ;46.6 python3  ;33.1 python3  ;27.1 controller_serv  ;26.3 python3  ;21.5 ros2_control_no  ;17.3 ros2  ;14.7 async_slam_tool  ;13.1 bt_navigator  ;9.0 ekf_node  ;7.4 python3  ;
+('odom', 'base_footprint') 450 per 15 s; age (s): middle 0.009, 99% 0.228, worst 0.325
+('map', 'odom') 650 per 15 s; age (s): middle -0.401, 99% 0.446, worst 0.558
+== 14:59:22 6.27 59 C, free 3101 MB
+3622.3   ;

@@ -1,0 +1,6 @@
+time,test,run,verdict,numbers,answers,note,folder,commit,ros_log
+2026-12-30 12:26:37,order,,PASS,written by par.sh,,,,,
+2026-12-30 12:26:37,directions,,PASS,written by par.sh,,,,,
+2026-12-30 12:26:37,link,,PASS,written by par.sh,,,,,
+2026-12-30 12:26:37,lift,,PASS,written by par.sh,,,,,
+2026-12-30 12:28:17,map,,PASS,"back at the dock the map is 1 cm off the tape (at most 10): map 0.13 -0.08 1 deg, tape 0.12 -0.08. Map picture saved. Goal 6.77 1.66 90. Without the map: wheels alone 1 cm off, with gyro 6 cm. Largest jump of the map: 8 cm 3 deg before the goal, 4 cm 2 deg after it; Pi load 66% average, 100% most; 5 V: 5.08 to 5.09","Motor power ON, NOBODY in the room, in a door, at the dock or at the goal, one hand on the red button. Release it now. LED on: y | Motor power ON, hands away from the robot, one hand on the red button. Release it now. LED on: y | Tape: how far is the robot in FRONT of its outline, in cm (behind = -, exactly in it = 0): 12 | Tape: how far to the LEFT of it, in cm (right = -): -8",,1230_122649_map,unknown,1230_122639_ros_full.log

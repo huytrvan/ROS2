@@ -1,0 +1,8 @@
+time,test,run,verdict,numbers,answers,note,folder,commit,ros_log
+2026-12-30 12:27:37,order,,PASS,written by par.sh,,,,,
+2026-12-30 12:27:37,directions,,PASS,written by par.sh,,,,,
+2026-12-30 12:27:37,link,,PASS,written by par.sh,,,,,
+2026-12-30 12:27:37,lift,,PASS,written by par.sh,,,,,
+2026-12-30 12:28:10,lidar,,PASS,"lidar 7.3 per s (at least 6), commands 50 per s (at least 40); Pi load 14% average, 29% most; 5 V: 5.08 to 5.09",,,1230_122747_lidar,unknown,1230_122738_ros_full.log
+2026-12-30 12:29:47,map,,PASS,"back at the dock the map is 1 cm off the tape (at most 10): map 0.08 0.18 -1 deg, tape 0.07 0.18. Map picture saved. Goal 6.70 1.52 89. Without the map: wheels alone 2 cm off, with gyro 1 cm. Largest jump of the map: 3 cm 2 deg before the goal, 4 cm 2 deg after it; Pi load 19% average, 50% most; 5 V: 5.08 to 5.09","Motor power ON, NOBODY in the room, in a door, at the dock or at the goal, one hand on the red button. Release it now. LED on: y | Motor power ON, hands away from the robot, one hand on the red button. Release it now. LED on: y | Tape: how far is the robot in FRONT of its outline, in cm (behind = -, exactly in it = 0): 7 | Tape: how far to the LEFT of it, in cm (right = -): 18",,1230_122822_map,unknown,1230_122816_ros_full.log
+2026-12-30 12:30:18,people,,STOPPED,"panel.py does not start, see above. Nothing moved.; Pi load 25% average, 57% most; 5 V: 5.08 to 5.09",How many people walk around: 1,,1230_122947_people,unknown,1230_122816_ros_full.log

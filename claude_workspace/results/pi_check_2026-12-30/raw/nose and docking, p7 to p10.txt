@@ -1,0 +1,18 @@
+a people  fast  21% of time, nose off: middle  3.3, 90% 19.6, worst   45 deg; turn jitter 6.1 | last 1 m to the dock: turned 152 deg on the way, 7 on the spot, 29 cm backwards, 8 s
+a box     fast  21% of time, nose off: middle  3.3, 90%  3.8, worst   38 deg; turn jitter 6.8 | last 1 m to the dock: turned 159 deg on the way, 11 on the spot, 27 cm backwards, 8 s
+a people  fast  16% of time, nose off: middle 10.3, 90% 11.9, worst   23 deg; turn jitter 6.4 | last 1 m to the dock: turned 36 deg on the way, 147 on the spot, 0 cm backwards, 11 s
+a box     fast  14% of time, nose off: middle  9.6, 90% 15.8, worst   48 deg; turn jitter 6.8 | last 1 m to the dock: turned 18 deg on the way, 155 on the spot, 2 cm backwards, 11 s
+a people  fast  21% of time, nose off: middle  9.1, 90% 12.1, worst   47 deg; turn jitter 5.5 | last 1 m to the dock: turned 33 deg on the way, 140 on the spot, 0 cm backwards, 11 s
+a box     fast  13% of time, nose off: middle 11.2, 90% 13.3, worst   17 deg; turn jitter 4.6 | last 1 m to the dock: turned 28 deg on the way, 139 on the spot, 0 cm backwards, 11 s
+a people  fast  19% of time, nose off: middle  3.4, 90% 23.9, worst   47 deg; turn jitter 6.4 | last 1 m to the dock: turned 152 deg on the way, 10 on the spot, 26 cm backwards, 8 s
+a people  fast  19% of time, nose off: middle  3.4, 90%  3.8, worst   48 deg; turn jitter 4.5 | last 1 m to the dock: turned 158 deg on the way, 14 on the spot, 18 cm backwards, 8 s
+a box     fast  19% of time, nose off: middle  3.0, 90%  3.7, worst    5 deg; turn jitter 6.3 | last 1 m to the dock: turned 165 deg on the way, 11 on the spot, 30 cm backwards, 8 s
+p10 people last 1 m to the ward: turned 41 deg on the way, 25 on the last 8 cm, 9 s
+p10 box last 1 m to the ward: turned 25 deg on the way, 37 on the last 8 cm, 9 s
+p7 people last 1 m to the ward: turned 44 deg on the way, 39 on the last 8 cm, 9 s
+p7 box last 1 m to the ward: turned 20 deg on the way, 3 on the last 8 cm, 6 s
+p8 people last 1 m to the ward: turned 43 deg on the way, 33 on the last 8 cm, 9 s
+p8 box last 1 m to the ward: turned 30 deg on the way, 39 on the last 8 cm, 9 s
+p9 people last 1 m to the ward: turned 40 deg on the way, 34 on the last 8 cm, 9 s
+p9 people last 1 m to the ward: turned 35 deg on the way, 38 on the last 8 cm, 9 s
+p9 box last 1 m to the ward: turned 38 deg on the way, 36 on the last 8 cm, 9 s

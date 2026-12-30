@@ -1,0 +1,7 @@
+time,test,run,verdict,numbers,answers,note,folder,commit,ros_log
+2026-12-30 12:13:09,order,,PASS,written by par.sh,,,,,
+2026-12-30 12:13:09,directions,,PASS,written by par.sh,,,,,
+2026-12-30 12:13:09,link,,PASS,written by par.sh,,,,,
+2026-12-30 12:13:09,lift,,PASS,written by par.sh,,,,,
+2026-12-30 12:13:49,lidar,,PASS,"lidar 7.3 per s (at least 6), commands 50 per s (at least 40); Pi load 60% average, 100% most; 5 V: 5.08 to 5.09",,,1230_121324_lidar,unknown,1230_121313_ros_full.log
+2026-12-30 12:15:36,map,,LOOK,"back at the dock the map is 1 cm off the tape (at most 10): map -0.02 0.22 1 deg, tape -0.02 0.21. Map picture saved. Goal 6.37 1.79 89. Without the map: wheels alone 93 cm off, with gyro 30 cm. Largest jump of the map: 26 cm 3 deg before the goal, 18 cm 2 deg after it. Look at room.pgm: double walls? Then ~/t map again; Pi load 72% average, 100% most; 5 V: 5.08 to 5.09","Motor power ON, NOBODY in the room, in a door, at the dock or at the goal, one hand on the red button. Release it now. LED on: y | Motor power ON, hands away from the robot, one hand on the red button. Release it now. LED on: y | Tape: how far is the robot in FRONT of its outline, in cm (behind = -, exactly in it = 0): -2 | Tape: how far to the LEFT of it, in cm (right = -): 21",,1230_121404_map,unknown,1230_121354_ros_full.log

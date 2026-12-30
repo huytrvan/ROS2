@@ -64,12 +64,13 @@ controller_server:
     # - How MPPI works: each time NAV2 tries 'batch_size' random paths, then scores them with the critics and finally, drives ExcelBot using the weighted average of those paths.
     FollowPath:
       plugin: "nav2_mppi_controller::MPPIController"
+      transform_tolerance: 1.0 # [BUG] s. How long it waits for the place on the map. With the default 0.1 the Pi 5 gave up on a free way, because slam_toolbox was busy for a moment (F85).
       motion_model: "Omni" # [NOTE] Use this because mecanum wheels can also drive sideways.
       batch_size: 1000 # [NOTE] 500 touched a wall in our test, 2000 is smoother but needs twice the processor time. 1000 is a nice heuristic middle ground.
       wz_max: 1.5
-      vy_max: 0.1 # [NOTE] With 0.2 the robot drove the corridors crabwise, nose 20 degrees off. So it has to turn into the direction it drives.
+      vy_max: 0.03 # [NOTE] It always slides as fast as it may, so the nose is off by atan(vy_max / 0.5): 22 degrees with 0.2, 10 with 0.1, 3 with 0.03. deliver.py and decide.py still slide sideways, they do not use this limit.
       prune_distance: 2.5 # [NOTE] m of the route that MPPI looks at. The local_costmap (5 x 5 m) must be larger, else the robot slows down for the end of the picture.
-      vx_min: -0.1 # [NOTE] Only to park: with 0.0 it stood still for minutes when the goal was 5 cm behind it. The lidar cannot see behind the robot, so give_way.py stops it after 15 cm backwards.
+      vx_min: -0.1 # [NOTE] Only to park: with 0.0 it stood still for minutes when the goal was 5 cm behind it. The mast hides a part of what is behind the robot, so decide.py stops it after 40 cm backwards.
       critics: [
         "ConstraintCritic", # [NOTE] Constraint (within the speed limits)
         "CostCritic", # [NOTE] Cost (away from obstacles)
@@ -152,6 +153,7 @@ global_costmap:
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
         map_subscribe_transient_local: True
+        footprint_clearing_enabled: True # [NOTE] Where the robot stands is no wall. Somebody who stood in the dock stays in SLAM's map as a wall, then Nav2 found no way out of the dock any more (F95).
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 1.5 # [NOTE] Low and wide: the cheapest way is the middle of the corridor, so the route is straight and parallel to the walls.

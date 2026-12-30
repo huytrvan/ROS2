@@ -1,0 +1,6 @@
+# /tf has several senders with different settings. Without this, ros2 bag takes the setting of the first one and loses all the others (F74).
+/tf:
+  history: keep_last
+  depth: 1000
+  reliability: reliable
+  durability: volatile

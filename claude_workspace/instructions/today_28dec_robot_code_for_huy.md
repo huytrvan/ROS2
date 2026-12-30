@@ -846,7 +846,7 @@ Roll one wheel forward at a time. The first four numbers must be **front right, 
 | Right number, negative | Encoder wires A and B of that wheel swapped, Harry |
 | Another number changes | The ESP32 runs other code or pins. **Stop**, fix it before any motor power |
 | Nothing changes, front right | The pins again (end of part B). **Stop**, no motor power |
-| Nothing changes, another wheel | A loose plug, or a missing pull-up resistor at a rear encoder (pins 34, 35, 36, 39 have none inside the ESP32), or the encoders have no power without the battery. Then take the motor wires off the four drivers first, switch on, and repeat. **Not** with the motors connected |
+| Nothing changes, another wheel | A loose plug, or a missing pull-up resistor at one of the two **right** wheels (pins 34, 35 rear right, 36, 39 front right, they have none inside the ESP32), or the encoders have no power without the battery. Then take the motor wires off the four drivers first, switch on, and repeat. **Not** with the motors connected |
 
 **F2. Wheels in the air, slow.** Terminal 1 on the Pi:
 ```bash
@@ -1005,6 +1005,7 @@ Copied by Claude, because Huy asked for the cascade. Tested on a pretend robot (
 Now in `thursday_31dec_full_run_for_huy.md`, with the plan for Thursday.
 
 ### G3. Before the door tag test (Thursday, U9)
+- First step A12 of `thursday_31dec_full_run_for_huy.md`: without it only tags 0 and 1 are seen.
 - `rmitbot_vision/config/apriltag_params.yaml`: `size` is 0.1296 since 29 Dec (from lesson 6). Measure the black square of the printed tag with a ruler, and change it if it differs.
 - `config/camera_param.yaml`: `video_device` is `/dev/video2`. Find the right one on the Pi with `v4l2-ctl --list-devices`.
 - `config/ostwebcam.yaml` is the past team's lens (focal length 722). You measured 464 on 24 Dec, but that file is only on the school PC, closed until 4 Jan. Calibrate again (`../methods/webcam_check.md`), else distances are about 1.5 times too long.

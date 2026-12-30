@@ -1,0 +1,19 @@
+2887.9 
+42.6  /usr/bin/python3 -u exp9/day_test/../robot_tests/day.py box
+26.0  /usr/bin/python3 ws_b/install/rmitbot_navigation/lib/rmitbot_navigation/deliver.py 6.72 1
+25.0  /usr/bin/python3 -u exp9/robot_tests/record.py drive
+21.9  lib/controller_manager/ros2_control_node --ros-args --params-file /tmp/launch_params_yj33
+21.2  python3 ws_b/install/rmitbot_navigation/lib/rmitbot_navigation/decide.py --ros-args -r __
+15.9  /usr/bin/python3 bin/ros2 bag record --disable-keyboard-controls -o p14/a/results/1230_14
+9.6  lib/robot_localization/ekf_node --ros-args -r __node:=ekf_filter_node --params-file ws_b/i
+8.9  lib/nav2_bt_navigator/bt_navigator --ros-args -r __node:=bt_navigator --params-file /tmp/l
+7.8  lib/nav2_controller/controller_server --ros-args -r __node:=controller_server --params-fil
+7.1  python3 ws_b/install/rmitbot_controller/lib/rmitbot_controller/accel_limit.py --ros-args -
+6.9  lib/nav2_planner/planner_server --ros-args -r __node:=planner_server --params-file /tmp/la
+6.6  lib/slam_toolbox/async_slam_toolbox_node --ros-args -r __node:=slam_toolbox -r __ns:=/ --p
+6.3  lib/nav2_lifecycle_manager/lifecycle_manager --ros-args -r __node:=lifecycle_manager_navig
+6.1  lib/nav2_behaviors/behavior_server --ros-args -r __node:=behavior_server --params-file /tm
+6.1  python3 lag.py
+6.0  python3 -u exp9/day_test/try_day.py p14/a map people box
+5.7  esp32_new p14/a/esp32 p14/a/true.csv
+5.4  lib/nav2_smoother/smoother_server --ros-args -r __node:=smoother_server --params-file /tmp

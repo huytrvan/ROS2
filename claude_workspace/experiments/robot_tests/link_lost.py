@@ -2,7 +2,7 @@
 """Test U6 on the Pi, ROS OFF, WHEELS IN THE AIR: does the ESP32 brake by itself when the commands stop?
     python3 link_lost.py [SPEED in m/s, default 0.1]
 Speeds all wheels up, holds 2 s, then goes silent and only listens. Saves ~/results/DATE_link_lost_SPEED.csv.
-If the ESP32 does not brake within 1 s, this program brakes for it. The hand stays on the main switch anyway."""
+If the ESP32 does not brake within 1 s, this program brakes for it. The hand stays on the red button anyway."""
 import os, subprocess, sys, time
 import serial
 
@@ -32,7 +32,7 @@ def speeds(line):
 def open_port(name):
     """On the Pi the USB chip can send garbage after it was plugged in. Opening the port again cures it."""
     for _ in range(5):
-        port, data, end = serial.Serial(name, 115200, timeout=0), b'', time.monotonic() + 2
+        port, data, end = serial.Serial(name, 115200, timeout=0), b'', time.monotonic() + 10      # after a restart the gyro needs about 5 s (calculated, F70)
         while time.monotonic() < end:
             data += port.read(port.in_waiting or 0)
             if any(speeds(l.decode('ascii', 'replace').strip()) for l in data.split(b'\n')[:-1]):
@@ -48,7 +48,7 @@ def main():
         sys.exit('The speed must be above 0 and at most 0.5 m/s.')
     goal = speed / R
     try:
-        if subprocess.run(['pgrep', '-f', 'ros2_control_node'], capture_output=True).returncode == 0:
+        if 'RESULTS' not in os.environ and subprocess.run(['pgrep', '-f', 'ros2_control_node'], capture_output=True).returncode == 0:      # day.py has looked already
             sys.exit('ROS is still running and uses the same cable. Stop it first (Ctrl+C in its window).')
     except FileNotFoundError:
         pass
@@ -61,19 +61,21 @@ def main():
         while time.monotonic() < end:
             for v in filter(None, map(speeds, read_lines(port, rest))):
                 if max(map(abs, v)) > 0.1:
-                    sys.exit(f'!! MAIN SWITCH OFF. A wheel turns, and nothing was sent: {v}')
+                    sys.exit(f'!! PRESS THE RED BUTTON. A wheel turns, and nothing was sent: {v}')
                 return v
             time.sleep(0.01)
         sys.exit('No wheel speeds from the ESP32 in 10 s. Is the cable loose, or ROS still running?')
 
     print('Waiting for the ESP32 (opening the port can restart it) ...')
     standing()
-    if input('Wheels in the air, one hand on the main switch, motor power on? Type yes: ').strip() != 'yes':
+    print('Wheels in the air, one hand on the red button, motor power on (button released, LED on)? Type yes:')      # a whole line: day.py waits for it
+    if input().strip() != 'yes':
         sys.exit('Stopped, nothing was sent.')
     first = standing()                      # again: the motor power may have come on only now
 
-    os.makedirs(os.path.expanduser('~/results'), exist_ok=True)
-    path = os.path.expanduser(time.strftime(f'~/results/%m%d_%H%M%S_link_lost_{speed:g}.csv'))
+    folder = os.path.expanduser(os.environ.get('RESULTS', '~/results'))
+    os.makedirs(folder, exist_ok=True)
+    path = folder + time.strftime(f'/%m%d_%H%M%S_link_lost_{speed:g}.csv')
     file = open(path, 'w', buffering=1)
     file.write('time_s,sent_rad_s,front_right,front_left,rear_right,rear_left,event\n')
     start, sent, port.write_timeout = time.monotonic(), 0.0, 0.5
@@ -115,7 +117,7 @@ def main():
         fault = drive(goal, 2.0)
         if fault:
             sent = 0.0                      # at once, the wheels are in the air
-            print(f'!! MAIN SWITCH OFF. {fault}, wheel speeds: {last["v"]}')
+            print(f'!! PRESS THE RED BUTTON. {fault}, wheel speeds: {last["v"]}')
             file.write(f'{t():.3f},,,,,,{fault}\n')
             return
         file.write(f'{t():.3f},,,,,,SILENT\n')

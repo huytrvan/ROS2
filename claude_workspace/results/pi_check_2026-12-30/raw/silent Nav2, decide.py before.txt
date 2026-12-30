@@ -1,0 +1,5 @@
+silent 0.0 s, 0.75 m free: drove on 0.61 m, ends +0.14 m before it
+silent 0.4 s, 0.75 m free: drove on 0.61 m, ends +0.14 m before it
+silent 1.0 s, 0.75 m free: drove on 0.61 m, ends +0.14 m before it
+silent 1.0 s, 0.65 m free: drove on 0.56 m, ends +0.09 m before it
+silent 3.0 s, 3.0 m free: drove on 1.78 m, ends +1.22 m before it

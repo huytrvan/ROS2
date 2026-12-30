@@ -31,6 +31,7 @@ Get a file back with `git show 0bb7e49:ed3_lab_ws/<path>`:
 
 ## Pi 5 optimization: ideas to measure first, not decisions
 Measure before changing anything: `htop` per node (ASM1 U24), `ros2 topic hz` and `ros2 topic bw` for the big topics.
+- **Measured on 30 Dec:** load per program and one setting tried: `../results/pi_check_2026-12-30/README.md`, last section. The Python programs that listen to every position message cost the most, not Nav2.
 - Run only what must be on the robot (ESP32 link, controllers, EKF, lidar, camera driver); RViz stays on the PC. Where SLAM and
   Nav2 run (Pi or PC) is a trade between Pi load and Wi-Fi dropouts.
 - Build with `--cmake-args -DCMAKE_BUILD_TYPE=Release`.
@@ -43,3 +44,4 @@ Measure before changing anything: `htop` per node (ASM1 U24), `ros2 topic hz` an
 - **Place on the map:** slam_toolbox with `mode: localization` and the saved map, with the three matcher values of F49. AMCL lost the place in the big ward (F47). Settings that work: `experiments/amcl_replay/u_slam_angle_blur.yaml`. Measure again on the real robot, and its load on the Pi.
 - **Nav2 footprint:** the robot's true shape instead of `robot_radius: 0.3` once it must work in narrow places (F46): `"[[0.17, 0.205], [0.17, -0.205], [-0.17, -0.205], [-0.195, -0.08], [-0.195, 0.08], [-0.17, 0.205]]"`, and `CostCritic: consider_footprint: true`.
 - **Loading (Huy, 23 Dec 2026):** the pharmacist loads the robot at its dock (ASM1). Automatic pick-up at the rack is future work; `slide.py` is the first step towards it. One rule: a person or the robot in an aisle, never both.
+- **Never drive where there is no map (F77, open):** `allow_unknown: false` for the planner together with the saved map and `rolling_window: false`. Try it in the simulation first.

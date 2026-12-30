@@ -1,0 +1,6 @@
+time,test,run,verdict,numbers,answers,note,folder,commit,ros_log
+2026-12-30 11:34:12,order,,PASS,written by par.sh,,,,,
+2026-12-30 11:34:12,directions,,PASS,written by par.sh,,,,,
+2026-12-30 11:34:12,link,,PASS,written by par.sh,,,,,
+2026-12-30 11:34:35,kill,,STOPPED,"Ctrl+C; Pi load 95% average, 100% most; 5 V: 5.08 to 5.09","Motor power ON, all wheels in the AIR, one hand on the red button. Release it now. LED on: y",,1230_113423_kill,unknown,1230_113414_ros_drive.log
+2026-12-30 11:35:00,kill,,PASS,"seen by eye, times from the film; Pi load 93% average, 99% most; 5 V: 5.08 to 5.09","Motor power ON, all wheels in the AIR, one hand on the red button. Release it now. LED on: y | Did all four wheels brake softly together, for about 1 s, and stay still: y",,1230_113446_kill,unknown,1230_113438_ros_drive.log

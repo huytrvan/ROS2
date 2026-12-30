@@ -1,0 +1,78 @@
+== 12:49:03 9.55 58 C, free 3475 MB
+3100.3   ;26.7 python3  ;24.7 twist_stamper  ;23.5 python3  ;23.1 spawner  ;21.3 ros2_control_no  ;20.9 python3  ;15.5 planner_server  ;15.3 ros2  ;13.9 controller_serv  ;13.7 bt_navigator  ;13.1 async_slam_tool  ;
+('odom', 'base_footprint') 419 per 15 s; age (s): middle 0.010, 99% 0.057, worst 0.072
+('map', 'odom') 679 per 15 s; age (s): middle -0.403, 99% -0.309, worst -0.066
+== 12:49:25 12.13 60 C, free 2962 MB
+2992.6   ;42.3 python3  ;25.3 python3  ;16.4 ros2_control_no  ;13.4 ros2  ;10.4 python3  ;9.2 async_slam_tool  ;7.8 ekf_node  ;6.6 bt_navigator  ;6.4 controller_serv  ;6.2 python3  ;5.6 planner_server  ;
+('odom', 'base_footprint') 450 per 15 s; age (s): middle 0.009, 99% 0.886, worst 1.024
+('map', 'odom') 675 per 15 s; age (s): middle -0.396, 99% 1.357, worst 1.595
+== 12:49:47 10.45 57 C, free 2959 MB
+2978.6   ;43.9 python3  ;25.3 python3  ;16.8 ros2_control_no  ;14.0 ros2  ;10.6 python3  ;8.0 ekf_node  ;6.6 bt_navigator  ;6.4 controller_serv  ;6.0 python3  ;5.8 planner_server  ;5.2 esp32_new  ;
+('odom', 'base_footprint') 450 per 15 s; age (s): middle 0.009, 99% 0.266, worst 0.333
+('map', 'odom') 649 per 15 s; age (s): middle -0.401, 99% -0.157, worst -0.078
+== 12:50:09 12.32 58 C, free 2956 MB
+2989.9   ;43.7 python3  ;25.9 python3  ;17.0 ros2_control_no  ;14.2 ros2  ;13.0 python3  ;8.2 ekf_node  ;6.8 async_slam_tool  ;6.6 bt_navigator  ;6.4 controller_serv  ;6.0 python3  ;5.8 planner_server  ;
+('map', 'odom') 743 per 15 s; age (s): middle -0.403, 99% -0.156, worst -0.140
+('odom', 'base_footprint') 417 per 15 s; age (s): middle 0.008, 99% 0.223, worst 0.334
+== 12:50:31 8.89 57 C, free 2961 MB
+3029.2   ;40.2 python3  ;26.1 python3  ;16.9 ros2_control_no  ;16.5 async_slam_tool  ;12.7 ros2  ;8.0 ekf_node  ;6.8 bt_navigator  ;6.4 controller_serv  ;6.2 python3  ;5.8 planner_server  ;5.4 esp32_new  ;
+('map', 'odom') 748 per 15 s; age (s): middle -0.398, 99% -0.075, worst -0.013
+('odom', 'base_footprint') 434 per 15 s; age (s): middle 0.008, 99% 0.306, worst 0.343
+== 12:50:52 7.60 58 C, free 2960 MB
+3077.6   ;27.6 ros2_control_no  ;27.0 python3  ;27.0 python3  ;21.6 ros2  ;12.5 ekf_node  ;11.9 bt_navigator  ;10.9 async_slam_tool  ;10.7 controller_serv  ;9.1 planner_server  ;8.9 python3  ;8.3 lifecycle_manag  ;
+('map', 'odom') 745 per 15 s; age (s): middle -0.398, 99% 0.039, worst 0.119
+('odom', 'base_footprint') 365 per 15 s; age (s): middle 0.012, 99% 0.125, worst 0.393
+== 12:51:14 10.84 61 C, free 2840 MB
+2910.7   ;44.6 python3  ;26.3 python3  ;24.9 python3  ;24.7 python3  ;18.9 ros2_control_no  ;15.7 ros2  ;9.0 ekf_node  ;7.6 bt_navigator  ;6.6 controller_serv  ;6.0 planner_server  ;5.8 python3  ;
+('odom', 'base_footprint') 405 per 15 s; age (s): middle 0.009, 99% 0.200, worst 0.314
+('map', 'odom') 661 per 15 s; age (s): middle -0.404, 99% -0.083, worst 0.058
+== 12:51:36 10.85 61 C, free 2840 MB
+2908.1   ;47.6 python3  ;42.8 python3  ;34.5 python3  ;24.3 async_slam_tool  ;24.1 python3  ;23.3 controller_serv  ;21.3 ros2_control_no  ;15.5 ros2  ;13.3 bt_navigator  ;9.2 ekf_node  ;8.2 python3  ;
+('odom', 'base_footprint') 417 per 15 s; age (s): middle 0.012, 99% 0.274, worst 0.340
+('map', 'odom') 690 per 15 s; age (s): middle -0.388, 99% 0.643, worst 0.712
+== 12:51:58 12.95 60 C, free 2833 MB
+2906.7   ;42.8 python3  ;30.3 python3  ;26.5 python3  ;24.9 python3  ;20.9 ros2_control_no  ;15.7 ros2  ;8.8 ekf_node  ;7.2 python3  ;6.8 bt_navigator  ;6.6 controller_serv  ;6.4 async_slam_tool  ;
+('map', 'odom') 751 per 15 s; age (s): middle -0.404, 99% -0.144, worst -0.020
+('odom', 'base_footprint') 385 per 15 s; age (s): middle 0.008, 99% 0.085, worst 0.184
+== 12:52:21 16.00 60 C, free 2836 MB
+2903.1   ;43.4 python3  ;43.2 python3  ;29.5 python3  ;24.5 python3  ;22.1 ros2_control_no  ;17.9 controller_serv  ;15.7 ros2  ;10.8 bt_navigator  ;9.2 ekf_node  ;8.0 async_slam_tool  ;7.4 python3  ;
+('odom', 'base_footprint') 451 per 15 s; age (s): middle 0.012, 99% 0.054, worst 0.072
+('map', 'odom') 738 per 15 s; age (s): middle -0.388, 99% 0.466, worst 0.595
+== 12:52:44 15.76 62 C, free 2868 MB
+2871.4   ;40.4 python3  ;29.1 python3  ;28.7 python3  ;25.1 python3  ;19.3 python3  ;19.1 ros2_control_no  ;15.3 ros2  ;11.6 async_slam_tool  ;9.2 ekf_node  ;8.0 python3  ;7.8 controller_serv  ;
+('map', 'odom') 710 per 15 s; age (s): middle -0.392, 99% 0.486, worst 0.620
+('odom', 'base_footprint') 449 per 15 s; age (s): middle 0.012, 99% 1.335, worst 1.466
+== 12:53:07 16.45 60 C, free 2970 MB
+2943.4   ;43.6 python3  ;26.9 python3  ;23.9 python3  ;22.3 python3  ;20.9 ros2_control_no  ;19.1 ros2  ;16.7 python3  ;12.4 ekf_node  ;10.2 async_slam_tool  ;10.0 controller_serv  ;10.0 bt_navigator  ;
+('map', 'odom') 707 per 15 s; age (s): middle -0.393, 99% 0.304, worst 0.713
+('odom', 'base_footprint') 431 per 15 s; age (s): middle 0.010, 99% 1.089, worst 1.179
+== 12:53:29 17.20 61 C, free 2862 MB
+2868.0   ;42.8 python3  ;29.7 python3  ;24.5 python3  ;23.3 python3  ;19.3 ros2_control_no  ;17.3 python3  ;15.3 ros2  ;9.0 ekf_node  ;7.6 bt_navigator  ;7.2 async_slam_tool  ;7.0 planner_server  ;
+('odom', 'base_footprint') 370 per 15 s; age (s): middle 0.011, 99% 0.273, worst 0.642
+('map', 'odom') 612 per 15 s; age (s): middle -0.384, 99% 0.102, worst 0.429
+== 12:53:51 17.72 63 C, free 2862 MB
+2868.1   ;42.9 async_slam_tool  ;42.5 python3  ;38.2 python3  ;29.0 python3  ;23.7 python3  ;23.7 controller_serv  ;22.5 ros2_control_no  ;20.1 python3  ;13.7 bt_navigator  ;13.5 ros2  ;9.5 ekf_node  ;
+('odom', 'base_footprint') 423 per 15 s; age (s): middle 0.008, 99% 2.165, worst 2.279
+('map', 'odom') 700 per 15 s; age (s): middle -0.394, 99% 0.992, worst 1.803
+== 12:54:14 12.97 62 C, free 2859 MB
+2872.9   ;41.4 python3  ;31.5 python3  ;25.1 python3  ;24.3 python3  ;21.1 ros2_control_no  ;17.5 python3  ;14.9 ros2  ;9.8 ekf_node  ;9.2 async_slam_tool  ;9.0 controller_serv  ;8.2 planner_server  ;
+('odom', 'base_footprint') 446 per 15 s; age (s): middle 0.010, 99% 0.072, worst 0.111
+('map', 'odom') 743 per 15 s; age (s): middle -0.402, 99% -0.277, worst -0.226
+== 12:54:36 10.72 62 C, free 2860 MB
+2862.8   ;42.1 python3  ;28.7 python3  ;26.7 python3  ;24.6 python3  ;23.6 python3  ;20.2 ros2_control_no  ;15.2 ros2  ;9.4 ekf_node  ;8.2 bt_navigator  ;8.2 async_slam_tool  ;7.4 controller_serv  ;
+('map', 'odom') 733 per 15 s; age (s): middle -0.405, 99% -0.227, worst 0.058
+('odom', 'base_footprint') 420 per 15 s; age (s): middle 0.008, 99% 0.050, worst 0.370
+== 12:54:58 11.69 60 C, free 2861 MB
+2864.8   ;39.9 python3  ;33.9 python3  ;25.5 python3  ;24.6 python3  ;23.0 ros2_control_no  ;22.8 python3  ;14.8 ros2  ;11.2 async_slam_tool  ;11.0 bt_navigator  ;10.0 ekf_node  ;8.6 controller_serv  ;
+('odom', 'base_footprint') 426 per 15 s; age (s): middle 0.010, 99% 1.350, worst 1.388
+('map', 'odom') 571 per 15 s; age (s): middle -0.398, 99% 0.039, worst 0.057
+== 12:55:20 19.61 61 C, free 2862 MB
+2843.7   ;41.7 python3  ;28.3 python3  ;26.1 python3  ;24.4 python3  ;23.6 python3  ;21.0 ros2_control_no  ;14.4 ros2  ;8.8 ekf_node  ;8.0 bt_navigator  ;7.8 async_slam_tool  ;7.6 controller_serv  ;
+('map', 'odom') 751 per 15 s; age (s): middle -0.388, 99% -0.052, worst 0.030
+('odom', 'base_footprint') 385 per 15 s; age (s): middle 0.010, 99% 0.044, worst 0.053
+== 12:55:42 15.11 63 C, free 2857 MB
+2866.1   ;42.6 python3  ;40.8 async_slam_tool  ;35.9 python3  ;29.9 python3  ;28.1 python3  ;23.7 ros2_control_no  ;23.5 controller_serv  ;19.7 python3  ;15.3 bt_navigator  ;12.0 ros2  ;10.8 ekf_node  ;
+('odom', 'base_footprint') 417 per 15 s; age (s): middle 0.010, 99% 1.208, worst 1.343
+('map', 'odom') 684 per 15 s; age (s): middle -0.390, 99% 1.252, worst 1.270
+== 12:56:04 17.37 60 C, free 3082 MB
+3481.9   ;20.6 python3  ;8.4 ros2  ;7.8 python3  ;4.6 esp32_new  ;

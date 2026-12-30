@@ -1,0 +1,5 @@
+time,test,run,verdict,numbers,answers,note,folder,commit,ros_log
+2026-12-30 17:57:54,start,,PASS,"1 of 1 starts, ESP32 answers after 1.1 s; Pi load 48% average, 97% most; 5 V: 5.08 to 5.09",,,1230_175744_start,unknown,1230_175745_ros_drive.log
+2026-12-30 17:58:07,order,,PASS,"all four: right wheel, positive; Pi load 37% average, 51% most; 5 V: 5.08 to 5.09",,,1230_175754_order,unknown,1230_175745_ros_drive.log
+2026-12-30 17:58:27,directions,,PASS,"all four directions right; Pi load 38% average, 52% most; 5 V: 5.08 to 5.09","Motor power ON, all wheels in the AIR, one hand on the red button. Release it now. LED on: y | Did all four turn as written above: y | Did all four turn as written above: y | Did all four turn as written above: y | Did all four turn as written above: y",,1230_175807_directions,unknown,1230_175745_ros_drive.log
+2026-12-30 17:58:36,link,,FAIL,"0.1 m/s FAIL FAIL all wheels stand still 1.1 s after the last command and stay still (at most 0.9 s); Pi load 29% average, 36% most; 5 V: 5.08 to 5.09","Motor power ON, all wheels in the AIR, one hand on the red button. Release it now. LED on: y",,1230_175829_link,unknown,1230_175745_ros_drive.log
