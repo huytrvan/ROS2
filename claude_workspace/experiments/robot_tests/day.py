@@ -72,30 +72,35 @@ def hand_on_switch(where):
         raise SystemExit('Stopped, nothing moved.')
 
 
-SHEET = {       # where a person writes by hand: the headings of "test sheet Wednesday 30 Dec.docx". A test that is not here: the Pi saves everything
+STOPWATCH = 'stopwatch from Load until it drives'
+SHEET = {       # where a person writes by hand: the headings of "test sheet Wednesday 30 Dec.docx", and what must be measured while the test runs. A test that is not here: the Pi saves everything
     'kill': 'section 2 (Air), all four columns, from the film',
-    'drive': 'section 3 (Floor), "Stopping distance", line ~/t drive NAME. With a strip on the floor: table "strip"',
-    'map': 'section 4 (The map), lines A, B and C: three distances with the tape',
-    'empty': 'section 5 (The deliveries), line "empty"', 'box': 'section 5 (The deliveries), line "box"',
-    'nobadge': 'section 5 (The deliveries), line "nobadge"', 'blocked': 'section 5 (The deliveries), line "blocked"',
-    'people': 'section 5 (The deliveries), line "LINE". In three deliveries with people also section 6 (The hand-over): height, tray floor, photo',
-    'demo': 'section 5 (The deliveries), the next free line "more", write "demo" beside it',
-    'tray': 'section 7 (Tray up), the whole table, then the height of the tray floor below it',
-    'early': 'section 7 (Tray up), the last line: early lift'}
-SHEET_AFTER = {'check': 'section 1 (Before the first start), all four lines', 'floor': 'section 3 (Floor): now ~/t drive for the stopping distance, then "Warm parts"', 'off': 'section 8 (At the end)'}
+    'drive': 'section 3 (Floor), "Stopping distance", line ~/t drive NAME: press k exactly on a tape line, measure from the line. After the last one: "Warm parts"',
+    'map': 'section 4 (The map), lines A, B, C: three straight distances with the tape, wall to wall or door width',
+    'empty': f'section 5 (The deliveries), line "empty": {STOPWATCH}, did the card open the lock',
+    'box': f'section 5 (The deliveries), line "box": {STOPWATCH}, did the card open the lock',
+    'nobadge': f'section 5 (The deliveries), line "nobadge": {STOPWATCH}', 'blocked': f'section 5 (The deliveries), line "blocked": {STOPWATCH}',
+    'people': f'section 5 (The deliveries), LINE: {STOPWATCH}, did the card open the lock, closest to a person in cm. '
+              'In three of them also section 6 (The hand-over): photo from the side WHILE the person takes the item, height of the tray floor WHILE it is up. In one of them: the table "without Wi-Fi"',
+    'demo': f'section 5 (The deliveries), LINE, write "demo" beside it: {STOPWATCH}, did the card open the lock',
+    'tray': 'section 7 (Tray up), the whole table. Then the height of the tray floor when it is down',
+    'early': 'section 7 (Tray up), the last line. Watch the last metre: does the mast swing or the box slide'}
+SHEET_AFTER = {'check': 'section 1 (Before the first start), all four lines', 'floor': 'section 3 (Floor): now ~/t drive once and ~/t drive 0.5 twice for the stopping distance, then "Warm parts"', 'off': 'section 8 (At the end)'}
 
 
 def sheet(test, name=''):
     """The place on the sheet, or ''"""
-    line = 'people'
-    if test == 'people':                # the first one has its own line, then more 1, more 2 ...
+    line = 'line "people"' if test == 'people' else 'line "more 1"'
+    if test in ('people', 'demo'):      # the first with people has its own line. All others, also a demo: more 1, more 2 ...
         since = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time.time() - 16 * 3600))
         try:
-            n = sum(q['test'] == 'people' and q['time'] > since and q['verdict'] != 'STOPPED' for q in csv.DictReader(open(f'{RESULTS}/results.csv')))
+            before = [q['test'] for q in csv.DictReader(open(f'{RESULTS}/results.csv')) if q['test'] in ('people', 'demo') and q['time'] > since and q['verdict'] != 'STOPPED']
         except OSError:
-            n = 0
-        line = f'more {n}' if n else line
-    return SHEET.get(test, '').replace('NAME', name).replace('LINE', line)
+            before = []
+        n = len(before) + ('people' not in before)      # the line "people" stays free until the first with people
+        if test == 'demo' or 'people' in before:
+            line = f'line "more {n}"' if n <= 8 else 'below the table, the lines are used up'
+    return SHEET.get(test, '').replace('NAME', '(0.2 m/s)' if name == '0.2' else name).replace('LINE', line)
 
 
 class Run:
@@ -1178,7 +1183,7 @@ def lift():
 def tray():
     """U23 while lifting, then the tray stays at the top for the tests by hand. After the deliveries: something may break here."""
     if not lift_ok():
-        return say('No /dev/esp_lift, or `lift` has not passed: left out. Move the tray to the top by hand for the tests on the sheet.')
+        return say('No /dev/esp_lift, or `lift` has not passed: left out. Move the tray to the top by hand for the tests on the sheet.\nSHEET: ' + SHEET['tray'])
     with Run('tray') as r:
         ready('Motor power OFF: press the red button. Opening the cable can restart the lift ESP32')
         l = Lift()
@@ -1538,9 +1543,9 @@ def group(names):
         if name not in GO_ON or not ask(f'{name} did not pass. Go on with the next test', 'yes'):
             raise SystemExit(f'Stopped at {name}. Repair, then the same command again: it goes on here.')
     print('\nThis part is done.')
-    if names is GROUPS['floor']:
-        print('SHEET: ' + SHEET_AFTER['floor'])
     overview()
+    if names is GROUPS['floor']:        # last, else it is off the screen
+        print('SHEET: ' + SHEET_AFTER['floor'])
 
 
 def overview():

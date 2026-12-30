@@ -918,3 +918,4 @@ Somebody stepped in front while the tray rose (`FAULT=at_door`): waited, went on
 - **A drop does not stop the robot:** ROS on the Pi runs with `LOCALHOST`, the tests run in `tmux`. Only the keys for the lid and the badge do not arrive in that time.
 - **New address after a restart** (`.44`, then `.123`): the name `pi.mshome.net` always works with the hotspot of Windows.
 - Sources: Intel Community threads 110519 and 114135, flaviof.com "five wrong theories about a raspberry pi wifi problem" (power saving off made it faster but did not end the drops, a watchdog did help).
+**30 Dec, 19:05, first real drop:** the watchdog saw four missing answers from 19:04:55, connected again at 19:05:07, "not connected yet" at 19:05:28, then silent, so the connection was back. About 40 s. Whether anybody touched the laptop then is not known. The cause of the drop is still not proven.
