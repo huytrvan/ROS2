@@ -1,0 +1,30 @@
+
+########## ~/t demo
+   [operator parks, really at 6.78 1.51 89]
+   [operator parks, really at -0.10 -0.12 360]
+    106 s Load
+   [lock: OPEN, tray at 1.00]
+   [lock: shut, tray at 1.00]
+    117 s Lower tray
+    124 s Drive to ward
+    138 s Approach, 0.2 m/s
+    151 s Raise tray
+    157 s Badge
+   [lock: OPEN, tray at 1.00]
+    160 s Pick up
+   [lock: shut, tray at 1.00]
+   [lock: shut, tray at 1.00]
+    164 s Lower tray
+    171 s Return
+    185 s Approach, 0.2 m/s
+    196 s Delivered
+   demo: closest to a wall, box or person 0.35 m; fastest while the tray was not down 0.00 m/s
+   demo: ended with 0 after 201 s
+order          PASS    written by par.sh
+directions     PASS    written by par.sh
+link           PASS    written by par.sh
+lift           PASS    written by par.sh
+dock_tag       PASS    AprilTag 0 is 1.93 m ahead of the camera and 32 cm to the left; Pi load 10% average, 27% most; 5 V: 5.08 to 5.09
+map            PASS    back at the dock the map is 3 cm off the tape (at most 10): map -0.12 -0.14 -1 deg, tape -0.10 -0.12. Map picture saved. Goal 6.83 1.51 89. Without the map: wheels alone 35 cm off, with gyro 5 cm. Largest jump of the map: 4 cm 2 deg before the goal, 4 cm 3 deg after it; Pi load 42% average, 93% most; 5 V: 5.08 to 5.09
+demo           LOOK    Delivered, 98 s in all, way to the ward 27 s (at most 180), at the goal 0 cm and 0 deg off on the map, from Approach to Badge 19.7 s, fastest while the tray was not down 0.00 m/s, AprilTag 16 at the goal: seen, 1.02 m from the camera, AprilTag 0 at the dock: NOT used, the map alone, top speed 0.50 m/s, nearest thing while drivin
+END PASS

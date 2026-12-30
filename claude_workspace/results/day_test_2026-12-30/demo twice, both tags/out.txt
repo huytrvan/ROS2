@@ -1,0 +1,55 @@
+
+########## ~/t camera
+   camera: ended with 0 after 17 s
+
+########## ~/t demo
+   [operator parks, really at 6.68 1.52 88]
+   [operator parks, really at -0.21 0.01 -0]
+    104 s Load
+   [lock: OPEN, tray at 1.00]
+   [lock: shut, tray at 1.00]
+    116 s Lower tray
+    123 s Drive to ward
+    135 s Approach, 0.2 m/s
+    147 s Raise tray
+    154 s Badge
+   [lock: OPEN, tray at 1.00]
+    156 s Pick up
+   [lock: shut, tray at 1.00]
+   [lock: shut, tray at 1.00]
+    161 s Lower tray
+    167 s Return
+    182 s Approach, 0.2 m/s
+    194 s Delivered
+   demo: closest to a wall, box or person 0.37 m; fastest while the tray was not down 0.00 m/s
+   demo: ended with 0 after 197 s
+
+########## ~/t demo
+     13 s Load
+   [lock: OPEN, tray at 1.00]
+   [lock: shut, tray at 1.00]
+     25 s Lower tray
+     31 s Drive to ward
+     45 s Approach, 0.2 m/s
+     56 s Raise tray
+     63 s Badge
+   [lock: OPEN, tray at 1.00]
+     65 s Pick up
+   [lock: shut, tray at 1.00]
+   [lock: shut, tray at 1.00]
+     69 s Lower tray
+     76 s Return
+     90 s Approach, 0.2 m/s
+    101 s Delivered
+   demo: closest to a wall, box or person 0.31 m; fastest while the tray was not down 0.00 m/s
+   demo: ended with 0 after 105 s
+order          PASS    written by par.sh
+directions     PASS    written by par.sh
+link           PASS    written by par.sh
+lift           PASS    written by par.sh
+camera         PASS    15.0 pictures per s, camera says 1.020 m, tape 1.0 m (5% allowed); Pi load 22% average, 91% most; 5 V: 5.08 to 5.09
+dock_tag       PASS    AprilTag 0 is 1.93 m ahead of the camera and 32 cm to the left; Pi load 47% average, 74% most; 5 V: 5.08 to 5.09
+map            PASS    back at the dock the map is 3 cm off the tape (at most 10): map -0.24 0.01 -1 deg, tape -0.21 0.01. Map picture saved. Goal 6.69 1.53 88. Without the map: wheels alone 5 cm off, with gyro 3 cm. Largest jump of the map: 12 cm 2 deg before the goal, 3 cm 3 deg after it; Pi load 47% average, 90% most; 5 V: 5.08 to 5.09
+demo           PASS    Delivered, 96 s in all, way to the ward 25 s (at most 180), at the goal 0 cm and 0 deg off on the map, from Approach to Badge 18.7 s, fastest while the tray was not down 0.00 m/s, AprilTag 16 at the goal: seen, 1.02 m from the camera, AprilTag 0 at the dock: used, at the end the tag says -0 0 cm, the map 0 3 cm, top speed 0.50 m
+demo           PASS    Delivered, 94 s in all, way to the ward 25 s (at most 180), at the goal 0 cm and 0 deg off on the map, from Approach to Badge 18.1 s, fastest while the tray was not down 0.00 m/s, AprilTag 16 at the goal: seen, 1.02 m from the camera, AprilTag 0 at the dock: used, at the end the tag says -0 1 cm, the map 1 2 cm, top speed 0.50 m
+END PASS

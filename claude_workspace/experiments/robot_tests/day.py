@@ -8,6 +8,7 @@ Repaired? The same command again: it goes on there. ROS starts and stops by itse
     ~/t          what is done and what is next
     ~/t NAME     one test again: start order directions link kill power hand slow estop forward side turn power_floor still square
                  lidar map lift empty people box nobadge blocked more tray camera early
+    ~/t demo     A to Z: map (only when there is none), load, drive, AprilTag at the goal, card, hand over, back into the dock. Again = the next delivery
     ~/t drive    only the keyboard, for the tests by hand: stopping distance. ~/t drive 0.5 = faster
     ~/t check    programs, USB names, space, clock.      ~/t off    stop ROS"""
 import contextlib, csv, glob, json, math, os, re, select, shutil, signal, statistics, subprocess, sys, threading, time
@@ -18,7 +19,8 @@ from read_results import K, WHEELS, targets, turned
 
 RESULTS = os.path.expanduser(os.environ.get('RESULTS', '~/results'))
 LAUNCH = os.environ.get('ROBOT_LAUNCH', 'rmitbot_bringup rpi.launch.py').split()       # another file only for the test without the robot
-CAMERA = os.environ.get('CAMERA_LAUNCH', 'rmitbot_vision vision.launch.py,rmitbot_vision apriltag.launch.py')
+DOCK_TAG, WARD_TAG = 'dock_tag', 'ward_tag'      # AprilTag 0 at the dock, 16 at the goal. Own names: the name in deliver.py is only sent after the check against the map (F99)
+CAMERA_FRAME = 'camera'      # frame_id in camera_param.yaml
 STATE = f'{RESULTS}/robot.json'         # the running ROS: process number, drive or full, its log. And the goal of the map
 TOPICS = ['/cmd_vel', '/cmd_vel_keyboard', '/cmd_vel_navigation', '/cmd_vel_give_way', '/cmd_vel_unguarded', '/cmd_vel_mux', '/rmitbot_controller/cmd_vel',
           '/joint_states', '/mecanum_drive_controller/odometry', '/odometry/filtered', '/imu_sensor_broadcaster/imu', '/tf', '/tf_static', '/robot_description',
@@ -356,7 +358,7 @@ def ros_on(mode, fresh=False, tell=True):
     start = time.monotonic()
     p = subprocess.Popen(['ros2', 'launch', *LAUNCH, f'full:={"true" if mode == "full" else "false"}'], stdin=subprocess.DEVNULL, stdout=open(log, 'w'), stderr=subprocess.STDOUT,
                          start_new_session=True, env={**os.environ, 'PYTHONUNBUFFERED': '1'})
-    save_state(group=p.pid, mode=mode, log=log, goal=None)
+    save_state(group=p.pid, mode=mode, log=log, goal=None, dock_tag=None)
     text = lambda: open(log, errors='replace').read()
     try:
         wait(lambda: re.search('Hardware started|No readable data|interacting with port|Caught exception in launch', text()) or p.poll() is not None, 60)
@@ -389,7 +391,7 @@ class Robot:
         self.rclpy, self.Twist, self.node = rclpy, TwistStamped, rclpy.create_node('day')
         self.last, self.when, self.count, self.steps, self.top, self.top_up, self.up = {}, {}, {}, [], 0.0, 0.0, False
         for kind, topic, name in ((JointState, '/joint_states', 'wheels'), (Odometry, '/mecanum_drive_controller/odometry', 'odom'), (Odometry, '/odometry/filtered', 'ekf'),
-                                  (Imu, '/imu_sensor_broadcaster/imu', 'imu'), (LaserScan, '/scan', 'scan'), (TwistStamped, '/rmitbot_controller/cmd_vel', 'sent'), (Image, '/image_raw', 'image')):
+                                  (Imu, '/imu_sensor_broadcaster/imu', 'imu'), (LaserScan, '/scan', 'scan'), (TwistStamped, '/rmitbot_controller/cmd_vel', 'sent')):
             self.node.create_subscription(kind, topic, lambda m, n=name: self.new(n, m), qos_profile_sensor_data)
         self.node.create_subscription(String, '/delivery_step', lambda m: self.steps.append((time.monotonic(), m.data, self.place())), QoSProfile(depth=20, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.node.create_subscription(String, '/lift_state', lambda m: setattr(self, 'up', m.data != 'down' if m.data != 'unknown' else self.up), 10)       # unknown = panel.py has not asked for a while: as before
@@ -413,6 +415,11 @@ class Robot:
             self.top = max(self.top, math.hypot(m.twist.linear.x, m.twist.linear.y))
             if self.up:
                 self.top_up = max(self.top_up, math.hypot(m.twist.linear.x, m.twist.linear.y))
+
+    def watch_pictures(self):           # only the test `camera`: 30 pictures per second cost too much while it drives
+        from sensor_msgs.msg import Image
+        from rclpy.qos import qos_profile_sensor_data
+        self.node.create_subscription(Image, '/image_raw', lambda m: self.new('image', m), qos_profile_sensor_data)
 
     def fresh(self, *names, age=0.5):
         return all(time.monotonic() - self.when.get(n, -99) < age for n in names)
@@ -1210,6 +1217,7 @@ def delivery(name):
         def start_panel():
             return subprocess.Popen([sys.executable, f'{HERE}/panel.py', *port], stdin=subprocess.PIPE, **out)
         near, presses, typing, told, heard, readers, robot_ = 9.0, 0, True, False, [], [], None
+        tag, docked, tag_end, tag_looker = [], [], threading.Event(), None
 
         def read(p, mark):
             for l in p.stdout:
@@ -1248,6 +1256,9 @@ def delivery(name):
                         except OSError:
                             typing = False
                             say('!! panel.py has ended, see above. Ctrl+C = go home')
+                    if name == 'demo' and not tag_looker and webcam() and b.steps and b.steps[-1][1] in ('Raise tray', 'Badge'):
+                        tag_looker = threading.Thread(target=follow_tags, args=(r, b, state().get('dock_tag'), tag, docked, tag_end), daemon=True)
+                        tag_looker.start()
                     if not told and b.steps and b.steps[-1][1] == 'Badge':
                         told = True
                         say('>> Measure NOW with the tape: how far is the robot from its mark at the goal? It is asked at the end.'
@@ -1267,6 +1278,9 @@ def delivery(name):
                 for p in filter(None, (robot_, panel)):
                     end_group(p.pid, 5)
                 b.cancel()
+                tag_end.set()
+                if tag_looker:
+                    tag_looker.join(5)
                 for t in readers:
                     t.join(2)           # else they still write while the log is closed
             finally:
@@ -1295,6 +1309,10 @@ def delivery(name):
                 numbers.append(f'from Approach to Badge {steps["Badge"][0] - slow[-1]:.1f} s')
             numbers.append(f'fastest while the tray was not down {b.top_up:.2f} m/s')
             verdict = 'FAIL' if b.top_up > (0.25 if name == 'early' else 0.05) else verdict
+        if name == 'demo':
+            numbers.append(f'AprilTag 16 at the goal: {f"seen, {tag[0]:.2f} m from the camera" if tag else "NOT seen"}')
+            numbers.append('AprilTag 0 at the dock: ' + (f'used, at the end the tag says {100 * docked[0][0]:.0f} {100 * docked[0][1]:.0f} cm, the map {100 * docked[0][2]:.0f} {100 * docked[0][3]:.0f} cm' if docked else 'NOT used, the map alone'))
+            verdict = 'LOOK' if verdict == 'PASS' and not (tag and docked) else verdict
         numbers.append(f'top speed {b.top:.2f} m/s, nearest thing while driving {near:.2f} m from its middle')
         verdict = verdict if b.top <= 0.505 else 'FAIL'
         tape = ask('Tape: how far from its mark did it stand at the goal, in cm (Enter = not measured)', 'number')
@@ -1335,11 +1353,106 @@ def more():
         delivery('people')
 
 
+def webcam():
+    """Its /dev/videoN, or None. The Pi has more video devices, and the number of the webcam can change"""
+    if os.environ.get('CAMERA_LAUNCH') == '':       # only the test without the robot: the pretend robot makes the pictures
+        return 'pretend'
+    return next((os.path.realpath(p) for p in sorted(glob.glob('/dev/v4l/by-id/*-video-index0'))), None)
+
+
+def camera_on(r):
+    """The same two programs and settings as vision.launch.py and apriltag.launch.py, but with the webcam that is there, and with two tags"""
+    device = webcam()
+    if device in (None, 'pretend'):
+        return
+    from ament_index_python.packages import get_package_share_directory
+    config = get_package_share_directory('rmitbot_vision') + '/config'
+    r.helper(['ros2', 'run', 'usb_cam', 'usb_cam_node_exe', '--ros-args', '--params-file', f'{config}/camera_param.yaml', '-p', f'video_device:={device}', '-p', f'camera_info_url:=file://{config}/ostwebcam.yaml'], 'camera_0.txt')
+    r.helper(['ros2', 'run', 'apriltag_ros', 'apriltag_node', '--ros-args', '--params-file', f'{config}/apriltag_params.yaml', '-p', 'tag.ids:=[0, 16]', '-p', f'tag.frames:=["{DOCK_TAG}", "{WARD_TAG}"]',
+              '-r', 'image_rect:=/image_raw', '-r', 'camera_info:=/camera_info'], 'camera_1.txt')
+
+
+def learn_dock_tag():
+    """The robot stands exactly in its dock: where does the camera see tag 0? Measured, so the tag may hang a little to the side. Returns (m ahead of the lens, m left of it) or None"""
+    with Run('dock_tag') as r:
+        b, seen = robot(), []
+        camera_on(r)
+        def look():
+            q = b.look(CAMERA_FRAME, DOCK_TAG, 0.3)
+            if q:
+                seen.append((q[2], -q[0]))      # a camera counts z ahead and x to the right
+            return len(seen) >= 40
+        wait(look, 15)
+        if len(seen) < 40:
+            r.result('LOOK', 'AprilTag 0 not seen well from the dock: it will drive into the dock by the map alone')
+            return None
+        spot = [statistics.median(v) for v in zip(*seen)]
+        r.result('PASS', f'AprilTag 0 is {spot[0]:.2f} m ahead of the camera and {100 * spot[1]:.0f} cm to the left')
+        return spot
+
+
+def follow_tags(r, b, spot, found, docked, end):
+    """From the goal on. Tag 16: is this the right door? It only tells. Tag 0: hands deliver.py the place of the dock, but only when the map agrees within 30 cm (F99)"""
+    from geometry_msgs.msg import TransformStamped
+    from tf2_ros import TransformBroadcaster
+    from ament_index_python.packages import get_package_prefix
+    camera_on(r)
+    send = TransformBroadcaster(b.node)
+    text = open(f'{get_package_prefix("rmitbot_navigation")}/lib/rmitbot_navigation/deliver.py', encoding='utf8').read()
+    name, away = re.search(r"^DOCK_TAG, TAG_AWAY = '(.+?)', ([\d.]+)", text, re.M).groups()       # what deliver.py looks for: a tag so far straight ahead of the docked robot
+    told = warned = False
+    while not end.wait(0.05):
+        at_ward = b.steps[-1][1] in ('Raise tray', 'Badge', 'Pick up')
+        q = b.look(CAMERA_FRAME, WARD_TAG, 1.0) if at_ward and not found else None
+        if q:
+            found.append(math.hypot(*q[:3]))
+            say(f'>> AprilTag 16 seen, {found[0]:.2f} m from the camera: the right door')
+        if not at_ward and not found and not told:
+            told = True
+            say('!! AprilTag 16 was NOT seen')
+        q, m = b.look(CAMERA_FRAME, DOCK_TAG, 0.3), b.look('map', 'base_footprint')
+        if at_ward or not spot or not q or not m or math.hypot(m[0], m[1]) > 1.5:
+            continue
+        c, n = math.cos(m[3]), math.sin(m[3])
+        x, y = spot[0] - (c * q[2] + n * q[0]), spot[1] - (n * q[2] - c * q[0])      # the place of the robot, seen from the dock
+        if math.hypot(x - m[0], y - m[1]) > 0.3:
+            if not warned:
+                warned = True
+                say(f'!! AprilTag 0 says {x:.2f} {y:.2f}, the map says {m[0]:.2f} {m[1]:.2f}: has somebody moved the tag? Ignored, the map counts')
+            continue
+        docked[:] = [(x, y, m[0], m[1])]
+        dx, dy = float(away) - x, -y
+        t = TransformStamped()
+        t.header.stamp, t.header.frame_id, t.child_frame_id = b.node.get_clock().now().to_msg(), 'base_footprint', name
+        t.transform.translation.x, t.transform.translation.y, t.transform.rotation.w = c * dx + n * dy, c * dy - n * dx, 1.0
+        send.sendTransform(t)
+
+
+def demo():
+    """A to Z with one command. The map and the place of the dock tag are kept for the next one"""
+    floor_allowed()
+    if not webcam() and not ask('No webcam on the Pi. Go on without the AprilTags', 'yes'):
+        return
+    if not alive(state().get('group')) or state().get('mode') != 'full' or not state().get('goal'):
+        spot = None
+        if webcam():
+            ready('Motor power OFF. Robot exactly in the outline of its DOCK, nose out. AprilTag 0 hangs 1.5 to 2.5 m in front of it, at most 40 cm to the side, as high as the camera, not in its way')
+            spot = learn_dock_tag()
+            ready('AprilTag 16 hangs at the goal, as high as the camera. In the map: park straight in front of it, 1 m from the camera to the tag')
+        map_()
+        if not passed('map'):
+            raise SystemExit('The map did not pass. ~/t demo once more')
+        save_state(dock_tag=spot)
+    delivery('demo')
+
+
 def camera():
+    if not webcam():
+        raise SystemExit('No webcam on the Pi. Plug it in, then: ~/t camera')
     with Run('camera') as r:
-        for i, launch in enumerate(filter(None, CAMERA.split(','))):
-            r.helper(['ros2', 'launch', *launch.split()], f'camera_{i}.txt')
         b = robot()
+        b.watch_pictures()
+        camera_on(r)
         if not wait(lambda: b.fresh('image', age=2), 30):
             return r.result('FAIL', 'no picture in 30 s, see camera_0.txt')
         b.count['image'] = 0
@@ -1351,7 +1464,7 @@ def camera():
         seen, end = [], time.monotonic() + 5
         frame = b.last['image'].header.frame_id
         while time.monotonic() < end:
-            q = b.look(frame, 'tag36h11:16', 0.5)
+            q = b.look(frame, WARD_TAG, 0.5)
             seen += [math.hypot(*q[:3])] if q else []
             time.sleep(0.05)
         if not seen:
@@ -1364,7 +1477,7 @@ def camera():
 TESTS = {'start': start, 'order': order, 'directions': directions, 'power': power, 'link': link, 'kill': kill,
          'slow': lambda: one_metre('slow', 1), 'forward': lambda: one_metre('forward', 3), 'side': lambda: one_metre('side', 3), 'hand': hand, 'turn': turn, 'still': still, 'drive': drive, 'power_floor': lambda: power('floor'),
          'lidar': lidar, 'map': map_, 'lift': lift, 'empty': lambda: delivery('empty'), 'box': lambda: delivery('box'), 'people': lambda: delivery('people'), 'camera': camera,
-         'blocked': lambda: delivery('blocked'), 'nobadge': lambda: delivery('nobadge'), 'square': square, 'estop': estop, 'tray': tray, 'more': more, 'early': early}
+         'blocked': lambda: delivery('blocked'), 'nobadge': lambda: delivery('nobadge'), 'square': square, 'estop': estop, 'tray': tray, 'more': more, 'early': early, 'demo': demo}
 GROUPS = {'air': ['start', 'order', 'directions', 'link', 'kill', 'lift', 'power'], 'floor': ['hand', 'slow', 'estop', 'forward', 'side', 'turn', 'power_floor', 'still', 'square'],
           'room': ['lidar', 'map', 'empty', 'people', 'box', 'nobadge', 'blocked', 'more', 'tray', 'camera', 'early']}      # what matters most first. tray after the deliveries: the robot is moved by hand there
 GO_ON = ('power', 'forward', 'side', 'still', 'square', 'power_floor', 'lift', 'nobadge', 'blocked', 'camera')       # a FAIL here is no danger for the next test

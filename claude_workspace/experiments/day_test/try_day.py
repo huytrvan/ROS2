@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """robot_tests/day.py without the robot: the real rpi.launch.py and ESP32 link, Harry's wheel firmware as a PC program (virtual_esp32), a pretend lidar, lift and camera, and an operator who types.
-    python3 try_day.py OUT_DIR WORD [WORD ...]      WORD as for ~/t: air, floor, room, link ...      FAULT=wrong_wheel | lidar_back | lift_switch (then a person moves the tray) | stop_kill (Ctrl+C at the question of `kill`) | no_button (the red button does nothing) | not_yes | stop_link | new_lift (card and time limit as in the changes for Harry) | new_lift_broken (and its top switch is dead)      needs WS (built copy), ESP32_BIN"""
+    python3 try_day.py OUT_DIR WORD [WORD ...]      WORD as for ~/t: air, floor, room, link ...      FAULT=wrong_wheel | lidar_back | lift_switch (then a person moves the tray) | stop_kill (Ctrl+C at the question of `kill`) | no_button (the red button does nothing) | not_yes | stop_link | no_tag, tag_moved (`demo`: the camera sees no tag, or tag 0 hangs 60 cm further away after the map) | new_lift (card and time limit as in the changes for Harry) | new_lift_broken (and its top switch is dead)      needs WS (built copy), ESP32_BIN"""
 import math, os, pty, re, subprocess, sys, threading, time, tty
 import numpy as np, pexpect, rclpy
 from rclpy.qos import qos_profile_sensor_data
@@ -103,9 +103,12 @@ def scan():
     r[abs(np.arctan2(np.sin(a + back), -np.cos(a + back))) < math.radians(25)] = .18      # our own mast hides 50 deg behind the lidar
     r = r + rng.normal(0, .004, N); r[(rng.random(N) < .08) | (r > 12)] = np.inf
     m = LaserScan(); m.header.stamp = node.get_clock().now().to_msg(); m.header.frame_id = 'laser_link'; m.angle_min = -math.pi; m.angle_increment = 2 * math.pi / N; m.angle_max = math.pi - m.angle_increment; m.range_min = .15; m.range_max = 12.; m.scan_time = 1 / 7.3; m.ranges = r.astype(np.float32).tolist(); sc.publish(m)
+test = ''
 def picture():
-    m = Image(); m.header.stamp = node.get_clock().now().to_msg(); m.header.frame_id = 'camera'; im.publish(m); t = TransformStamped(); t.header = m.header; t.child_frame_id = 'tag36h11:16'; t.transform.translation.z = 1.02; t.transform.rotation.w = 1.; br.sendTransform(t)
-node.create_timer(1 / 7.3, scan); {'camera', 'room'} & set(WORDS) and node.create_timer(1 / 15, picture); threading.Thread(target=lambda: rclpy.spin(node), daemon=True).start()
+    m = Image(); m.header.stamp = node.get_clock().now().to_msg(); m.header.frame_id = 'camera'; im.publish(m); t = TransformStamped(); t.header = m.header; t.child_frame_id = 'ward_tag'; t.transform.translation.z = 1.02; t.transform.rotation.w = 1.; x, y, a = pose(); FAULT != 'no_tag' and (test != 'demo' or math.dist((x, y), GOAL[:2]) < .5) and br.sendTransform(t)
+    dx, dy = 2.1 - x + (FAULT == 'tag_moved' and test == 'demo') * .6, .3 - y; z, l = math.cos(a) * dx + math.sin(a) * dy - .17, math.cos(a) * dy - math.sin(a) * dx + .02      # tag 0, seen from a camera 17 cm ahead and 2 cm right of the middle
+    if FAULT != 'no_tag' and .3 < z < 3 and abs(l) < .5 * z: t = TransformStamped(); t.header = m.header; t.child_frame_id = 'dock_tag'; t.transform.translation.z, t.transform.translation.x = z + rng.normal(0, .01), -l + rng.normal(0, .005); t.transform.rotation.w = 1.; br.sendTransform(t)
+node.create_timer(1 / 7.3, scan); {'camera', 'room', 'demo'} & set(WORDS) and node.create_timer(1 / 15, picture); threading.Thread(target=lambda: rclpy.spin(node), daemon=True).start()
 # ---- pretend lift, Harry's program: f r s, says raised and lowered once when a switch is reached. 6.5 s for the whole way
 a_, b_ = pty.openpty(); tty.setraw(b_); os.set_blocking(a_, False); finger = {}
 def lift():
