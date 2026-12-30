@@ -1,0 +1,15 @@
+scan_to_scan_filter_chain:
+  ros__parameters:
+    use_sim_time: false
+    filter1:
+      name: robot_itself
+      type: laser_filters/LaserScanBoxFilter
+      params: # [NOTE] In m, seen from the middle/ center of the robot. Our outline (0.195 and 0.205) and 1 cm. Everything in this box is ourselves.
+        box_frame: base_footprint
+        min_x: -0.205
+        max_x: 0.205
+        min_y: -0.215
+        max_y: 0.215
+        min_z: -0.5
+        max_z: 1.0
+        invert: false

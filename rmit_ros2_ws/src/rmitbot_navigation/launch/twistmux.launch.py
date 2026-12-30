@@ -6,7 +6,7 @@ from launch.actions import DeclareLaunchArgument # ED3 (Duy)
 from launch.substitutions import LaunchConfiguration # ED3 (Duy)
 from launch_ros.actions import Node 
 from launch.conditions import IfCondition # ED3 (Duy)
-from launch.substitutions import LaunchConfiguration 
+from launch.substitutions import LaunchConfiguration, PythonExpression
 
 # ros2 launch rmitbot_controller twistmux.launch.py 
 
@@ -51,7 +51,7 @@ def generate_launch_description():
             {"use_sim_time": False},
         ], 
         remappings=[ 
-            ('/cmd_vel_out', '/cmd_vel_mux')], 
+            ('/cmd_vel_out', PythonExpression(["'/cmd_vel_unguarded' if '", LaunchConfiguration('guard'), "'.lower() in ('true', '1') else '/cmd_vel_mux'"]))], 
     ) 
 
     # ED3 (Duy), from lesson 5: Xbox controller through twist_mux (joy:=true), hold LB to drive
@@ -106,7 +106,22 @@ def generate_launch_description():
         ],
     )
 
+    decide = Node(
+        package = 'rmitbot_navigation',
+        executable = 'decide.py',
+        name= 'decide',
+        output='screen',
+        parameters=[{"use_sim_time": False}, {'keep': 'right'}],
+        remappings=[
+            ('odom', '/odometry/filtered'),
+            ('cmd_vel_navigation_unstamped', '/cmd_vel'),
+        ],
+        condition= IfCondition(LaunchConfiguration('guard')),
+    )
+
     return LaunchDescription([ 
+        DeclareLaunchArgument('guard', default_value='false'), # [NOTE] true needs the lidar
+        decide,
         DeclareLaunchArgument('joy', default_value='false'), # ED3 (Duy): true = Xbox controller
         DeclareLaunchArgument('keyboard', default_value='true'),
         accel_limit,

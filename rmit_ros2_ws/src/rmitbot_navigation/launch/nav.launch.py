@@ -56,7 +56,7 @@ def generate_launch_description():
         executable= 'bt_navigator',
         name=       'bt_navigator',
         output=     'screen',
-        parameters=[{'use_sim_time': False}, nav_config_file]
+        parameters=[{'use_sim_time': False}, nav_config_file, {'default_nav_to_pose_bt_xml': os.path.join(nav_pkg_path, 'config', 'nav_to_pose.xml')}]
         )
     
     nav2_behavior_server = Node(

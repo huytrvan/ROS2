@@ -38,8 +38,8 @@ slam_toolbox:
     # General Parameters
     use_scan_matching: true
     use_scan_barycenter: true
-    minimum_travel_distance: 0.05
-    minimum_travel_heading: 0.05
+    minimum_travel_distance: 0.15 # [NOTE] m. With 0.05 the Pi 5 fell up to 2 s behind. In between, wheels and gyro know the way well enough.
+    minimum_travel_heading: 0.2 # [NOTE] rad
     scan_buffer_size: 10
     scan_buffer_maximum_scan_distance: 10.0
     link_match_minimum_response_fine: 0.1  

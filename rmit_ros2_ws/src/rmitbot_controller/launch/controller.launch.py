@@ -51,14 +51,7 @@ def generate_launch_description():
             '--controller-ros-args','-r /mecanum_drive_controller/reference:=/rmitbot_controller/cmd_vel',
         ],
     )
-    
-    # controller must be spawned after the jsb
-    controller_spawner_delayed = RegisterEventHandler(
-        event_handler=OnProcessExit(
-            target_action=jsb_spawner,
-            on_exit=[controller_spawner],
-            )
-        )
+    # [NOTE] Start order: joint states, gyro, wheels. It is set further down, below the gyro.
     
     imu_broadcaster = Node(
         package="controller_manager",
@@ -72,8 +65,16 @@ def generate_launch_description():
     
     imu_broadcaster_delayed = RegisterEventHandler(
         event_handler=OnProcessExit(
-            target_action=controller_spawner,
+            target_action=jsb_spawner,
             on_exit=[imu_broadcaster],
+            )
+        )
+
+    # [NOTE] the wheels start last, after the gyro
+    controller_spawner_delayed = RegisterEventHandler(
+        event_handler=OnProcessExit(
+            target_action=imu_broadcaster,
+            on_exit=[controller_spawner],
             )
         )
 

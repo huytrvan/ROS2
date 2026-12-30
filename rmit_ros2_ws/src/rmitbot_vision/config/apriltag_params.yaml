@@ -19,7 +19,7 @@
     pose_estimation_method: "pnp" # method for estimating the tag pose
 
     tag: 
-      ids: [0, 1]            # tag ID
-      frames: [apriltag_36h11_0, apriltag_36h11_1]  # optional frame name
+      ids: [16]            # [NOTE] the tag at the dock.
+      frames: ["tag36h11:16"]  # [NOTE] the name that deliver.py looks for.
 
 

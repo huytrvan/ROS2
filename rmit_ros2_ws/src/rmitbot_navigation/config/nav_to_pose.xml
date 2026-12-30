@@ -1,0 +1,26 @@
+<!-- How Nav2 drives to a goal. Shorter than Nav2's own nav_to_pose_with_consistent_replanning_and_if_path_becomes_invalid.xml, with one difference:
+     no way = stop and say so (deliver.py waits 60 s, then looks again). Nav2's own file wipes the map of all it has seen and plans again:
+     with both corridors closed the robot ran back and forth between them for 3 minutes. It also turns round and backs up blindly, not next to people. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="2" name="Navigate">
+      <PipelineSequence name="PlanAndDrive">
+        <RateController hz="2.0">
+          <Fallback>
+            <ReactiveSequence name="KeepTheRoute">   <!-- younger than 10 s, same goal, nothing on it -->
+              <Inverter><PathExpiringTimer seconds="10" path="{path}"/></Inverter>
+              <Inverter><GlobalUpdatedGoal/></Inverter>
+              <IsPathValid path="{path}"/>
+            </ReactiveSequence>
+            <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased" error_code_id="{compute_path_error_code}"/>
+          </Fallback>
+        </RateController>
+        <RecoveryNode number_of_retries="1" name="FollowPath">
+          <FollowPath path="{path}" controller_id="FollowPath" error_code_id="{follow_path_error_code}"/>
+          <ClearEntireCostmap name="ClearLocalCostmap" service_name="local_costmap/clear_entirely_local_costmap"/>
+        </RecoveryNode>
+      </PipelineSequence>
+      <Wait wait_duration="5.0"/>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

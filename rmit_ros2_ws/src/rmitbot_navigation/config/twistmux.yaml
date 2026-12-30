@@ -12,7 +12,11 @@ twist_mux_node:
       keyboard: 
         topic: /cmd_vel_keyboard # Input topic for keyboard commands 
         priority: 20 
-        timeout: 0.5 
+        timeout: 0.5
+      give_way: 
+        topic: /cmd_vel_give_way
+        priority: 8 # [NOTE] 'decide.py' makes way for a person which is has higher priority than Nav2 (5), weaker than the pad (10) and the keyboard (20).
+        timeout: 0.3
       navigation: 
         topic: /cmd_vel_navigation # Input topic for navigation commands 
         priority: 5 
