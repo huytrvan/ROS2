@@ -468,6 +468,16 @@ cd ~/ROS2 && git pull && bash setup_pi.sh full
 ```
 The first line keeps it running when the Wi-Fi drops: log in again, then `tmux attach`. **You see** `Ready` at the end. Then `exit` twice and log in again.
 
+## B2b. Wi-Fi that comes back by itself (F101)
+```bash
+bash ~/wifi_fix.sh
+```
+**You see** `Power save: off` and `wifi_keep: active`. Then try it, **inside `tmux`**:
+```bash
+bash ~/wifi_fix.sh test
+```
+**You see** four times `no answer`, then the window hangs for up to a minute, then `connected again`. From now on log in with the name, it stays the same with the hotspot of the laptop: `pi.mshome.net` instead of the number.
+
 ## B3. USB names, once
 All devices of the robot are needed. The program tells you what to plug in and out:
 ```bash

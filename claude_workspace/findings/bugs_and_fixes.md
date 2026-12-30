@@ -677,6 +677,7 @@ People stopped when the robot was in the direction they wanted to go, but not wh
 
 ## F87: "I cannot ssh into the Pi" (30 Dec 2026), no fault of the Pi
 - The hotspot gave the Pi a **new address** (not the one of 29 Dec), so the old command waited for nobody. The laptop shows the address: Settings, Mobile hotspot, connected devices.
+- **Corrected in F101: at 11:55 the laptop had already dropped the Pi 52 s before the hotspot was restarted.**
 - The two drops of about 18 s at 11:53 and 11:55 came from the laptop: its Wi-Fi log says the hotspot was stopped and started again by the user. The Pi did not restart (same start time 11:51:01), signal -29 dBm.
 - Same Pi as on 29 Dec: the fingerprint of its key is the same.
 
@@ -893,3 +894,25 @@ Somebody stepped in front while the tray rose (`FAULT=at_door`): waited, went on
 | `dock_taken()` with an old lidar picture | Not changed: `decide.py` stops the wheels without lidar |
 | `line_up()` ends after 20 s while still moving: the tray starts within 0.3 s of the stop | Not changed: only when it swings for 20 s. `day.py` then says FAIL |
 | Wall 25 cm beside the dock and the map 10 cm off: "dock taken" | Not changed: the map test fails at 10 cm |
+
+## F101: the Wi-Fi of the Pi is gone, and the Pi does not know it (30 Dec 2026), protection written, cause not proven
+**Huy:** no connection at about 18:24, a restart of the hotspot did not help at once, so the plug was pulled.
+
+| Time | Laptop (Windows Wi-Fi log) | Pi (journal) |
+|---|---|---|
+| 11:55:01 | drops the Pi | nothing |
+| 11:55:53 to 58 | hotspot stopped by hand | only now "disconnected" |
+| 18:23:35 | | last login ends normally, the Pi answers |
+| 18:23:52 | drops the Pi | nothing |
+| 18:24:26 to 29 | hotspot stopped and started by hand | only now "disconnected", then no more lines (power off) |
+| 18:25:44 | the Pi is back after its start | four times "rejected" (status 16) before it was let in, 34 s |
+
+- **Seen:** two drops in about 7 hours of hotspot on 29 and 30 Dec. Both start at the laptop, both times the Pi believes that it is still connected. Then it never searches again.
+- **Not the cause:** signal (-26 dBm), low voltage (`throttled=0x0`), a crash of the Pi, the automatic switching off of the hotspot (`PeerlessTimeoutEnabled` is 0).
+- **Likely, not proven:** hotspot of Windows with an Intel card (AX211, driver 23.80.1.3). Users report the same with the AX201: thrown out after some minutes, the device still says "connected". Intel could not repeat it and named no fixed driver. In our case the Pi was not idle: it had answered 17 s earlier.
+- **Makes it worse:** the Wi-Fi chip of the Pi sleeps (`power_save on`). Ping over 45 s: mostly 4 to 48 ms, once 310 ms, that is three beacons of 102 ms. A sleeping device can miss the message that it was thrown out.
+- **Protection:** `experiments/robot_tests/wifi_fix.sh`. No more sleeping, and every 3 s the question whether the hotspot still answers. Windows does not answer a ping, but it answers ARP. Four times no answer: connect again. **Assumption:** the drop is only one-sided and the hotspot itself still works.
+- **Tested on the Pi, without changing anything:** silent partner: reacts after 16 s. Real hotspot: no false alarm in 50 s. **Not tested yet:** the reconnecting itself and power saving off (both need the password).
+- **A drop does not stop the robot:** ROS on the Pi runs with `LOCALHOST`, the tests run in `tmux`. Only the keys for the lid and the badge do not arrive in that time.
+- **New address after a restart** (`.44`, then `.123`): the name `pi.mshome.net` always works with the hotspot of Windows.
+- Sources: Intel Community threads 110519 and 114135, flaviof.com "five wrong theories about a raspberry pi wifi problem" (power saving off made it faster but did not end the drops, a watchdog did help).
