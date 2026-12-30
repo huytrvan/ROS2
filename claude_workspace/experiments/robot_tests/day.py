@@ -10,6 +10,7 @@ Repaired? The same command again: it goes on there. ROS starts and stops by itse
                  lidar map lift empty people box nobadge blocked more tray camera early
     ~/t demo     A to Z: map (only when there is none), load, drive, AprilTag at the goal, card, hand over, back into the dock. Again = the next delivery
     ~/t drive    only the keyboard, for the tests by hand: stopping distance. ~/t drive 0.5 = faster
+    ~/t keys     wheels AND lift with one keyboard, 0.1 m/s. Before order, directions and link have passed: only with the wheels in the AIR
     ~/t check    programs, USB names, space, clock.      ~/t off    stop ROS"""
 import contextlib, csv, glob, json, math, os, re, select, shutil, signal, statistics, subprocess, sys, threading, time
 
@@ -1042,6 +1043,109 @@ def drive(speed=0.2):
         r.result('PASS' if ask('Did it end normally, without the red button', 'yes') else 'LOOK', f'top speed {robot().top:.2f} m/s. The results are on the sheet')
 
 
+KEYS = {'i': (1, 0, 0), ',': (-1, 0, 0), 'J': (0, 1, 0), 'L': (0, -1, 0), 'j': (0, 0, 1), 'l': (0, 0, -1)}
+
+
+def lift_switches(l):
+    """Both limit switches with a finger, motor power off: with a wrong switch the motor would push against the end. True = the lift may move"""
+    for where, word, letter in (('BOTTOM', 'lowered', b'r'), ('TOP', 'raised', b'f')):
+        l.port.reset_input_buffer()
+        l.port.write(letter)                            # the ESP32 answers at once when the tray is on this switch already
+        there = l.hear(word, 0.7)
+        l.port.write(b's')
+        if there is not None:
+            good = ask(f'The lift says: the tray is at the {where} now. Is that right', 'yes')
+        elif good := ask(f'Can you press the {where} switch with a finger', 'yes'):
+            l.port.reset_input_buffer()
+            say('>> Press it now (20 s)')
+            good = l.hear(word, 20) is not None
+        if not good:
+            say(f'!! {where} switch not proven: the lift keys stay OFF, the wheels work.')
+            return False
+        say('   works')
+    return True
+
+
+def keys():
+    """Wheels and lift with one keyboard. Hold a wheel key, one tap of f or r moves the lift to its end, every other key stops everything."""
+    import termios, tty
+    missing = [n for n in SAFE if not passed(n)]
+    for name in ('teleop_twist_keyboard', 'miniterm'):
+        if running(name):
+            raise SystemExit(f'{name} still runs in another window. Close it first.')
+    if missing and not ask(f'Not passed today: {", ".join(missing)}. So only with the wheels in the AIR. Are all four in the air', 'yes'):
+        raise SystemExit('Not on the floor yet. First: ~/t air')
+    ros_on('drive')
+    with Run('keys', ros=True, drive=True) as r:
+        b, l, old = robot(), None, None
+        b.need('wheels')
+        try:
+            if lift_port():
+                ready('Motor power OFF, press the red button now. The lift ESP32 can restart')
+                l = Lift()
+                if not passed('lift') and not lift_switches(l):
+                    l.close()
+                    l = None
+            hand_on_switch('all four wheels in the AIR, hands away from the tray' if missing else '2 m free all round, hands away from the tray')
+            say('KEYS: HOLD i , = forward back, J L = slide, j l = turn.' + (' TAP f = lift up, r = lift down.' if l else ' No lift.') + ' Every other key = STOP all. Ctrl+C = end')
+            old = termios.tcgetattr(sys.stdin)
+            tty.setcbreak(sys.stdin)
+            way, until, moving, since, tray, heard, bad = (0, 0, 0), 0, '', 0, '?', b'', time.monotonic()
+            while True:
+                now = time.monotonic()
+                key = os.read(sys.stdin.fileno(), 64).decode(errors='ignore')[-1:] if select.select([sys.stdin], [], [], 0.05)[0] else ''
+                if key and moving and key != moving:    # also a wheel key: first the lift stops
+                    l.port.write(b's')
+                    say('   lift stopped')
+                    moving, until = '', 0
+                elif key in KEYS and key:
+                    if l and not missing and tray != 'lowered':
+                        say('   on the floor it only drives with the tray at the bottom: r first')
+                    else:
+                        way, until = KEYS[key], now + 0.6       # so long the keyboard waits before it repeats a key
+                elif key in ('f', 'r') and key and l and not moving:
+                    until = 0
+                    if max(map(abs, b.wheels())) > 0.1:
+                        say('   the wheels still turn: again when they stand')
+                    else:
+                        l.port.reset_input_buffer()
+                        l.port.write(key.encode())
+                        moving, since, heard, tray = key, now, b'', '?'
+                elif key and key != moving:
+                    until = 0
+                if moving:
+                    heard += l.port.read(l.port.in_waiting or 1)
+                    word = re.search(rb'(raised|lowered|timedout)\r?\n', heard)
+                    if word or now - since > 10:
+                        l.port.write(b's')
+                        tray = word.group(1).decode() if word else 'no switch after 10 s, stopped'
+                        say(f'   lift: {tray}')
+                        if tray != {'f': 'raised', 'r': 'lowered'}[moving]:
+                            raise SystemExit(f'PRESS THE RED BUTTON and look at the lift: {tray}')
+                        moving = ''
+                x, y, turn = (0.1 * way[0], 0.1 * way[1], 0.3 * way[2]) if now < until else (0, 0, 0)
+                b.send(x, y, turn)
+                if not b.fresh('wheels', 'sent', age=1):
+                    raise SystemExit('PRESS THE RED BUTTON: no wheel speeds any more')
+                q, v = b.last['sent'].twist, b.wheels()
+                want = targets(q.linear.x, q.linear.y, q.angular.z)
+                if all(abs(w) < 1 or m * w > 0.3 * w * w for m, w in zip(v, want)):
+                    bad = now
+                if now - bad > 0.7 or max(map(abs, v)) > 8:     # a wheel without a sensor gets more and more power
+                    raise SystemExit('PRESS THE RED BUTTON. A wheel does not turn, turns the wrong way or races: ' + ', '.join(f'{w} {m:.1f}' for w, m in zip(WHEELS, v)) + f' rad/s, wanted {max(map(abs, want)):.1f}')
+        except KeyboardInterrupt:
+            pass
+        finally:
+            if old:
+                termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old)
+            for _ in range(10):
+                b.send(0, 0, 0)
+                time.sleep(0.05)
+            if l:
+                l.close()
+        r.result('PASS', f'by hand, wheels {"in the air" if missing else "on the floor"}, lift {"on" if l else "off"}, top speed {b.top:.2f} m/s')
+
+
 def map_():
     floor_allowed()
     ready('Robot on its DOCK, parallel to a wall, outline taped on the floor')
@@ -1582,7 +1686,7 @@ def main():
     word = sys.argv[1] if len(sys.argv) == 2 else '' if len(sys.argv) == 1 else '?'
     if sys.argv[1:] in (['drive', '0.3'], ['drive', '0.4'], ['drive', '0.5']):
         word = 'fast'
-    todo = {**TESTS, 'fast': lambda: drive(float(sys.argv[2])), '': overview, 'check': check, 'off': off, **{g: lambda g=g: group(GROUPS[g]) for g in GROUPS}}
+    todo = {**TESTS, 'fast': lambda: drive(float(sys.argv[2])), 'keys': keys, '': overview, 'check': check, 'off': off, **{g: lambda g=g: group(GROUPS[g]) for g in GROUPS}}
     if word not in todo:
         sys.exit(__doc__)
     try:

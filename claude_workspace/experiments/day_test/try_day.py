@@ -154,10 +154,19 @@ for word in WORDS:
     print(f'\n########## ~/t {word}', flush=True); t0 = time.monotonic()
     c = pexpect.spawn(sys.executable, ['-u', f'{HERE}/../robot_tests/day.py', word], env=env, encoding='utf8', timeout=int(os.environ.get('WAIT', 330)), codec_errors='replace'); c.logfile_read = open(f'{OUT}/screen_{word}.txt', 'w'); steps = []
     while True:
-        try: k = c.expect([r'\?\? ([^\r\n]*)\[y/n\]: ', r'\?\? ([^\r\n]*): ', r'>> Turn the (.*?) wheel', r'>> Press it now', r'>> ([^\r\n]*)   Then press Enter\.', r'--> ([^\r\n]*)', pexpect.EOF, r'=== Test (\w+)'])
+        try: k = c.expect([r'\?\? ([^\r\n]*)\[y/n\]: ', r'\?\? ([^\r\n]*): ', r'>> Turn the (.*?) wheel', r'>> Press it now', r'>> ([^\r\n]*)   Then press Enter\.', r'--> ([^\r\n]*)', pexpect.EOF, r'=== Test (\w+)', r'KEYS: HOLD'])
         except pexpect.TIMEOUT: print('   HANGS'); bad = 1; c.close(force=True); break
         q = c.match.group(1) if k in (0, 1, 2, 4, 5) else ''; time.sleep(.2)
         if k == 6: c.close(); break
+        if k == 8:                                      # ~/t keys: wheels, lift, both at once, end
+            def hold(key, sec):
+                p = pose(); end = time.monotonic() + sec
+                while time.monotonic() < end: c.send(key); time.sleep(.1)
+                time.sleep(1.5); n = pose(); print(f'   [{key} {sec} s: {math.dist(p[:2], n[:2]):.2f} m, {math.degrees(n[2] - p[2]):.0f} deg, tray {height[0]:.2f}]', flush=True)
+            hold('i', 2); hold('J', 2); hold('j', 2); hold('i', .05); c.send('f'); time.sleep(8); print(f'   [f: tray {height[0]:.2f}]', flush=True); hold('i', 1)
+            c.send('r'); time.sleep(2); hold('i', .05); c.send('r'); time.sleep(8); print(f'   [r: tray {height[0]:.2f}]', flush=True); hold('i', 1)
+            if FAULT == 'dead_motor': button(0); hold('i', 2)
+            c.sendintr(); continue
         if k == 7: test = c.match.group(1); extra.clear(); steps.clear(); taken[0] = None; high.update(at=None, top=0.); high.pop('came', None); high.pop('red', None); test in ('people', 'more') and extra.update(person=(2.75, -.95, 3.05, -.65)); near[0] = 9.; continue
         if k == 0 and FAULT == 'stop_kill' and 'brake softly' in q and 'stopped' not in typed: typed['stopped'] = 1; c.sendintr(); continue
         if k == 0:
