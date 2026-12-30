@@ -124,6 +124,8 @@ class Run:
         flags, volts, load = pi_summary(f'{self.folder}/pi.csv')
         if flags:
             verdict, numbers = 'LOOK' if verdict == 'PASS' and self.test not in SAFE else verdict, f'{numbers}; the Pi reports low voltage or heat (throttled {flags})'
+        if volts and not volts_ok([float(v) for v in volts.split(' to ')]):
+            verdict, numbers = 'LOOK' if verdict == 'PASS' and self.test not in SAFE else verdict, f'{numbers}; the 5 V of the Pi left {VOLTS[0]} to {VOLTS[1]} V'
         if load:
             numbers += f'; Pi load {load}'
         if volts:
@@ -214,6 +216,13 @@ def updates():
     """Can Ubuntu update itself in the middle of a test? On the real Pi this made Nav2 give up on a free way (F85)."""
     p = subprocess.run(['systemctl', 'is-active', 'apt-daily.timer', 'apt-daily-upgrade.timer'], capture_output=True, text=True)
     return 'active' in p.stdout.split() or subprocess.run(['pgrep', '-f', 'bin/unattended-upgrade$'], capture_output=True).returncode == 0
+
+
+VOLTS = 4.75, 5.25           # the 5 V of the Pi
+
+
+def volts_ok(values):
+    return all(VOLTS[0] <= v <= VOLTS[1] for v in values)
 
 
 def pi_summary(path):
@@ -547,7 +556,9 @@ def check():
     def line(ok, text, help_=''):
         nonlocal bad
         bad += not ok
-        print(('  ok   ' if ok else '  BAD  ') + text + ('' if ok else f'   -> {help_}'))
+        seen.append(('  ok   ' if ok else '  BAD  ') + text + ('' if ok else f'   -> {help_}'))
+        print(seen[-1])
+    seen = []
     os.makedirs(RESULTS, exist_ok=True)
     home = os.path.expanduser('~/t')
     with open(home, 'w') as f:
@@ -563,13 +574,24 @@ def check():
     line(gb > 3, f'{gb:.0f} GB free', 'copy ~/results to the laptop, then make room')
     clock = subprocess.run(['timedatectl', 'show', '-p', 'NTPSynchronized', '--value'], capture_output=True, text=True).stdout.strip()
     line(clock == 'yes', 'clock', 'no internet: the times in the files are wrong, write the real time on the sheet')
-    flags, volts = vcgencmd('get_throttled'), vcgencmd('pmic_read_adc', 'EXT5V_V')
+    flags, volts = vcgencmd('get_throttled'), []
+    for _ in range(10):         # 3 s: one look can miss a dip
+        volts += [float(v) for v in [vcgencmd('pmic_read_adc', 'EXT5V_V').rstrip('V')] if v]
+        time.sleep(0.3)
     line(flags == '0x0', f'no low voltage since the start of the Pi ({flags or "vcgencmd does not answer"})', 'restart the Pi, look again')
-    line(bool(volts), f'the Pi measures its own 5 V ({volts})', 'then only the multimeter counts in test power')
+    line(volts and volts_ok(volts), f'5 V of the Pi: {min(volts):.2f} to {max(volts):.2f} V' if volts else 'the Pi cannot measure its own 5 V', f'{VOLTS[0]} to {VOLTS[1]} V wanted: converter, cable, plug' if volts else 'then only the multimeter counts in test power')
+    try:
+        usb = int.from_bytes(open('/proc/device-tree/chosen/power/usb_max_current_enable', 'rb').read(), 'big')
+    except OSError:
+        usb = 0
+    line(usb == 1, 'USB sockets may give 1.6 A together', "tonight's file, step B1")
     line(not updates(), 'no automatic updates', STOP_UPDATES + '   again after every start of the Pi')
     line('TMUX' in os.environ, 'tmux', 'type tmux first, else a lost Wi-Fi ends the test')
     line(not running('ros2_control_node') or alive(state().get('group')), 'no ROS from another window', 'Ctrl+C there')
     print('All fine.' if not bad else f'{bad} points above.')
+    supply = input('?? Which supply is the Pi on? (r = the robot, c = official charger, Enter = something else): ').strip().lower() if sys.stdin.isatty() else ''
+    with open(f'{RESULTS}/checks.txt', 'a') as f:
+        f.write(f'\n{time.strftime("%F %T")}, code {commit()}, supply: {dict(r="robot", c="official charger").get(supply, supply or "not said")}\n' + '\n'.join(seen) + '\n')
 
 
 def start():
@@ -718,8 +740,8 @@ def power(where='air'):
         low, high = ask('Lowest voltage on the multimeter (Enter = not measured)', 'number'), ask('Highest voltage', 'number')
         rows = [float(q['volts_5v']) for q in csv.DictReader(open(f'{r.folder}/pi.csv')) if q['volts_5v']]
         values = rows + [v for v in (low, high) if v is not None]
-        ok = all(4.75 <= v <= 5.25 for v in values)
-        r.result('LOOK' if not values else 'PASS' if ok else 'FAIL', f'10 starts of {"five" if lift_ else "four"} motors, ' + (f'{min(values):.2f} to {max(values):.2f} V (4.75 to 5.25 allowed)' if values else 'no voltage measured'))
+        ok = volts_ok(values)
+        r.result('LOOK' if not values else 'PASS' if ok else 'FAIL', f'10 starts of {"five" if lift_ else "four"} motors, ' + (f'{min(values):.2f} to {max(values):.2f} V ({VOLTS[0]} to {VOLTS[1]} allowed)' if values else 'no voltage measured'))
 
 
 def distance(b, start):

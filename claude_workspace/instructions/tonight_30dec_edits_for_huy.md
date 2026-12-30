@@ -455,7 +455,7 @@ Log in again after a minute:
 od -An -tx1 /proc/device-tree/chosen/power/usb_max_current_enable; vcgencmd get_throttled; vcgencmd pmic_read_adc EXT5V_V
 ```
 **You see** `00 00 00 01`, then `throttled=0x0`, then about 5.0 to 5.2 V.
-- **Do this check again on the robot, with its own supply.** Today the Pi hung on another one.
+- **Do it again on the robot, with its own supply:** `~/t check` looks at all three now and asks which supply it is (type `r`). `~/t air` does it by itself at the start. The answers are saved in `~/results/checks.txt`.
 - Not `0x0`? The voltage was too low, or the Pi was too hot, at least once. **The line does not help against low voltage**, it only lifts the USB limit. The converter must really give 5.1 V and 5 A, over a short thick cable.
 
 ## B2. The new code

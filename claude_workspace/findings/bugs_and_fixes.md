@@ -895,7 +895,7 @@ Somebody stepped in front while the tray rose (`FAULT=at_door`): waited, went on
 | `line_up()` ends after 20 s while still moving: the tray starts within 0.3 s of the stop | Not changed: only when it swings for 20 s. `day.py` then says FAIL |
 | Wall 25 cm beside the dock and the map 10 cm off: "dock taken" | Not changed: the map test fails at 10 cm |
 
-## F101: the Wi-Fi of the Pi is gone, and the Pi does not know it (30 Dec 2026), protection written, cause not proven
+## F101: the Wi-Fi of the Pi is gone, and the Pi does not know it (30 Dec 2026), protection on the Pi, cause not proven
 **Huy:** no connection at about 18:24, a restart of the hotspot did not help at once, so the plug was pulled.
 
 | Time | Laptop (Windows Wi-Fi log) | Pi (journal) |
@@ -912,7 +912,9 @@ Somebody stepped in front while the tray rose (`FAULT=at_door`): waited, went on
 - **Likely, not proven:** hotspot of Windows with an Intel card (AX211, driver 23.80.1.3). Users report the same with the AX201: thrown out after some minutes, the device still says "connected". Intel could not repeat it and named no fixed driver. In our case the Pi was not idle: it had answered 17 s earlier.
 - **Makes it worse:** the Wi-Fi chip of the Pi sleeps (`power_save on`). Ping over 45 s: mostly 4 to 48 ms, once 310 ms, that is three beacons of 102 ms. A sleeping device can miss the message that it was thrown out.
 - **Protection:** `experiments/robot_tests/wifi_fix.sh`. No more sleeping, and every 3 s the question whether the hotspot still answers. Windows does not answer a ping, but it answers ARP. Four times no answer: connect again. **Assumption:** the drop is only one-sided and the hotspot itself still works.
-- **Tested on the Pi, without changing anything:** silent partner: reacts after 16 s. Real hotspot: no false alarm in 50 s. **Not tested yet:** the reconnecting itself and power saving off (both need the password).
+- **Tested on the Pi, without changing anything:** silent partner: reacts after 16 s. Real hotspot: no false alarm in 50 s. **With the password (Huy, 18:39):** silent partner noticed after 16 s, connected again 7 s later, same address, and the test went on in `tmux`.
+- **Measured at 18:43, power saving off:** 45 of 45 pings answered, longest 39 ms (before: 310 ms). The middle is the same, 6 ms against 5 ms, so only the long gaps are gone. One measurement of 45 s each. The watchdog needs 0.7% of one core and gave no false alarm in 3 minutes.
+- **Still open:** whether it catches a real drop. Look tonight: `journalctl -u wifi_keep`.
 - **A drop does not stop the robot:** ROS on the Pi runs with `LOCALHOST`, the tests run in `tmux`. Only the keys for the lid and the badge do not arrive in that time.
 - **New address after a restart** (`.44`, then `.123`): the name `pi.mshome.net` always works with the hotspot of Windows.
 - Sources: Intel Community threads 110519 and 114135, flaviof.com "five wrong theories about a raspberry pi wifi problem" (power saving off made it faster but did not end the drops, a watchdog did help).
