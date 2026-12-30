@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """robot_tests/day.py without the robot: the real rpi.launch.py and ESP32 link, Harry's wheel firmware as a PC program (virtual_esp32), a pretend lidar, lift and camera, and an operator who types.
-    python3 try_day.py OUT_DIR WORD [WORD ...]      WORD as for ~/t: air, floor, room, link ...      FAULT=wrong_wheel | lidar_back | lift_switch (then a person moves the tray) | stop_kill (Ctrl+C at the question of `kill`) | no_button (the red button does nothing) | not_yes | stop_link | no_tag, tag_moved (`demo`: the camera sees no tag, or tag 0 hangs 60 cm further away after the map) | new_lift (card and time limit as in the changes for Harry) | new_lift_broken (and its top switch is dead)      needs WS (built copy), ESP32_BIN"""
+    python3 try_day.py OUT_DIR WORD [WORD ...]      WORD as for ~/t: air, floor, room, link ...      FAULT=wrong_wheel | lidar_back | lift_switch (then a person moves the tray) | stop_kill (Ctrl+C at the question of `kill`) | no_button (the red button does nothing) | not_yes | stop_link | no_webcam | no_tag, tag_moved (`demo`: the camera sees no tag, or tag 0 hangs 60 cm further away after the map) | new_lift (card and time limit as in the changes for Harry) | new_lift_broken (and its top switch is dead)      needs WS (built copy), ESP32_BIN"""
 import math, os, pty, re, subprocess, sys, threading, time, tty
 import numpy as np, pexpect, rclpy
 from rclpy.qos import qos_profile_sensor_data
@@ -130,7 +130,7 @@ def lift():
         was = at
 threading.Thread(target=lift, daemon=True).start()
 # ---- the operator
-env = {**os.environ, 'PATH': f'{OUT}/bin:' + os.environ['PATH'], 'RESULTS': f'{OUT}/results', 'ROBOT_LAUNCH': f'{OUT}/rpi.launch.py', 'CAMERA_LAUNCH': '', 'ESP32_PORT': f'{OUT}/esp32', 'LIFT_PORT': os.ttyname(b_), 'STILL_SECONDS': os.environ.get('STILL_SECONDS', '20'), 'HOME': OUT, 'ROS_HOME': f'{OUT}/ros', 'TERM': 'xterm'}
+env = {**os.environ, 'PATH': f'{OUT}/bin:' + os.environ['PATH'], 'RESULTS': f'{OUT}/results', 'ROBOT_LAUNCH': f'{OUT}/rpi.launch.py', 'CAMERA_LAUNCH': 'none' if FAULT == 'no_webcam' else '', 'ESP32_PORT': f'{OUT}/esp32', 'LIFT_PORT': os.ttyname(b_), 'STILL_SECONDS': os.environ.get('STILL_SECONDS', '20'), 'HOME': OUT, 'ROS_HOME': f'{OUT}/ros', 'TERM': 'xterm'}
 GOAL = (6.6, 1.6, math.pi / 2); GO = [(1.5, .5), (3.0, .9), (5.0, .9), (6.4, .9), GOAL[:2]]; HOME = [(6.4, .9), (5.0, .9), (3.0, .9), (1.5, .5), (0., 0.)]
 def keys(child, way, face):                             # drives with the keys as a person does, faster than on the day
     child.expect('currently'); [child.send('q') for _ in range(7)]; end = time.monotonic() + 200; todo = list(way)

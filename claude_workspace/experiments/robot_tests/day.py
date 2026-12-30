@@ -112,9 +112,14 @@ class Run:
         return p
 
     def stop_helpers(self):
-        for p in self.helpers:
-            end_group(p.pid, 8)
-        self.helpers = []
+        hands = signal.signal(signal.SIGINT, signal.SIG_IGN) if threading.current_thread() is threading.main_thread() else None     # one more Ctrl+C must not leave the camera running
+        try:
+            for p in self.helpers:
+                end_group(p.pid, 8)
+            self.helpers = []
+        finally:
+            if hands is not None:
+                signal.signal(signal.SIGINT, hands)
 
     def csv(self):
         return next(iter(sorted(glob.glob(f'{self.folder}/*_drive.csv'))), None)
@@ -386,7 +391,7 @@ class Robot:
         from nav_msgs.msg import Odometry
         from sensor_msgs.msg import Image, Imu, JointState, LaserScan
         from std_msgs.msg import String
-        from tf2_ros import Buffer, TransformListener
+        from tf2_ros import Buffer, TransformBroadcaster, TransformListener
         rclpy.init(signal_handler_options=rclpy.signals.SignalHandlerOptions.NO)       # Ctrl+C is ours
         self.rclpy, self.Twist, self.node = rclpy, TwistStamped, rclpy.create_node('day')
         self.last, self.when, self.count, self.steps, self.top, self.top_up, self.up = {}, {}, {}, [], 0.0, 0.0, False
@@ -399,6 +404,7 @@ class Robot:
         self.canceller = self.node.create_client(CancelGoal, '/navigate_to_pose/_action/cancel_goal')
         self.tf = Buffer()
         self.listener = TransformListener(self.tf, self.node)
+        self.send = TransformBroadcaster(self.node)        # here, before the thread below starts
         self.thread = threading.Thread(target=self.spin, daemon=True)
         self.thread.start()
 
@@ -1257,6 +1263,7 @@ def delivery(name):
                             typing = False
                             say('!! panel.py has ended, see above. Ctrl+C = go home')
                     if name == 'demo' and not tag_looker and webcam() and b.steps and b.steps[-1][1] in ('Raise tray', 'Badge'):
+                        camera_on(r)
                         tag_looker = threading.Thread(target=follow_tags, args=(r, b, state().get('dock_tag'), tag, docked, tag_end), daemon=True)
                         tag_looker.start()
                     if not told and b.steps and b.steps[-1][1] == 'Badge':
@@ -1368,7 +1375,7 @@ def camera_on(r):
     from ament_index_python.packages import get_package_share_directory
     config = get_package_share_directory('rmitbot_vision') + '/config'
     r.helper(['ros2', 'run', 'usb_cam', 'usb_cam_node_exe', '--ros-args', '--params-file', f'{config}/camera_param.yaml', '-p', f'video_device:={device}', '-p', f'camera_info_url:=file://{config}/ostwebcam.yaml'], 'camera_0.txt')
-    r.helper(['ros2', 'run', 'apriltag_ros', 'apriltag_node', '--ros-args', '--params-file', f'{config}/apriltag_params.yaml', '-p', 'tag.ids:=[0, 16]', '-p', f'tag.frames:=["{DOCK_TAG}", "{WARD_TAG}"]',
+    r.helper(['ros2', 'run', 'apriltag_ros', 'apriltag_node', '--ros-args', '--params-file', f'{config}/apriltag_params.yaml', '-p', 'detector.threads:=1', '-p', 'tag.ids:=[0, 16]', '-p', f'tag.frames:=["{DOCK_TAG}", "{WARD_TAG}"]',
               '-r', 'image_rect:=/image_raw', '-r', 'camera_info:=/camera_info'], 'camera_1.txt')
 
 
@@ -1382,9 +1389,9 @@ def learn_dock_tag():
             if q:
                 seen.append((q[2], -q[0]))      # a camera counts z ahead and x to the right
             return len(seen) >= 40
-        wait(look, 15)
+        wait(look, 30)
         if len(seen) < 40:
-            r.result('LOOK', 'AprilTag 0 not seen well from the dock: it will drive into the dock by the map alone')
+            r.result('LOOK', f'AprilTag 0 not seen well from the dock: it will drive into the dock by the map alone. Why: camera_0.txt (webcam) and camera_1.txt (tags) in {r.folder}')
             return None
         spot = [statistics.median(v) for v in zip(*seen)]
         r.result('PASS', f'AprilTag 0 is {spot[0]:.2f} m ahead of the camera and {100 * spot[1]:.0f} cm to the left')
@@ -1392,15 +1399,12 @@ def learn_dock_tag():
 
 
 def follow_tags(r, b, spot, found, docked, end):
-    """From the goal on. Tag 16: is this the right door? It only tells. Tag 0: hands deliver.py the place of the dock, but only when the map agrees within 30 cm (F99)"""
+    """From the goal on. Tag 16: is this the right door? It only tells. Tag 0: hands deliver.py the place of the dock, but only when the map agrees within 20 cm (F99)"""
     from geometry_msgs.msg import TransformStamped
-    from tf2_ros import TransformBroadcaster
     from ament_index_python.packages import get_package_prefix
-    camera_on(r)
-    send = TransformBroadcaster(b.node)
     text = open(f'{get_package_prefix("rmitbot_navigation")}/lib/rmitbot_navigation/deliver.py', encoding='utf8').read()
     name, away = re.search(r"^DOCK_TAG, TAG_AWAY = '(.+?)', ([\d.]+)", text, re.M).groups()       # what deliver.py looks for: a tag so far straight ahead of the docked robot
-    told = warned = False
+    told, old, wrong = False, None, 0
     while not end.wait(0.05):
         at_ward = b.steps[-1][1] in ('Raise tray', 'Badge', 'Pick up')
         q = b.look(CAMERA_FRAME, WARD_TAG, 1.0) if at_ward and not found else None
@@ -1410,22 +1414,27 @@ def follow_tags(r, b, spot, found, docked, end):
         if not at_ward and not found and not told:
             told = True
             say('!! AprilTag 16 was NOT seen')
-        q, m = b.look(CAMERA_FRAME, DOCK_TAG, 0.3), b.look('map', 'base_footprint')
-        if at_ward or not spot or not q or not m or math.hypot(m[0], m[1]) > 1.5:
+        q, m = b.look(CAMERA_FRAME, DOCK_TAG, 0.3), b.look('map', 'base_footprint', 2)
+        if at_ward or not spot or not q or not m or math.hypot(m[0], m[1]) > 1.5 or abs(math.remainder(m[3], 2 * math.pi)) > 0.35 or wrong >= 5:      # turned by more than 20 deg: the camera is not in the middle of the robot, that counts then
             continue
+        stamp = b.tf.lookup_transform(CAMERA_FRAME, DOCK_TAG, b.rclpy.time.Time()).header.stamp
+        if stamp == old:                # no new picture
+            continue
+        old = stamp
         c, n = math.cos(m[3]), math.sin(m[3])
         x, y = spot[0] - (c * q[2] + n * q[0]), spot[1] - (n * q[2] - c * q[0])      # the place of the robot, seen from the dock
-        if math.hypot(x - m[0], y - m[1]) > 0.3:
-            if not warned:
-                warned = True
+        if math.hypot(x - m[0], y - m[1]) > 0.2:        # not more: 5 deg of error in the heading of the map are 17 cm at 2 m, and the tag would pull the robot that far to the side
+            wrong += 1
+            if wrong == 5:              # five pictures: from now on without the tag, else it jumps between two places
                 say(f'!! AprilTag 0 says {x:.2f} {y:.2f}, the map says {m[0]:.2f} {m[1]:.2f}: has somebody moved the tag? Ignored, the map counts')
             continue
+        wrong = 0
         docked[:] = [(x, y, m[0], m[1])]
         dx, dy = float(away) - x, -y
         t = TransformStamped()
-        t.header.stamp, t.header.frame_id, t.child_frame_id = b.node.get_clock().now().to_msg(), 'base_footprint', name
+        t.header.stamp, t.header.frame_id, t.child_frame_id = stamp, 'base_footprint', name      # the time of the picture: deliver.py ignores an old one
         t.transform.translation.x, t.transform.translation.y, t.transform.rotation.w = c * dx + n * dy, c * dy - n * dx, 1.0
-        send.sendTransform(t)
+        b.send.sendTransform(t)
 
 
 def demo():
@@ -1433,16 +1442,20 @@ def demo():
     floor_allowed()
     if not webcam() and not ask('No webcam on the Pi. Go on without the AprilTags', 'yes'):
         return
+    place = 'Motor power OFF. Robot exactly in the outline of its DOCK, nose out. AprilTag 0 hangs 1.5 to 2 m in front of it, at most 40 cm to the side, as high as the camera, not in its way'
     if not alive(state().get('group')) or state().get('mode') != 'full' or not state().get('goal'):
         spot = None
         if webcam():
-            ready('Motor power OFF. Robot exactly in the outline of its DOCK, nose out. AprilTag 0 hangs 1.5 to 2.5 m in front of it, at most 40 cm to the side, as high as the camera, not in its way')
+            ready(place)
             spot = learn_dock_tag()
             ready('AprilTag 16 hangs at the goal, as high as the camera. In the map: park straight in front of it, 1 m from the camera to the tag')
         map_()
         if not passed('map'):
             raise SystemExit('The map did not pass. ~/t demo once more')
         save_state(dock_tag=spot)
+    elif webcam() and not state().get('dock_tag') and ask('The place of AprilTag 0 is not known. Measure it now', 'yes'):
+        ready(place)
+        save_state(dock_tag=learn_dock_tag())
     delivery('demo')
 
 
