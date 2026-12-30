@@ -96,7 +96,7 @@ def listen():           # what the ESP32 says
                 now = 'up' if line == 'raised' else 'down'
                 if lift != 'fault' and now == want:
                     lift, answered = now, time.monotonic()
-            elif line == 'timeout':     # the new program of the ESP32 stops by itself after a time limit
+            elif line.endswith(('timedout', 'timeout')):     # 'lift_timedout': the new program of the ESP32 stops by itself after a time limit
                 lift = 'fault'
                 print('LIFT FAULT: the ESP32 stopped, no limit switch in time', flush=True)
             elif line == 'badge':       # and tells when the right card was shown
