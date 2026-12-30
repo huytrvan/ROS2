@@ -1046,26 +1046,6 @@ def drive(speed=0.2):
 KEYS = {'i': (1, 0, 0), ',': (-1, 0, 0), 'J': (0, 1, 0), 'L': (0, -1, 0), 'j': (0, 0, 1), 'l': (0, 0, -1)}
 
 
-def lift_switches(l):
-    """Both limit switches with a finger, motor power off: with a wrong switch the motor would push against the end. True = the lift may move"""
-    for where, word, letter in (('BOTTOM', 'lowered', b'r'), ('TOP', 'raised', b'f')):
-        l.port.reset_input_buffer()
-        l.port.write(letter)                            # the ESP32 answers at once when the tray is on this switch already
-        there = l.hear(word, 0.7)
-        l.port.write(b's')
-        if there is not None:
-            good = ask(f'The lift says: the tray is at the {where} now. Is that right', 'yes')
-        elif good := ask(f'Can you press the {where} switch with a finger', 'yes'):
-            l.port.reset_input_buffer()
-            say('>> Press it now (20 s)')
-            good = l.hear(word, 20) is not None
-        if not good:
-            say(f'!! {where} switch not proven: the lift keys stay OFF, the wheels work.')
-            return False
-        say('   works')
-    return True
-
-
 def keys():
     """Wheels and lift with one keyboard. Hold a wheel key, one tap of f or r moves the lift to its end, every other key stops everything."""
     import termios, tty
@@ -1073,19 +1053,13 @@ def keys():
     for name in ('teleop_twist_keyboard', 'miniterm'):
         if running(name):
             raise SystemExit(f'{name} still runs in another window. Close it first.')
-    if missing and not ask(f'Not passed today: {", ".join(missing)}. So only with the wheels in the AIR. Are all four in the air', 'yes'):
-        raise SystemExit('Not on the floor yet. First: ~/t air')
     ros_on('drive')
     with Run('keys', ros=True, drive=True) as r:
         b, l, old = robot(), None, None
         b.need('wheels')
         try:
             if lift_port():
-                ready('Motor power OFF, press the red button now. The lift ESP32 can restart')
-                l = Lift()
-                if not passed('lift') and not lift_switches(l):
-                    l.close()
-                    l = None
+                l = Lift()                              # stops the lift itself at the first word of ANY switch, also when the two are swapped
             hand_on_switch('all four wheels in the AIR, hands away from the tray' if missing else '2 m free all round, hands away from the tray')
             say('KEYS: HOLD i , = forward back, J L = slide, j l = turn.' + (' TAP f = lift up, r = lift down.' if l else ' No lift.') + ' Every other key = STOP all. Ctrl+C = end')
             old = termios.tcgetattr(sys.stdin)
