@@ -21,7 +21,7 @@ def generate_launch_description():
     localization = include("rmitbot_localization", "localization.launch.py") 
 
     # [NOTE] The limiter runs here on the Pi, not on the PC because if the Wi-Fi drops, the robot still brakes gently.
-    twistmux = include("rmitbot_navigation", "twistmux.launch.py", {"keyboard": "false", "joy": LaunchConfiguration("joy"), "guard": LaunchConfiguration("full")})
+    twistmux = include("rmitbot_navigation", "twistmux.launch.py", {"keyboard": LaunchConfiguration("keyboard"), "joy": LaunchConfiguration("joy"), "guard": LaunchConfiguration("full")})
 
     # [NOTE]
     # - 'full:=true' = the whole robot.
@@ -32,6 +32,7 @@ def generate_launch_description():
     navigation = include("rmitbot_navigation", "nav.launch.py", condition=full)
     
     return LaunchDescription([
+        DeclareLaunchArgument('keyboard', default_value='false'),
         DeclareLaunchArgument('joy', default_value='false'), # ED3 (Duy): true = Xbox controller, connected to the Pi.
         DeclareLaunchArgument('full', default_value='false'), # [NOTE] true = also lidar, SLAM, Nav2 and 'decide.py'
         rsp, 

@@ -21,7 +21,9 @@ def generate_launch_description():
         parameters=[ 
             {"use_sim_time": False}, 
             {'stamped': True},  
-            {'frame_id': 'base_footprint'},],
+            {'frame_id': 'base_footprint'},
+            {'speed': 0.1, 'turn': 0.3}, # [BUG] The keyboard's own default is 0.5 m/s, too fast for first key stroke.
+        ],
         condition=IfCondition(LaunchConfiguration('keyboard')),
         remappings=[('cmd_vel', '/cmd_vel_keyboard')],  
     ) 
