@@ -666,17 +666,20 @@ def order():
         ready('Motor power OFF, wheels free')
         for goal in WHEELS:
             name = goal.replace('_', ' ').upper()
-            say(f'>> Turn the {name} wheel FORWARD by hand, about one turn (as if the robot drives forward).')
-            way, start, last = [0.0] * 4, time.monotonic(), time.monotonic()
-            while max(map(abs, way)) < 3 and time.monotonic() - start < 40:
+            say(f'>> Turn the {name} wheel FORWARD by hand, about one turn (as if the robot drives forward). Then let go and wait.')
+            way, start, last, moved = [0.0] * 4, time.monotonic(), time.monotonic(), time.monotonic()
+            # goes on only when all wheels have stood still for 2 s: the rest of the same turn must not count for the next wheel (30 Dec)
+            while time.monotonic() - moved < 2 or max(map(abs, way)) < 3 and time.monotonic() - start < 40:
+                if time.monotonic() - start > 60:
+                    raise SystemExit('A wheel does not come to rest. Motor power really OFF?')
                 time.sleep(0.02)
                 dt, last = time.monotonic() - last, time.monotonic()
                 way = [a + v * dt for a, v in zip(way, b.wheels())]
+                moved = last if max(map(abs, b.wheels())) > 0.1 else moved
             i = max(range(4), key=lambda k: abs(way[k]))
             ok = WHEELS[i] == goal and way[i] >= 3 and all(abs(q) < 0.6 for k, q in enumerate(way) if k != i)
             say(('   right: ' if ok else '   WRONG: ') + ', '.join(f'{w} {q:+.1f}' for w, q in zip(WHEELS, way)) + ' rad')
             wrong += [] if ok else [name]
-            wait(lambda: max(map(abs, b.wheels())) < 0.1, 5)
         r.result('FAIL' if wrong else 'PASS', 'wrong: ' + ', '.join(wrong) if wrong else 'all four: right wheel, positive')
 
 

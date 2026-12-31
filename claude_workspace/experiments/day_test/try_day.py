@@ -183,7 +183,8 @@ for word in WORDS:
             if 'Angle to' in q and abs(math.degrees(true[2] - start_at[2]) - 360) > 15: print('   WRONG: not one turn to the left'); bad = 1
             c.sendline(f'{d:.3f}' if 'traight line' in q else f'{math.degrees(true[2] - start_at[2]) - 360:.0f}' if 'Angle to' in q else '1' if 'kg' in q or 'people' in q else '1.0' if 'lens' in q else '74' if 'travel' in q else f'{typed.get("goal", 0):.0f}' if 'its mark did it stand' in q else f'{100 * seen_from(typed["outline"])[0]:.0f}' if 'in FRONT of' in q else f'{100 * seen_from(typed["outline"])[1]:.0f}' if 'to the LEFT of' in q else f'{100 * math.hypot(*pose()[:2]):.0f}' if 'outline at the dock' in q else '0' if 'sank' in q else f'{100 * seen_from(typed["outline"])[typed["front"]]:.0f}' if 'off to the side' in q else '')
         if k == 2:
-            n = ['FRONT LEFT', 'FRONT RIGHT', 'REAR LEFT', 'REAR RIGHT'].index(q); hand(f'spin {n ^ 1 if FAULT == "wrong_wheel" else n}'); threading.Timer(1.6, hand, ['spin -1']).start()
+            n = ['FRONT LEFT', 'FRONT RIGHT', 'REAR LEFT', 'REAR RIGHT'].index(q); w = n ^ 1 if FAULT == 'wrong_wheel' else n
+            for i, m in enumerate((w, -1, w, -1)): threading.Timer((0, 1.6, 3.1, 4.7)[i], hand, [f'spin {m}']).start()      # grips the wheel twice, the wheel stands for about half a second in between, as on 30 Dec
         if k == 3: finger[typed['switch']] = time.monotonic() + .5
         if k == 4:
             if 'otor power OFF' in q: button(0)
