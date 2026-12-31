@@ -1,0 +1,482 @@
+[INFO] [launch]: All log files can be found below /home/kiss/.ros/log/2026-12-30-21-07-53-099099-pi-4148
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [robot_state_publisher-1]: process started with pid [4165]
+[INFO] [ros2_control_node-2]: process started with pid [4166]
+[INFO] [spawner-3]: process started with pid [4167]
+[INFO] [ekf_node-4]: process started with pid [4168]
+[INFO] [accel_limit.py-5]: process started with pid [4169]
+[INFO] [twist_mux-6]: process started with pid [4170]
+[INFO] [twist_stamper-7]: process started with pid [4171]
+[twist_mux-6] [INFO] [1798639674.561857348] [twist_mux_node]: Topic handler 'topics.give_way' subscribed to topic '/cmd_vel_give_way': timeout = 0.300000s , priority = 8.
+[twist_mux-6] [INFO] [1798639674.616792408] [twist_mux_node]: Topic handler 'topics.joy' subscribed to topic '/cmd_vel_joystick': timeout = 0.500000s , priority = 10.
+[twist_mux-6] [INFO] [1798639674.628912306] [twist_mux_node]: Topic handler 'topics.keyboard' subscribed to topic '/cmd_vel_keyboard': timeout = 0.500000s , priority = 20.
+[twist_mux-6] [INFO] [1798639674.633391564] [twist_mux_node]: Topic handler 'topics.navigation' subscribed to topic '/cmd_vel_navigation': timeout = 0.500000s , priority = 5.
+[robot_state_publisher-1] Warning: link 'base_link' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'base_link' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'front_left_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'front_left_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'front_right_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'front_right_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'rear_left_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'rear_left_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'rear_right_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'rear_right_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'lift_carriage_1' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'lift_carriage_1' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] [INFO] [1798639674.734520448] [robot_state_publisher]: Robot initialized
+[ros2_control_node-2] [INFO] [1798639674.822681560] [controller_manager]: Using Steady (Monotonic) clock for triggering controller manager cycles.
+[ros2_control_node-2] [INFO] [1798639674.905625782] [controller_manager]: Subscribing to '/robot_description' topic for robot description.
+[ros2_control_node-2] [INFO] [1798639674.905856635] [controller_manager]: update rate is 100 Hz
+[ros2_control_node-2] [INFO] [1798639674.905890672] [controller_manager]: Overruns handling is : enabled
+[ros2_control_node-2] [INFO] [1798639674.905920820] [controller_manager]: Spawning controller_manager RT thread with scheduler priority: 50
+[ros2_control_node-2] [WARN] [1798639674.906147043] [controller_manager]: Could not enable FIFO RT scheduling policy: with error number <1>(Operation not permitted). See [https://control.ros.org/master/doc/ros2_control/controller_manager/doc/userdoc.html] for details on how to enable realtime scheduling.
+[ros2_control_node-2] [INFO] [1798639674.923014644] [controller_manager]: Received robot description from topic.
+[ros2_control_node-2] [INFO] [1798639674.923152830] [controller_manager]: Enforcing command limits is disabled. Command limits from URDF will be ignored.
+[ros2_control_node-2] Warning: link 'base_link' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'base_link' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'lift_carriage_1' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'lift_carriage_1' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] [INFO] [1798639674.939286299] [controller_manager]: Loading hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798639674.956287937] [controller_manager]: Loaded hardware 'RobotSystem' from plugin 'rmitbot_firmware/RmitbotInterface'
+[ros2_control_node-2] [INFO] [1798639674.956494253] [controller_manager]: Initialize hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798639675.008605969] [controller_manager]: Successful initialization of hardware 'RobotSystem'
+[ros2_control_node-2] [INFO] [1798639675.009347342] [controller_manager]: Activating component 'RobotSystem'.
+[ros2_control_node-2] [INFO] [1798639675.009524491] [resource_manager]: 'configure' hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798639675.009554621] [resource_manager]: Successful 'configure' of hardware 'RobotSystem'
+[ros2_control_node-2] [INFO] [1798639675.009570528] [resource_manager]: 'activate' hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798639675.009594121] [RmitbotInterface]: Starting robot hardware ...
+[spawner-3] [INFO] [1798639675.157890498] [spawner_joint_state_broadcaster]: waiting for service /controller_manager/list_controllers to become available...
+[ros2_control_node-2] [INFO] [1798639682.634372569] [RmitbotInterface]: Hardware started, ready to take commands
+[ros2_control_node-2] [INFO] [1798639682.634423273] [resource_manager]: Successful 'activate' of hardware 'RobotSystem'
+[ros2_control_node-2] [INFO] [1798639682.634594941] [controller_manager]: Registering statistics for : RobotSystem
+[ros2_control_node-2] [INFO] [1798639682.634788238] [controller_manager]: Resource Manager has been successfully initialized. Starting Controller Manager services...
+[ros2_control_node-2] [INFO] [1798639682.746704792] [controller_manager]: Loading controller : 'joint_state_broadcaster' of type 'joint_state_broadcaster/JointStateBroadcaster'
+[ros2_control_node-2] [INFO] [1798639682.746786533] [controller_manager]: Loading controller 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1798639682.776336145] [controller_manager]: Controller 'joint_state_broadcaster' node arguments: --ros-args --params-file /tmp/launch_params_tgcoqunb --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml 
+[spawner-3] [INFO] [1798639682.820761462] [spawner_joint_state_broadcaster]: Loaded joint_state_broadcaster
+[ros2_control_node-2] [INFO] [1798639682.905628598] [controller_manager]: Configuring controller: 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1798639682.906008211] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published
+[ros2_control_node-2] Warning: link 'base_link' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'base_link' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'lift_carriage_1' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'lift_carriage_1' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] [INFO] [1798639682.951709792] [controller_manager]: Activating controllers: [ joint_state_broadcaster ]
+[ros2_control_node-2] [INFO] [1798639682.958605225] [controller_manager]: Successfully switched controllers!
+[spawner-3] [INFO] [1798639682.971177569] [spawner_joint_state_broadcaster]: Configured and activated joint_state_broadcaster
+[INFO] [spawner-3]: process has finished cleanly [pid 4167]
+[INFO] [spawner-8]: process started with pid [4335]
+[spawner-8] [INFO] [1798639683.996549145] [spawner_imu_sensor_broadcaster]: waiting for service /controller_manager/list_controllers to become available...
+[spawner-8] [INFO] [1798639687.261824830] [spawner_imu_sensor_broadcaster]: Setting controller param "params_file" to "['/home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml']" for imu_sensor_broadcaster
+[ros2_control_node-2] [INFO] [1798639687.274105470] [controller_manager]: Loading controller : 'imu_sensor_broadcaster' of type 'imu_sensor_broadcaster/IMUSensorBroadcaster'
+[ros2_control_node-2] [INFO] [1798639687.274184470] [controller_manager]: Loading controller 'imu_sensor_broadcaster'
+[ros2_control_node-2] [INFO] [1798639687.282631150] [controller_manager]: Controller 'imu_sensor_broadcaster' node arguments: --ros-args --params-file /tmp/launch_params_tgcoqunb --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml 
+[spawner-8] [INFO] [1798639687.316708576] [spawner_imu_sensor_broadcaster]: Loaded imu_sensor_broadcaster
+[ros2_control_node-2] [INFO] [1798639687.400975636] [controller_manager]: Configuring controller: 'imu_sensor_broadcaster'
+[ros2_control_node-2] [INFO] [1798639687.412713773] [controller_manager]: Activating controllers: [ imu_sensor_broadcaster ]
+[ros2_control_node-2] [INFO] [1798639687.418842759] [controller_manager]: Successfully switched controllers!
+[spawner-8] [INFO] [1798639687.431101176] [spawner_imu_sensor_broadcaster]: Configured and activated imu_sensor_broadcaster
+[INFO] [spawner-8]: process has finished cleanly [pid 4335]
+[INFO] [spawner-9]: process started with pid [4388]
+[spawner-9] [INFO] [1798639688.725545273] [spawner_mecanum_drive_controller]: waiting for service /controller_manager/list_controllers to become available...
+[spawner-9] [INFO] [1798639689.983771769] [spawner_mecanum_drive_controller]: Setting controller param "node_options_args" to "['-r', '/mecanum_drive_controller/tf_odometry:=/tf', '-r', '/mecanum_drive_controller/reference:=/rmitbot_controller/cmd_vel']" for mecanum_drive_controller
+[spawner-9] [INFO] [1798639689.992118930] [spawner_mecanum_drive_controller]: Setting controller param "params_file" to "['/home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml']" for mecanum_drive_controller
+[ros2_control_node-2] [INFO] [1798639690.003264287] [controller_manager]: Loading controller : 'mecanum_drive_controller' of type 'mecanum_drive_controller/MecanumDriveController'
+[ros2_control_node-2] [INFO] [1798639690.003344232] [controller_manager]: Loading controller 'mecanum_drive_controller'
+[ros2_control_node-2] [INFO] [1798639690.021230022] [controller_manager]: Controller 'mecanum_drive_controller' node arguments: --ros-args --params-file /tmp/launch_params_tgcoqunb --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --ros-args -r /mecanum_drive_controller/tf_odometry:=/tf -r /mecanum_drive_controller/reference:=/rmitbot_controller/cmd_vel 
+[spawner-9] [INFO] [1798639690.061346434] [spawner_mecanum_drive_controller]: Loaded mecanum_drive_controller
+[ros2_control_node-2] [INFO] [1798639690.064794465] [controller_manager]: Configuring controller: 'mecanum_drive_controller'
+[ros2_control_node-2] [INFO] [1798639690.085107005] [mecanum_drive_controller]: MecanumDriveController configured successfully
+[ros2_control_node-2] [INFO] [1798639690.092778183] [controller_manager]: Activating controllers: [ mecanum_drive_controller ]
+[ros2_control_node-2] [INFO] [1798639690.098821150] [controller_manager]: Successfully switched controllers!
+[spawner-9] [INFO] [1798639690.111230827] [spawner_mecanum_drive_controller]: Configured and activated mecanum_drive_controller
+[INFO] [spawner-9]: process has finished cleanly [pid 4388]
+[ros2_control_node-2] [WARN] [1798639692.828408155] [controller_manager]: Overrun might occur, Total time : 10049.316 us (Expected < 10000.000 us) --> Read time : 9896.741 us, Update time : 110.019 us, Write time : 42.556 us
+[ros2_control_node-2] [WARN] [1798639692.828638100] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.376399 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639698.028335347] [controller_manager]: Overrun might occur, Total time : 10007.724 us (Expected < 10000.000 us) --> Read time : 9831.778 us, Update time : 119.353 us, Write time : 56.593 us
+[ros2_control_node-2] [WARN] [1798639698.028460829] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.200350 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639700.628362082] [controller_manager]: Overrun might occur, Total time : 10023.205 us (Expected < 10000.000 us) --> Read time : 9856.093 us, Update time : 119.223 us, Write time : 47.889 us
+[ros2_control_node-2] [WARN] [1798639700.628466916] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.206197 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639701.668362288] [controller_manager]: Overrun might occur, Total time : 10028.334 us (Expected < 10000.000 us) --> Read time : 9848.278 us, Update time : 121.574 us, Write time : 58.482 us
+[ros2_control_node-2] [WARN] [1798639701.668606289] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.344791 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639702.708521345] [controller_manager]: Overrun might occur, Total time : 10182.334 us (Expected < 10000.000 us) --> Read time : 9963.852 us, Update time : 172.019 us, Write time : 46.463 us
+[ros2_control_node-2] [WARN] [1798639702.708887550] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.626701 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639704.788478126] [controller_manager]: Overrun might occur, Total time : 10137.334 us (Expected < 10000.000 us) --> Read time : 9919.852 us, Update time : 167.130 us, Write time : 50.352 us
+[ros2_control_node-2] [WARN] [1798639704.789360333] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.097706 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639710.508580996] [controller_manager]: Overrun might occur, Total time : 10211.170 us (Expected < 10000.000 us) --> Read time : 10059.113 us, Update time : 99.260 us, Write time : 52.797 us
+[ros2_control_node-2] [WARN] [1798639710.508700829] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.440276 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639722.158418660] [controller_manager]: Overrun might occur, Total time : 10077.889 us (Expected < 10000.000 us) --> Read time : 9899.130 us, Update time : 126.056 us, Write time : 52.703 us
+[ros2_control_node-2] [WARN] [1798639722.159110237] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.848073 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639724.758411229] [controller_manager]: Overrun might occur, Total time : 10071.019 us (Expected < 10000.000 us) --> Read time : 9916.593 us, Update time : 101.852 us, Write time : 52.574 us
+[ros2_control_node-2] [WARN] [1798639724.759201695] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.939827 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639725.798562527] [controller_manager]: Overrun might occur, Total time : 10228.965 us (Expected < 10000.000 us) --> Read time : 10050.168 us, Update time : 119.223 us, Write time : 59.574 us
+[ros2_control_node-2] [WARN] [1798639725.798735769] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.475234 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639727.878339418] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.078384 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639737.758544350] [controller_manager]: Overrun might occur, Total time : 10192.557 us (Expected < 10000.000 us) --> Read time : 10035.890 us, Update time : 109.667 us, Write time : 47.000 us
+[ros2_control_node-2] [WARN] [1798639737.758803332] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.542131 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639738.798412332] [controller_manager]: Overrun might occur, Total time : 10075.260 us (Expected < 10000.000 us) --> Read time : 9919.778 us, Update time : 107.537 us, Write time : 47.945 us
+[ros2_control_node-2] [WARN] [1798639738.798521351] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.259706 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639748.678598632] [controller_manager]: Overrun might occur, Total time : 10265.756 us (Expected < 10000.000 us) --> Read time : 10108.236 us, Update time : 110.377 us, Write time : 47.143 us
+[ros2_control_node-2] [WARN] [1798639748.678707397] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.446770 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639749.718594690] [controller_manager]: Overrun might occur, Total time : 10257.146 us (Expected < 10000.000 us) --> Read time : 10053.872 us, Update time : 117.450 us, Write time : 85.824 us
+[ros2_control_node-2] [WARN] [1798639749.718704604] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.443736 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639754.918397094] [controller_manager]: Overrun might occur, Total time : 10045.725 us (Expected < 10000.000 us) --> Read time : 9887.686 us, Update time : 108.840 us, Write time : 49.199 us
+[ros2_control_node-2] [WARN] [1798639754.919330287] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.068753 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639756.998417430] [controller_manager]: Overrun might occur, Total time : 10082.406 us (Expected < 10000.000 us) --> Read time : 9922.849 us, Update time : 106.729 us, Write time : 52.828 us
+[ros2_control_node-2] [WARN] [1798639756.998531510] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.271401 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639765.838528770] [controller_manager]: Overrun might occur, Total time : 10193.078 us (Expected < 10000.000 us) --> Read time : 10033.300 us, Update time : 108.136 us, Write time : 51.642 us
+[ros2_control_node-2] [WARN] [1798639765.838644887] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.384890 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639766.878408508] [controller_manager]: Overrun might occur, Total time : 10073.740 us (Expected < 10000.000 us) --> Read time : 9923.794 us, Update time : 97.915 us, Write time : 52.031 us
+[ros2_control_node-2] [WARN] [1798639766.879422989] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.160066 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639769.478300100] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.039177 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639769.999015522] [controller_manager]: Overrun might occur, Total time : 10676.803 us (Expected < 10000.000 us) --> Read time : 9923.146 us, Update time : 692.090 us, Write time : 61.567 us
+[ros2_control_node-2] [WARN] [1798639772.078564169] [controller_manager]: Overrun might occur, Total time : 10202.577 us (Expected < 10000.000 us) --> Read time : 10044.465 us, Update time : 111.876 us, Write time : 46.236 us
+[ros2_control_node-2] [WARN] [1798639772.079336880] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.074883 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639773.638531195] [controller_manager]: Overrun might occur, Total time : 10197.023 us (Expected < 10000.000 us) --> Read time : 9976.603 us, Update time : 172.573 us, Write time : 47.847 us
+[ros2_control_node-2] [WARN] [1798639773.638652200] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.391759 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639775.198664851] [controller_manager]: Overrun might occur, Total time : 10319.251 us (Expected < 10000.000 us) --> Read time : 10164.693 us, Update time : 99.323 us, Write time : 55.235 us
+[ros2_control_node-2] [WARN] [1798639775.198769802] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.509453 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639777.798481488] [controller_manager]: Overrun might occur, Total time : 10146.398 us (Expected < 10000.000 us) --> Read time : 9985.453 us, Update time : 110.395 us, Write time : 50.550 us
+[ros2_control_node-2] [WARN] [1798639777.798602011] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.341329 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639782.998548362] [controller_manager]: Overrun might occur, Total time : 10212.151 us (Expected < 10000.000 us) --> Read time : 10055.205 us, Update time : 109.081 us, Write time : 47.865 us
+[ros2_control_node-2] [WARN] [1798639782.999387381] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.125939 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639786.638328117] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.066287 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639787.678338544] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.077269 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639788.718538469] [controller_manager]: Overrun might occur, Total time : 10200.263 us (Expected < 10000.000 us) --> Read time : 9923.608 us, Update time : 226.790 us, Write time : 49.865 us
+[ros2_control_node-2] [WARN] [1798639788.718906632] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.645746 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639792.358424156] [controller_manager]: Overrun might occur, Total time : 10088.997 us (Expected < 10000.000 us) --> Read time : 9938.681 us, Update time : 103.285 us, Write time : 47.031 us
+[ros2_control_node-2] [WARN] [1798639792.358605248] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.343880 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639793.918541129] [controller_manager]: Overrun might occur, Total time : 10204.319 us (Expected < 10000.000 us) --> Read time : 9978.547 us, Update time : 176.240 us, Write time : 49.532 us
+[ros2_control_node-2] [WARN] [1798639793.918660208] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.399692 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639795.998596646] [controller_manager]: Overrun might occur, Total time : 10262.387 us (Expected < 10000.000 us) --> Read time : 10052.576 us, Update time : 164.297 us, Write time : 45.514 us
+[ros2_control_node-2] [WARN] [1798639795.998705171] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.445081 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639797.038534988] [controller_manager]: Overrun might occur, Total time : 10200.652 us (Expected < 10000.000 us) --> Read time : 10035.744 us, Update time : 111.210 us, Write time : 53.698 us
+[ros2_control_node-2] [WARN] [1798639797.038792960] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.532296 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639803.278609383] [controller_manager]: Overrun might occur, Total time : 10251.053 us (Expected < 10000.000 us) --> Read time : 10036.725 us, Update time : 163.278 us, Write time : 51.050 us
+[ros2_control_node-2] [WARN] [1798639803.278716223] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.455614 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639811.078545246] [controller_manager]: Overrun might occur, Total time : 10206.407 us (Expected < 10000.000 us) --> Read time : 10047.352 us, Update time : 113.814 us, Write time : 45.241 us
+[ros2_control_node-2] [WARN] [1798639811.078859059] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.597969 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639813.158413918] [controller_manager]: Overrun might occur, Total time : 10075.241 us (Expected < 10000.000 us) --> Read time : 9918.094 us, Update time : 105.388 us, Write time : 51.759 us
+[ros2_control_node-2] [WARN] [1798639813.158539973] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.279790 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639815.758405488] [controller_manager]: Overrun might occur, Total time : 10067.352 us (Expected < 10000.000 us) --> Read time : 9902.483 us, Update time : 110.055 us, Write time : 54.814 us
+[ros2_control_node-2] [WARN] [1798639815.758921392] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.659487 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639819.398597651] [controller_manager]: Overrun might occur, Total time : 10250.573 us (Expected < 10000.000 us) --> Read time : 10022.482 us, Update time : 175.943 us, Write time : 52.148 us
+[ros2_control_node-2] [WARN] [1798639819.398726428] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.465653 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639837.808589596] [controller_manager]: Overrun might occur, Total time : 10253.813 us (Expected < 10000.000 us) --> Read time : 10095.333 us, Update time : 103.314 us, Write time : 55.166 us
+[ros2_control_node-2] [WARN] [1798639837.808686392] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.425746 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639845.608479844] [controller_manager]: Overrun might occur, Total time : 10145.148 us (Expected < 10000.000 us) --> Read time : 10011.464 us, Update time : 93.611 us, Write time : 40.073 us
+[ros2_control_node-2] [WARN] [1798639845.608562769] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.301938 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639848.208527339] [controller_manager]: Overrun might occur, Total time : 10195.406 us (Expected < 10000.000 us) --> Read time : 10054.889 us, Update time : 97.647 us, Write time : 42.870 us
+[ros2_control_node-2] [WARN] [1798639848.208616931] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.356674 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639851.328315199] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.054460 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639852.368375163] [controller_manager]: Overrun might occur, Total time : 10044.130 us (Expected < 10000.000 us) --> Read time : 9919.853 us, Update time : 86.203 us, Write time : 38.074 us
+[ros2_control_node-2] [WARN] [1798639852.368452440] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.192480 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639859.128410074] [controller_manager]: Overrun might occur, Total time : 10070.445 us (Expected < 10000.000 us) --> Read time : 9907.538 us, Update time : 116.740 us, Write time : 46.167 us
+[ros2_control_node-2] [WARN] [1798639859.128541240] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.281094 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639866.618648098] [controller_manager]: Overrun might occur, Total time : 10306.794 us (Expected < 10000.000 us) --> Read time : 10039.518 us, Update time : 219.961 us, Write time : 47.315 us
+[ros2_control_node-2] [WARN] [1798639866.618751560] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.491267 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639871.298489869] [controller_manager]: Overrun might occur, Total time : 10154.348 us (Expected < 10000.000 us) --> Read time : 9989.807 us, Update time : 114.299 us, Write time : 50.242 us
+[ros2_control_node-2] [WARN] [1798639871.298607576] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.347226 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639880.138616049] [controller_manager]: Overrun might occur, Total time : 10275.369 us (Expected < 10000.000 us) --> Read time : 10115.365 us, Update time : 110.725 us, Write time : 49.279 us
+[ros2_control_node-2] [WARN] [1798639880.138877999] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.616205 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639883.468322662] [controller_manager]: Overrun might occur, Total time : 10009.826 us (Expected < 10000.000 us) --> Read time : 9849.174 us, Update time : 114.095 us, Write time : 46.557 us
+[ros2_control_node-2] [WARN] [1798639883.468431164] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.170926 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639891.268361314] [controller_manager]: Overrun might occur, Total time : 10013.807 us (Expected < 10000.000 us) --> Read time : 9862.267 us, Update time : 105.965 us, Write time : 45.575 us
+[ros2_control_node-2] [WARN] [1798639891.268535818] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.274765 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639892.308493101] [controller_manager]: Overrun might occur, Total time : 10160.830 us (Expected < 10000.000 us) --> Read time : 10001.881 us, Update time : 104.614 us, Write time : 54.335 us
+[ros2_control_node-2] [WARN] [1798639892.308613993] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.353255 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639893.348406402] [controller_manager]: Overrun might occur, Total time : 10066.122 us (Expected < 10000.000 us) --> Read time : 9896.675 us, Update time : 114.039 us, Write time : 55.408 us
+[ros2_control_node-2] [WARN] [1798639893.348500293] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.239259 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639900.108512901] [controller_manager]: Overrun might occur, Total time : 10175.663 us (Expected < 10000.000 us) --> Read time : 10042.012 us, Update time : 91.965 us, Write time : 41.686 us
+[ros2_control_node-2] [WARN] [1798639900.108597792] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.336999 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639901.148613466] [controller_manager]: Overrun might occur, Total time : 10275.722 us (Expected < 10000.000 us) --> Read time : 10117.181 us, Update time : 111.725 us, Write time : 46.816 us
+[ros2_control_node-2] [WARN] [1798639901.148724746] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.464156 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639902.188619010] [controller_manager]: Overrun might occur, Total time : 10286.315 us (Expected < 10000.000 us) --> Read time : 10143.311 us, Update time : 105.632 us, Write time : 37.372 us
+[ros2_control_node-2] [WARN] [1798639902.188727642] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.467015 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639905.518465015] [controller_manager]: Overrun might occur, Total time : 10120.680 us (Expected < 10000.000 us) --> Read time : 9932.361 us, Update time : 132.966 us, Write time : 55.353 us
+[ros2_control_node-2] [WARN] [1798639905.518628500] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.366706 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639909.678510764] [controller_manager]: Overrun might occur, Total time : 10169.978 us (Expected < 10000.000 us) --> Read time : 10011.530 us, Update time : 106.799 us, Write time : 51.649 us
+[ros2_control_node-2] [WARN] [1798639909.678618285] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.357714 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639911.238410466] [controller_manager]: Overrun might occur, Total time : 10077.753 us (Expected < 10000.000 us) --> Read time : 9923.694 us, Update time : 109.206 us, Write time : 44.853 us
+[ros2_control_node-2] [WARN] [1798639911.238522191] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.261138 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639913.318727950] [controller_manager]: Overrun might occur, Total time : 10382.780 us (Expected < 10000.000 us) --> Read time : 10136.940 us, Update time : 192.505 us, Write time : 53.335 us
+[ros2_control_node-2] [WARN] [1798639913.318830860] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.570529 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639919.038323523] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.062748 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639919.558342814] [controller_manager]: Overrun might occur, Total time : 10017.900 us (Expected < 10000.000 us) --> Read time : 9848.600 us, Update time : 115.188 us, Write time : 54.112 us
+[ros2_control_node-2] [WARN] [1798639920.598499361] [controller_manager]: Overrun might occur, Total time : 10158.904 us (Expected < 10000.000 us) --> Read time : 10005.141 us, Update time : 106.429 us, Write time : 47.334 us
+[ros2_control_node-2] [WARN] [1798639920.598624864] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.363682 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639924.968399819] [controller_manager]: Overrun might occur, Total time : 10065.013 us (Expected < 10000.000 us) --> Read time : 9915.009 us, Update time : 106.058 us, Write time : 43.946 us
+[ros2_control_node-2] [WARN] [1798639924.968802736] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.541664 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639927.049462894] [controller_manager]: Overrun might occur, Total time : 11040.721 us (Expected < 10000.000 us) --> Read time : 10566.135 us, Update time : 122.985 us, Write time : 351.601 us
+[ros2_control_node-2] [WARN] [1798639927.049606805] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.345918 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639931.728269812] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.009593 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639932.248352068] [controller_manager]: Overrun might occur, Total time : 10014.271 us (Expected < 10000.000 us) --> Read time : 9853.804 us, Update time : 111.910 us, Write time : 48.557 us
+[ros2_control_node-2] [WARN] [1798639932.768306653] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.045989 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639939.008331630] [controller_manager]: Overrun might occur, Total time : 10002.320 us (Expected < 10000.000 us) --> Read time : 9864.629 us, Update time : 96.208 us, Write time : 41.483 us
+[ros2_control_node-2] [WARN] [1798639939.008437968] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.177489 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639941.088605427] [controller_manager]: Overrun might occur, Total time : 10265.515 us (Expected < 10000.000 us) --> Read time : 10046.803 us, Update time : 178.970 us, Write time : 39.742 us
+[ros2_control_node-2] [WARN] [1798639941.088718284] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.457212 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639947.538458010] [controller_manager]: Overrun might occur, Total time : 10124.583 us (Expected < 10000.000 us) --> Read time : 9977.559 us, Update time : 101.578 us, Write time : 45.446 us
+[ros2_control_node-2] [WARN] [1798639947.538544569] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.284035 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639951.178511036] [controller_manager]: Overrun might occur, Total time : 10165.808 us (Expected < 10000.000 us) --> Read time : 9979.412 us, Update time : 123.894 us, Write time : 62.502 us
+[ros2_control_node-2] [WARN] [1798639951.178609595] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.348913 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639952.738261004] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.000340 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639954.818322348] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.062221 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639955.858489359] [controller_manager]: Overrun might occur, Total time : 10159.253 us (Expected < 10000.000 us) --> Read time : 10040.747 us, Update time : 77.467 us, Write time : 41.039 us
+[ros2_control_node-2] [WARN] [1798639955.858580103] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.319846 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639960.228368583] [controller_manager]: Overrun might occur, Total time : 10036.507 us (Expected < 10000.000 us) --> Read time : 9913.149 us, Update time : 86.282 us, Write time : 37.076 us
+[ros2_control_node-2] [WARN] [1798639960.228451734] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.191866 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639965.428496090] [controller_manager]: Overrun might occur, Total time : 10146.399 us (Expected < 10000.000 us) --> Read time : 10028.061 us, Update time : 78.781 us, Write time : 39.557 us
+[ros2_control_node-2] [WARN] [1798639965.428606094] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.346023 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639972.188315192] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.054954 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639972.708495803] [controller_manager]: Overrun might occur, Total time : 10168.346 us (Expected < 10000.000 us) --> Read time : 10047.433 us, Update time : 80.670 us, Write time : 40.243 us
+[ros2_control_node-2] [WARN] [1798639977.078434159] [controller_manager]: Overrun might occur, Total time : 10104.786 us (Expected < 10000.000 us) --> Read time : 9983.356 us, Update time : 76.780 us, Write time : 44.650 us
+[ros2_control_node-2] [WARN] [1798639977.078516681] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.256221 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639978.638506937] [controller_manager]: Overrun might occur, Total time : 10175.808 us (Expected < 10000.000 us) --> Read time : 10054.748 us, Update time : 81.540 us, Write time : 39.520 us
+[ros2_control_node-2] [WARN] [1798639978.638603126] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.342721 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639979.678679800] [controller_manager]: Overrun might occur, Total time : 10346.444 us (Expected < 10000.000 us) --> Read time : 10231.514 us, Update time : 78.818 us, Write time : 36.112 us
+[ros2_control_node-2] [WARN] [1798639979.678768007] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.508102 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639981.238361210] [controller_manager]: Overrun might occur, Total time : 10034.784 us (Expected < 10000.000 us) --> Read time : 9922.742 us, Update time : 75.244 us, Write time : 36.798 us
+[ros2_control_node-2] [WARN] [1798639981.238449639] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.188475 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639985.918332162] [controller_manager]: Overrun might occur, Total time : 10005.820 us (Expected < 10000.000 us) --> Read time : 9875.351 us, Update time : 90.745 us, Write time : 39.724 us
+[ros2_control_node-2] [WARN] [1798639985.918421943] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.161427 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639986.958635197] [controller_manager]: Overrun might occur, Total time : 10301.407 us (Expected < 10000.000 us) --> Read time : 10180.846 us, Update time : 81.874 us, Write time : 38.687 us
+[ros2_control_node-2] [WARN] [1798639986.958723849] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.463777 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798639999.128663059] [controller_manager]: Overrun might occur, Total time : 10334.629 us (Expected < 10000.000 us) --> Read time : 10179.364 us, Update time : 104.985 us, Write time : 50.280 us
+[ros2_control_node-2] [WARN] [1798639999.128776249] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.516418 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640015.458417867] [controller_manager]: Overrun might occur, Total time : 10082.878 us (Expected < 10000.000 us) --> Read time : 9934.598 us, Update time : 99.409 us, Write time : 48.871 us
+[ros2_control_node-2] [WARN] [1798640015.458547518] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.287224 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640018.058536068] [controller_manager]: Overrun might occur, Total time : 10197.752 us (Expected < 10000.000 us) --> Read time : 10045.286 us, Update time : 102.836 us, Write time : 49.630 us
+[ros2_control_node-2] [WARN] [1798640018.058633588] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.372887 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640019.098402052] [controller_manager]: Overrun might occur, Total time : 10070.138 us (Expected < 10000.000 us) --> Read time : 9921.394 us, Update time : 98.113 us, Write time : 50.631 us
+[ros2_control_node-2] [WARN] [1798640019.098483998] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.223093 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640022.738291087] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.030311 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640023.258535558] [controller_manager]: Overrun might occur, Total time : 10200.401 us (Expected < 10000.000 us) --> Read time : 10054.379 us, Update time : 98.984 us, Write time : 47.038 us
+[ros2_control_node-2] [WARN] [1798640023.778389039] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.129226 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640024.818544029] [controller_manager]: Overrun might occur, Total time : 10208.012 us (Expected < 10000.000 us) --> Read time : 10052.860 us, Update time : 109.521 us, Write time : 45.631 us
+[ros2_control_node-2] [WARN] [1798640024.818631901] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.371440 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640026.898450871] [controller_manager]: Overrun might occur, Total time : 10116.676 us (Expected < 10000.000 us) --> Read time : 9970.321 us, Update time : 99.706 us, Write time : 46.649 us
+[ros2_control_node-2] [WARN] [1798640026.898535132] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.274875 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640030.748332660] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.072125 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640031.788383870] [controller_manager]: Overrun might occur, Total time : 10053.490 us (Expected < 10000.000 us) --> Read time : 9916.579 us, Update time : 91.669 us, Write time : 45.242 us
+[ros2_control_node-2] [WARN] [1798640031.788468075] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.207356 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640035.428319628] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.059501 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640036.988395804] [controller_manager]: Overrun might occur, Total time : 10058.434 us (Expected < 10000.000 us) --> Read time : 9916.542 us, Update time : 102.724 us, Write time : 39.168 us
+[ros2_control_node-2] [WARN] [1798640036.988474380] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.214290 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640043.228286705] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.026577 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640050.198271438] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.009403 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640053.838618093] [controller_manager]: Overrun might occur, Total time : 10277.512 us (Expected < 10000.000 us) --> Read time : 9918.171 us, Update time : 178.985 us, Write time : 180.356 us
+[ros2_control_node-2] [WARN] [1798640053.838780838] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.520303 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640055.398902496] [controller_manager]: Overrun might occur, Total time : 10549.779 us (Expected < 10000.000 us) --> Read time : 9918.339 us, Update time : 540.382 us, Write time : 91.058 us
+[ros2_control_node-2] [WARN] [1798640055.399033332] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.772872 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640056.438393047] [controller_manager]: Overrun might occur, Total time : 10060.322 us (Expected < 10000.000 us) --> Read time : 9918.449 us, Update time : 99.261 us, Write time : 42.612 us
+[ros2_control_node-2] [WARN] [1798640056.438480308] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.220143 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640057.478286605] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.026015 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640060.078373843] [controller_manager]: Overrun might occur, Total time : 10041.157 us (Expected < 10000.000 us) --> Read time : 9906.746 us, Update time : 94.169 us, Write time : 40.242 us
+[ros2_control_node-2] [WARN] [1798640060.078456196] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.195606 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640065.278461649] [controller_manager]: Overrun might occur, Total time : 10122.768 us (Expected < 10000.000 us) --> Read time : 9989.951 us, Update time : 95.020 us, Write time : 37.797 us
+[ros2_control_node-2] [WARN] [1798640065.278544040] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.283746 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640072.768302364] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.041700 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640077.448265469] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.004879 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640087.538458177] [controller_manager]: Overrun might occur, Total time : 10123.689 us (Expected < 10000.000 us) --> Read time : 10002.254 us, Update time : 81.969 us, Write time : 39.466 us
+[ros2_control_node-2] [WARN] [1798640087.538545090] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.285222 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640097.628381033] [controller_manager]: Overrun might occur, Total time : 10044.404 us (Expected < 10000.000 us) --> Read time : 9914.247 us, Update time : 87.951 us, Write time : 42.206 us
+[ros2_control_node-2] [WARN] [1798640097.628470354] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.209949 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640100.228629667] [controller_manager]: Overrun might occur, Total time : 10305.588 us (Expected < 10000.000 us) --> Read time : 10185.395 us, Update time : 80.950 us, Write time : 39.243 us
+[ros2_control_node-2] [WARN] [1798640100.228710340] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.450101 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640113.958308786] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.046937 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640117.598371643] [controller_manager]: Overrun might occur, Total time : 10037.237 us (Expected < 10000.000 us) --> Read time : 9916.340 us, Update time : 80.728 us, Write time : 40.169 us
+[ros2_control_node-2] [WARN] [1798640117.598460205] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.200189 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640121.448371368] [controller_manager]: Overrun might occur, Total time : 10035.737 us (Expected < 10000.000 us) --> Read time : 9918.803 us, Update time : 76.857 us, Write time : 40.077 us
+[ros2_control_node-2] [WARN] [1798640121.448458411] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.197617 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640127.688374339] [controller_manager]: Overrun might occur, Total time : 10045.163 us (Expected < 10000.000 us) --> Read time : 9923.340 us, Update time : 83.987 us, Write time : 37.836 us
+[ros2_control_node-2] [WARN] [1798640127.689270900] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.010495 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640128.728313589] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.053554 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640145.578298313] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.038168 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640147.138320788] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.060050 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640150.258289147] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.029001 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640162.738331560] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.071174 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640177.508429334] [controller_manager]: Overrun might occur, Total time : 10076.101 us (Expected < 10000.000 us) --> Read time : 9485.526 us, Update time : 526.538 us, Write time : 64.037 us
+[ros2_control_node-2] [WARN] [1798640177.508545742] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.284856 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640200.598443952] [controller_manager]: Overrun might occur, Total time : 10114.453 us (Expected < 10000.000 us) --> Read time : 9976.971 us, Update time : 88.963 us, Write time : 48.519 us
+[ros2_control_node-2] [WARN] [1798640200.598539545] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.279066 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640207.358354487] [controller_manager]: Overrun might occur, Total time : 10020.470 us (Expected < 10000.000 us) --> Read time : 9897.007 us, Update time : 82.926 us, Write time : 40.537 us
+[ros2_control_node-2] [WARN] [1798640207.358444858] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.184601 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640212.558318528] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.056142 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640214.118416170] [controller_manager]: Overrun might occur, Total time : 10075.377 us (Expected < 10000.000 us) --> Read time : 9919.711 us, Update time : 110.574 us, Write time : 45.092 us
+[ros2_control_node-2] [WARN] [1798640214.118518467] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.257469 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640217.238357991] [controller_manager]: Overrun might occur, Total time : 10028.730 us (Expected < 10000.000 us) --> Read time : 9916.989 us, Update time : 74.648 us, Write time : 37.093 us
+[ros2_control_node-2] [WARN] [1798640217.238442880] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.182475 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640224.728282800] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.022340 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640253.018384200] [controller_manager]: Overrun might occur, Total time : 10053.785 us (Expected < 10000.000 us) --> Read time : 9911.192 us, Update time : 95.315 us, Write time : 47.278 us
+[ros2_control_node-2] [WARN] [1798640253.018484737] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.224240 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640256.138335132] [controller_manager]: Overrun might occur, Total time : 10001.730 us (Expected < 10000.000 us) --> Read time : 9855.859 us, Update time : 105.852 us, Write time : 40.019 us
+[ros2_control_node-2] [WARN] [1798640256.138444132] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.184042 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640259.778260957] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.000441 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640260.818293928] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.033709 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640262.898451778] [controller_manager]: Overrun might occur, Total time : 10122.562 us (Expected < 10000.000 us) --> Read time : 9979.193 us, Update time : 95.777 us, Write time : 47.592 us
+[ros2_control_node-2] [WARN] [1798640262.898540019] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.279633 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640268.098517042] [controller_manager]: Overrun might occur, Total time : 10171.562 us (Expected < 10000.000 us) --> Read time : 10037.248 us, Update time : 85.129 us, Write time : 49.185 us
+[ros2_control_node-2] [WARN] [1798640268.098609449] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.349174 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640272.258323075] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.062651 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640272.778466060] [controller_manager]: Overrun might occur, Total time : 10139.193 us (Expected < 10000.000 us) --> Read time : 10013.896 us, Update time : 84.297 us, Write time : 41.000 us
+[ros2_control_node-2] [WARN] [1798640273.298647917] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.388012 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640274.338521499] [controller_manager]: Overrun might occur, Total time : 10187.803 us (Expected < 10000.000 us) --> Read time : 10055.767 us, Update time : 95.092 us, Write time : 36.944 us
+[ros2_control_node-2] [WARN] [1798640274.338611277] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.350687 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640284.428364125] [controller_manager]: Overrun might occur, Total time : 10027.045 us (Expected < 10000.000 us) --> Read time : 9911.804 us, Update time : 77.241 us, Write time : 38.000 us
+[ros2_control_node-2] [WARN] [1798640284.428454717] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.194368 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640286.508303882] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.043606 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640292.228320168] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.059522 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640292.748450728] [controller_manager]: Overrun might occur, Total time : 10122.655 us (Expected < 10000.000 us) --> Read time : 10000.415 us, Update time : 82.592 us, Write time : 39.648 us
+[ros2_control_node-2] [WARN] [1798640293.268428158] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.168327 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640295.868576123] [controller_manager]: Overrun might occur, Total time : 10247.230 us (Expected < 10000.000 us) --> Read time : 10118.119 us, Update time : 89.315 us, Write time : 39.796 us
+[ros2_control_node-2] [WARN] [1798640295.868666938] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.406681 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640296.908550983] [controller_manager]: Overrun might occur, Total time : 10217.341 us (Expected < 10000.000 us) --> Read time : 10105.989 us, Update time : 76.241 us, Write time : 35.111 us
+[ros2_control_node-2] [WARN] [1798640296.908636372] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.376097 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640302.108348450] [controller_manager]: Overrun might occur, Total time : 10022.341 us (Expected < 10000.000 us) --> Read time : 9914.026 us, Update time : 71.389 us, Write time : 36.926 us
+[ros2_control_node-2] [WARN] [1798640302.108432154] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.171656 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640303.148310217] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.049831 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640310.118303374] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.043395 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640337.678326889] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.066095 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640342.048292099] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.031638 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640347.248350881] [controller_manager]: Overrun might occur, Total time : 10022.601 us (Expected < 10000.000 us) --> Read time : 9878.674 us, Update time : 105.056 us, Write time : 38.871 us
+[ros2_control_node-2] [WARN] [1798640347.248457270] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.197013 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640353.488391801] [controller_manager]: Overrun might occur, Total time : 10059.341 us (Expected < 10000.000 us) --> Read time : 9922.878 us, Update time : 95.537 us, Write time : 40.926 us
+[ros2_control_node-2] [WARN] [1798640353.488503708] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.243100 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640356.608469714] [controller_manager]: Overrun might occur, Total time : 10138.914 us (Expected < 10000.000 us) --> Read time : 10026.748 us, Update time : 76.481 us, Write time : 35.685 us
+[ros2_control_node-2] [WARN] [1798640356.608552603] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.292513 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640367.008428834] [controller_manager]: Overrun might occur, Total time : 10098.971 us (Expected < 10000.000 us) --> Read time : 9974.286 us, Update time : 88.944 us, Write time : 35.741 us
+[ros2_control_node-2] [WARN] [1798640367.008524926] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.264281 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640369.608283058] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.022690 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640370.648273733] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.012828 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640383.338288805] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.027456 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640392.178417338] [controller_manager]: Overrun might occur, Total time : 10092.045 us (Expected < 10000.000 us) --> Read time : 9977.897 us, Update time : 74.241 us, Write time : 39.907 us
+[ros2_control_node-2] [WARN] [1798640392.178506820] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.246230 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640393.218299402] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.039016 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640397.898323587] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.062590 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640401.018443279] [controller_manager]: Overrun might occur, Total time : 10095.434 us (Expected < 10000.000 us) --> Read time : 9966.100 us, Update time : 88.574 us, Write time : 40.760 us
+[ros2_control_node-2] [WARN] [1798640401.018531594] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.271281 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640402.578262124] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.001719 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640406.218329542] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.069434 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640411.108289701] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.029703 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640422.548272106] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.011701 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640427.228280717] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.020331 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640428.268373003] [controller_manager]: Overrun might occur, Total time : 10036.619 us (Expected < 10000.000 us) --> Read time : 9912.711 us, Update time : 85.575 us, Write time : 38.333 us
+[ros2_control_node-2] [WARN] [1798640428.268479226] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.218525 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640429.828308349] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.048111 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640432.948274540] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.014228 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640438.668261975] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.000959 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640441.788377351] [controller_manager]: Overrun might occur, Total time : 10044.193 us (Expected < 10000.000 us) --> Read time : 9918.785 us, Update time : 86.889 us, Write time : 38.519 us
+[ros2_control_node-2] [WARN] [1798640441.788465481] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.205132 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640469.558384191] [controller_manager]: Overrun might occur, Total time : 10052.064 us (Expected < 10000.000 us) --> Read time : 9919.156 us, Update time : 91.241 us, Write time : 41.667 us
+[ros2_control_node-2] [WARN] [1798640469.558485358] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.224713 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640477.358339512] [controller_manager]: Overrun might occur, Total time : 10009.823 us (Expected < 10000.000 us) --> Read time : 9871.971 us, Update time : 96.685 us, Write time : 41.167 us
+[ros2_control_node-2] [WARN] [1798640477.358447512] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.187293 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640481.518315582] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.055585 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640482.038334401] [controller_manager]: Overrun might occur, Total time : 10006.581 us (Expected < 10000.000 us) --> Read time : 9866.637 us, Update time : 99.963 us, Write time : 39.981 us
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[robot_state_publisher-1] [INFO] [1798640486.336463742] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[ros2_control_node-2] [INFO] [1798640486.336466279] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[ros2_control_node-2] [INFO] [1798640486.336675650] [controller_manager]: Shutdown request received....
+[INFO] [twist_stamper-7]: sending signal 'SIGINT' to process[twist_stamper-7]
+[INFO] [twist_mux-6]: sending signal 'SIGINT' to process[twist_mux-6]
+[INFO] [accel_limit.py-5]: sending signal 'SIGINT' to process[accel_limit.py-5]
+[INFO] [ekf_node-4]: sending signal 'SIGINT' to process[ekf_node-4]
+[ERROR] [twist_mux-6]: process has died [pid 4170, exit code -2, cmd '/opt/ros/jazzy/lib/twist_mux/twist_mux --ros-args -r __node:=twist_mux_node --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_navigation/share/rmitbot_navigation/config/twistmux.yaml --params-file /tmp/launch_params_yi423vot -r /cmd_vel_out:=/cmd_vel_mux'].
+[INFO] [ros2_control_node-2]: sending signal 'SIGINT' to process[ros2_control_node-2]
+[INFO] [robot_state_publisher-1]: sending signal 'SIGINT' to process[robot_state_publisher-1]
+[ERROR] [accel_limit.py-5]: process has died [pid 4169, exit code -2, cmd '/home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/lib/rmitbot_controller/accel_limit.py --ros-args -r __node:=accel_limit --params-file /tmp/launch_params_y4_ippby -r cmd_vel_mux:=/cmd_vel_mux -r cmd_vel:=/rmitbot_controller/cmd_vel'].
+[ekf_node-4] [INFO] [1798640486.336499798] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[ERROR] [ekf_node-4]: process has died [pid 4168, exit code -2, cmd '/opt/ros/jazzy/lib/robot_localization/ekf_node --ros-args -r __node:=ekf_filter_node --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_localization/share/rmitbot_localization/config/ekf.yaml'].
+[ros2_control_node-2] [INFO] [1798640486.336764298] [controller_manager]: Shutting down all controllers in the controller manager.
+[ros2_control_node-2] [INFO] [1798640486.336824132] [controller_manager]: Deactivating controller 'mecanum_drive_controller'
+[ros2_control_node-2] [INFO] [1798640486.336953317] [controller_manager]: Shutting down controller 'mecanum_drive_controller'
+[ros2_control_node-2] [INFO] [1798640486.337302576] [controller_manager]: Deactivating controller 'imu_sensor_broadcaster'
+[ros2_control_node-2] [INFO] [1798640486.337390613] [controller_manager]: Shutting down controller 'imu_sensor_broadcaster'
+[ros2_control_node-2] [INFO] [1798640486.337502169] [controller_manager]: Deactivating controller 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1798640486.337588262] [controller_manager]: Shutting down controller 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1798640486.337706817] [resource_manager]: 'deactivate' hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798640486.337750429] [RmitbotInterface]: Stopping robot hardware ...
+[twist_mux-6] [INFO] [1798640486.337844003] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[twist_stamper-7] Traceback (most recent call last):
+[twist_stamper-7]   File "/opt/ros/jazzy/lib/twist_stamper/twist_stamper", line 33, in <module>
+[twist_stamper-7]     sys.exit(load_entry_point('twist-stamper==0.0.5', 'console_scripts', 'twist_stamper')())
+[twist_stamper-7]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[twist_stamper-7]   File "/opt/ros/jazzy/lib/python3.12/site-packages/twist_stamper/twist_stamper.py", line 69, in main
+[twist_stamper-7]     twist_stamper.destroy_node()
+[twist_stamper-7]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1958, in destroy_node
+[twist_stamper-7]     self.destroy_subscription(self._subscriptions[0])
+[twist_stamper-7]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/node.py", line 1854, in destroy_subscription
+[twist_stamper-7]     subscription.destroy()
+[twist_stamper-7]   File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/subscription.py", line 101, in destroy
+[twist_stamper-7]     self.handle.destroy_when_not_in_use()
+[twist_stamper-7] KeyboardInterrupt
+[robot_state_publisher-1] [INFO] [1798640486.390504876] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [robot_state_publisher-1]: process has finished cleanly [pid 4165]
+[ERROR] [twist_stamper-7]: process has died [pid 4171, exit code -2, cmd '/opt/ros/jazzy/lib/twist_stamper/twist_stamper --ros-args -r __node:=twist_stamper --params-file /tmp/launch_params_b0nmi9av --params-file /tmp/launch_params_s0p7laty -r /cmd_vel_in:=/cmd_vel -r /cmd_vel_out:=/cmd_vel_navigation'].
+[ERROR] [ros2_control_node-2]: process[ros2_control_node-2] failed to terminate '5' seconds after receiving 'SIGINT', escalating to 'SIGTERM'
+[INFO] [ros2_control_node-2]: sending signal 'SIGTERM' to process[ros2_control_node-2]
+[ros2_control_node-2] [INFO] [1798640491.511296283] [RmitbotInterface]: Hardware stopped
+[ros2_control_node-2] [INFO] [1798640491.511358098] [resource_manager]: Successful 'deactivate' of hardware 'RobotSystem'
+[ros2_control_node-2] [INFO] [1798640491.511375709] [resource_manager]: 'shutdown' hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798640491.511387394] [resource_manager]: Successful 'shutdown' of hardware 'RobotSystem'
+[ros2_control_node-2] [INFO] [1798640491.511514765] [controller_manager]: Shutting down the controller manager.
+[ros2_control_node-2] [ERROR] [1798640491.517349714] [controller_manager.pal_statistics]: Exception in publisher thread: context cannot be slept with because it's invalid!. Aborting!
+[ros2_control_node-2] [ERROR] [1798640491.517349602] [controller_manager.pal_statistics]: Exception in publisher thread: context cannot be slept with because it's invalid!. Aborting!
+[ros2_control_node-2] [INFO] [1798640491.526832924] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[ros2_control_node-2] [INFO] [1798640491.527034776] [controller_manager.pal_statistics]: Async messages lost 0
+[ros2_control_node-2] [INFO] [1798640491.527050869] [controller_manager.pal_statistics]: publish_async_failures_ 1
+[ros2_control_node-2] [INFO] [1798640491.534580856] [controller_manager.pal_statistics]: Async messages lost 0
+[ros2_control_node-2] [INFO] [1798640491.534602560] [controller_manager.pal_statistics]: publish_async_failures_ 0
+[INFO] [ros2_control_node-2]: process has finished cleanly [pid 4166]

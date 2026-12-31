@@ -1,0 +1,175 @@
+[INFO] [launch]: All log files can be found below /home/kiss/.ros/log/2026-12-30-21-25-34-423903-pi-10228
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [robot_state_publisher-1]: process started with pid [10233]
+[INFO] [ros2_control_node-2]: process started with pid [10234]
+[INFO] [spawner-3]: process started with pid [10235]
+[INFO] [ekf_node-4]: process started with pid [10236]
+[INFO] [accel_limit.py-5]: process started with pid [10237]
+[INFO] [twist_mux-6]: process started with pid [10238]
+[INFO] [twist_stamper-7]: process started with pid [10239]
+[robot_state_publisher-1] Warning: link 'base_link' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'base_link' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'front_left_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'front_left_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'front_right_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'front_right_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'rear_left_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'rear_left_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'rear_right_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'rear_right_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'lift_carriage_1' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'lift_carriage_1' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] [INFO] [1798640735.063378657] [robot_state_publisher]: Robot initialized
+[twist_mux-6] [INFO] [1798640735.112076975] [twist_mux_node]: Topic handler 'topics.give_way' subscribed to topic '/cmd_vel_give_way': timeout = 0.300000s , priority = 8.
+[twist_mux-6] [INFO] [1798640735.116167808] [twist_mux_node]: Topic handler 'topics.joy' subscribed to topic '/cmd_vel_joystick': timeout = 0.500000s , priority = 10.
+[twist_mux-6] [INFO] [1798640735.117358035] [twist_mux_node]: Topic handler 'topics.keyboard' subscribed to topic '/cmd_vel_keyboard': timeout = 0.500000s , priority = 20.
+[twist_mux-6] [INFO] [1798640735.118426262] [twist_mux_node]: Topic handler 'topics.navigation' subscribed to topic '/cmd_vel_navigation': timeout = 0.500000s , priority = 5.
+[ros2_control_node-2] [INFO] [1798640735.196206796] [controller_manager]: Using Steady (Monotonic) clock for triggering controller manager cycles.
+[ros2_control_node-2] [INFO] [1798640735.222610779] [controller_manager]: Subscribing to '/robot_description' topic for robot description.
+[ros2_control_node-2] [INFO] [1798640735.222847724] [controller_manager]: update rate is 100 Hz
+[ros2_control_node-2] [INFO] [1798640735.222886484] [controller_manager]: Overruns handling is : enabled
+[ros2_control_node-2] [INFO] [1798640735.222904262] [controller_manager]: Spawning controller_manager RT thread with scheduler priority: 50
+[ros2_control_node-2] [WARN] [1798640735.225290902] [controller_manager]: Could not enable FIFO RT scheduling policy: with error number <1>(Operation not permitted). See [https://control.ros.org/master/doc/ros2_control/controller_manager/doc/userdoc.html] for details on how to enable realtime scheduling.
+[ros2_control_node-2] [INFO] [1798640735.316093232] [controller_manager]: Received robot description from topic.
+[ros2_control_node-2] [INFO] [1798640735.316277659] [controller_manager]: Enforcing command limits is disabled. Command limits from URDF will be ignored.
+[ros2_control_node-2] Warning: link 'base_link' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'base_link' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'lift_carriage_1' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'lift_carriage_1' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] [INFO] [1798640735.324903251] [controller_manager]: Loading hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798640735.328855435] [controller_manager]: Loaded hardware 'RobotSystem' from plugin 'rmitbot_firmware/RmitbotInterface'
+[ros2_control_node-2] [INFO] [1798640735.329119195] [controller_manager]: Initialize hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798640735.384611190] [controller_manager]: Successful initialization of hardware 'RobotSystem'
+[ros2_control_node-2] [INFO] [1798640735.385195063] [controller_manager]: Activating component 'RobotSystem'.
+[ros2_control_node-2] [INFO] [1798640735.385289027] [resource_manager]: 'configure' hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798640735.385306693] [resource_manager]: Successful 'configure' of hardware 'RobotSystem'
+[ros2_control_node-2] [INFO] [1798640735.385325249] [resource_manager]: 'activate' hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798640735.385358675] [RmitbotInterface]: Starting robot hardware ...
+[spawner-3] [INFO] [1798640735.935851295] [spawner_joint_state_broadcaster]: waiting for service /controller_manager/list_controllers to become available...
+[spawner-3] [WARN] [1798640745.941673994] [spawner_joint_state_broadcaster]: Could not contact service /controller_manager/list_controllers
+[spawner-3] [INFO] [1798640745.942428478] [spawner_joint_state_broadcaster]: waiting for service /controller_manager/list_controllers to become available...
+[ros2_control_node-2] [INFO] [1798640750.163502770] [RmitbotInterface]: Hardware started, ready to take commands
+[ros2_control_node-2] [INFO] [1798640750.163552733] [resource_manager]: Successful 'activate' of hardware 'RobotSystem'
+[ros2_control_node-2] [INFO] [1798640750.163717271] [controller_manager]: Registering statistics for : RobotSystem
+[ros2_control_node-2] [INFO] [1798640750.163913401] [controller_manager]: Resource Manager has been successfully initialized. Starting Controller Manager services...
+[ros2_control_node-2] [INFO] [1798640750.198055473] [controller_manager]: Loading controller : 'joint_state_broadcaster' of type 'joint_state_broadcaster/JointStateBroadcaster'
+[ros2_control_node-2] [INFO] [1798640750.198132269] [controller_manager]: Loading controller 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1798640750.205204503] [controller_manager]: Controller 'joint_state_broadcaster' node arguments: --ros-args --params-file /tmp/launch_params_1eir_s2c --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml 
+[spawner-3] [INFO] [1798640750.238079680] [spawner_joint_state_broadcaster]: Loaded joint_state_broadcaster
+[ros2_control_node-2] [INFO] [1798640750.240949488] [controller_manager]: Configuring controller: 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1798640750.241288231] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published
+[ros2_control_node-2] Warning: link 'base_link' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'base_link' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'lift_carriage_1' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'lift_carriage_1' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] [INFO] [1798640750.342665532] [controller_manager]: Activating controllers: [ joint_state_broadcaster ]
+[ros2_control_node-2] [INFO] [1798640750.346117991] [controller_manager]: Successfully switched controllers!
+[spawner-3] [INFO] [1798640750.358638304] [spawner_joint_state_broadcaster]: Configured and activated joint_state_broadcaster
+[ros2_control_node-2] [WARN] [1798640750.476017322] [controller_manager]: Overrun might occur, Total time : 10204.822 us (Expected < 10000.000 us) --> Read time : 10066.543 us, Update time : 63.871 us, Write time : 74.408 us
+[ros2_control_node-2] [WARN] [1798640750.476157045] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.439779 ms (missed cycles : 2).
+[INFO] [spawner-3]: process has finished cleanly [pid 10235]
+[INFO] [spawner-8]: process started with pid [10385]
+[spawner-8] [INFO] [1798640751.324440024] [spawner_imu_sensor_broadcaster]: waiting for service /controller_manager/list_controllers to become available...
+[spawner-8] [INFO] [1798640751.587124327] [spawner_imu_sensor_broadcaster]: Setting controller param "params_file" to "['/home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml']" for imu_sensor_broadcaster
+[ros2_control_node-2] [INFO] [1798640751.598674450] [controller_manager]: Loading controller : 'imu_sensor_broadcaster' of type 'imu_sensor_broadcaster/IMUSensorBroadcaster'
+[ros2_control_node-2] [INFO] [1798640751.598768210] [controller_manager]: Loading controller 'imu_sensor_broadcaster'
+[ros2_control_node-2] [INFO] [1798640751.600235457] [controller_manager]: Controller 'imu_sensor_broadcaster' node arguments: --ros-args --params-file /tmp/launch_params_1eir_s2c --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml 
+[spawner-8] [INFO] [1798640751.638049784] [spawner_imu_sensor_broadcaster]: Loaded imu_sensor_broadcaster
+[ros2_control_node-2] [INFO] [1798640751.640805000] [controller_manager]: Configuring controller: 'imu_sensor_broadcaster'
+[ros2_control_node-2] [INFO] [1798640751.731462571] [controller_manager]: Activating controllers: [ imu_sensor_broadcaster ]
+[ros2_control_node-2] [INFO] [1798640751.735931849] [controller_manager]: Successfully switched controllers!
+[spawner-8] [INFO] [1798640751.748828718] [spawner_imu_sensor_broadcaster]: Configured and activated imu_sensor_broadcaster
+[INFO] [spawner-8]: process has finished cleanly [pid 10385]
+[INFO] [spawner-9]: process started with pid [10412]
+[spawner-9] [INFO] [1798640752.640850606] [spawner_mecanum_drive_controller]: waiting for service /controller_manager/list_controllers to become available...
+[spawner-9] [INFO] [1798640752.712856190] [spawner_mecanum_drive_controller]: Setting controller param "node_options_args" to "['-r', '/mecanum_drive_controller/tf_odometry:=/tf', '-r', '/mecanum_drive_controller/reference:=/rmitbot_controller/cmd_vel']" for mecanum_drive_controller
+[spawner-9] [INFO] [1798640752.720515797] [spawner_mecanum_drive_controller]: Setting controller param "params_file" to "['/home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml']" for mecanum_drive_controller
+[ros2_control_node-2] [INFO] [1798640752.731260806] [controller_manager]: Loading controller : 'mecanum_drive_controller' of type 'mecanum_drive_controller/MecanumDriveController'
+[ros2_control_node-2] [INFO] [1798640752.731354399] [controller_manager]: Loading controller 'mecanum_drive_controller'
+[ros2_control_node-2] [INFO] [1798640752.735113174] [controller_manager]: Controller 'mecanum_drive_controller' node arguments: --ros-args --params-file /tmp/launch_params_1eir_s2c --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --ros-args -r /mecanum_drive_controller/tf_odometry:=/tf -r /mecanum_drive_controller/reference:=/rmitbot_controller/cmd_vel 
+[spawner-9] [INFO] [1798640752.770187749] [spawner_mecanum_drive_controller]: Loaded mecanum_drive_controller
+[ros2_control_node-2] [INFO] [1798640752.858784737] [controller_manager]: Configuring controller: 'mecanum_drive_controller'
+[ros2_control_node-2] [INFO] [1798640752.891478321] [mecanum_drive_controller]: MecanumDriveController configured successfully
+[ros2_control_node-2] [INFO] [1798640752.902970462] [controller_manager]: Activating controllers: [ mecanum_drive_controller ]
+[ros2_control_node-2] [INFO] [1798640752.906719237] [controller_manager]: Successfully switched controllers!
+[spawner-9] [INFO] [1798640752.921096095] [spawner_mecanum_drive_controller]: Configured and activated mecanum_drive_controller
+[ros2_control_node-2] [WARN] [1798640752.976837739] [controller_manager]: Overrun might occur, Total time : 10948.732 us (Expected < 10000.000 us) --> Read time : 6857.918 us, Update time : 3979.443 us, Write time : 111.371 us
+[ros2_control_node-2] [WARN] [1798640752.977033777] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.315178 ms (missed cycles : 2).
+[INFO] [spawner-9]: process has finished cleanly [pid 10412]
+[ros2_control_node-2] [WARN] [1798640755.676644040] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.927033 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640758.796065238] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.348268 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640760.356256301] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.539942 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640762.956540420] [controller_manager]: Overrun might occur, Total time : 10259.802 us (Expected < 10000.000 us) --> Read time : 10126.024 us, Update time : 91.611 us, Write time : 42.167 us
+[ros2_control_node-2] [WARN] [1798640762.956693642] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.976080 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640766.596613721] [controller_manager]: Overrun might occur, Total time : 10089.525 us (Expected < 10000.000 us) --> Read time : 9939.190 us, Update time : 106.223 us, Write time : 44.112 us
+[ros2_control_node-2] [WARN] [1798640766.597270872] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.553420 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640768.366064082] [controller_manager]: Overrun might occur, Total time : 10268.934 us (Expected < 10000.000 us) --> Read time : 9881.487 us, Update time : 328.206 us, Write time : 59.241 us
+[ros2_control_node-2] [WARN] [1798640768.366176805] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.460539 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640770.965967495] [controller_manager]: Overrun might occur, Total time : 10175.895 us (Expected < 10000.000 us) --> Read time : 9674.578 us, Update time : 453.150 us, Write time : 48.167 us
+[ros2_control_node-2] [WARN] [1798640770.966833795] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.115603 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640776.685951090] [controller_manager]: Overrun might occur, Total time : 10156.895 us (Expected < 10000.000 us) --> Read time : 10014.487 us, Update time : 96.982 us, Write time : 45.426 us
+[ros2_control_node-2] [WARN] [1798640776.686120609] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.404435 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640780.846651310] [controller_manager]: Overrun might occur, Total time : 10858.806 us (Expected < 10000.000 us) --> Read time : 10694.731 us, Update time : 100.482 us, Write time : 63.593 us
+[ros2_control_node-2] [WARN] [1798640780.848089871] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 12.372383 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640782.406069926] [controller_manager]: Overrun might occur, Total time : 10277.488 us (Expected < 10000.000 us) --> Read time : 10050.024 us, Update time : 173.463 us, Write time : 54.001 us
+[ros2_control_node-2] [WARN] [1798640782.406220760] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.494864 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640783.445887090] [controller_manager]: Overrun might occur, Total time : 10068.321 us (Expected < 10000.000 us) --> Read time : 9342.151 us, Update time : 165.445 us, Write time : 560.725 us
+[ros2_control_node-2] [WARN] [1798640783.446072924] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.355677 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640785.525886773] [controller_manager]: Overrun might occur, Total time : 10080.006 us (Expected < 10000.000 us) --> Read time : 9670.800 us, Update time : 349.002 us, Write time : 60.204 us
+[ros2_control_node-2] [WARN] [1798640785.526137904] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.421174 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640789.166236464] [controller_manager]: Overrun might occur, Total time : 10446.934 us (Expected < 10000.000 us) --> Read time : 9954.098 us, Update time : 428.150 us, Write time : 64.686 us
+[ros2_control_node-2] [WARN] [1798640789.166372131] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.655791 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640793.846009596] [controller_manager]: Overrun might occur, Total time : 10217.452 us (Expected < 10000.000 us) --> Read time : 9861.357 us, Update time : 291.557 us, Write time : 64.538 us
+[ros2_control_node-2] [WARN] [1798640793.846146745] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.430460 ms (missed cycles : 2).

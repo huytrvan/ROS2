@@ -1,0 +1,6 @@
+21:14:10 
+=== Test order 
+21:14:10 >> Motor power OFF, wheels free   Then press Enter.
+21:14:12 >> Turn the FRONT LEFT wheel FORWARD by hand, about one turn (as if the robot drives forward).
+21:14:15 --- STOPPED: Ctrl+C; Pi load 23% average, 43% most; 5 V: 4.93 to 4.95
+21:14:15 SHEET: nothing to write, the Pi has saved it. Something went wrong? Also section 9

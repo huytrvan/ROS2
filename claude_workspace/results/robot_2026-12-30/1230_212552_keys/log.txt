@@ -1,0 +1,13 @@
+21:25:52 
+=== Test keys 
+21:25:54 >> Motor power OFF, press the red button now. The lift ESP32 can restart   Then press Enter.
+21:26:06 ?? The lift says: the tray is at the BOTTOM now. Is that right [y/n]: 
+   answer: y
+21:26:10    works
+21:26:11 ?? Can you press the TOP switch with a finger [y/n]: 
+   answer: y
+21:26:21 >> Press it now (20 s)
+21:26:29    works
+21:26:29 ?? Motor power ON, all four wheels in the AIR, hands away from the tray, one hand on the red button. Release it now. LED on [y/n]: 
+   answer: y
+21:26:34 KEYS: HOLD i , = forward back, J L = slide, j l = turn. TAP f = lift up, r = lift down. Every other key = STOP all. Ctrl+C = end

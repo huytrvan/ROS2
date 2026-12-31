@@ -1,0 +1,100 @@
+
+2026-12-30 20:55:33, code a54cf86, supply: robot
+  ok   rmitbot_bringup
+  ok   rosbag2_storage_mcap
+  ok   teleop_twist_keyboard
+  ok   nav2_map_server
+  ok   slam_toolbox
+  ok   rplidar_ros
+  ok   laser_filters
+  ok   /dev/esp32
+  ok   /dev/rplidar
+  ok   /dev/esp_lift
+  ok   19 GB free
+  ok   clock
+  ok   no low voltage since the start of the Pi (0x0)
+  ok   5 V of the Pi: 4.96 to 4.96 V
+  ok   USB sockets may give 1.6 A together
+  BAD  no automatic updates   -> sudo systemctl stop unattended-upgrades apt-daily.timer apt-daily-upgrade.timer   again after every start of the Pi
+  ok   tmux
+  ok   no ROS from another window
+
+2026-12-30 21:06:50, code a54cf86, supply: robot
+  ok   rmitbot_bringup
+  ok   rosbag2_storage_mcap
+  ok   teleop_twist_keyboard
+  ok   nav2_map_server
+  ok   slam_toolbox
+  ok   rplidar_ros
+  ok   laser_filters
+  ok   /dev/esp32
+  ok   /dev/rplidar
+  ok   /dev/esp_lift
+  ok   19 GB free
+  ok   clock
+  ok   no low voltage since the start of the Pi (0x0)
+  ok   5 V of the Pi: 4.95 to 4.96 V
+  ok   USB sockets may give 1.6 A together
+  BAD  no automatic updates   -> sudo systemctl stop unattended-upgrades apt-daily.timer apt-daily-upgrade.timer   again after every start of the Pi
+  ok   tmux
+  ok   no ROS from another window
+
+2026-12-30 21:07:26, code a54cf86, supply: robot
+  ok   rmitbot_bringup
+  ok   rosbag2_storage_mcap
+  ok   teleop_twist_keyboard
+  ok   nav2_map_server
+  ok   slam_toolbox
+  ok   rplidar_ros
+  ok   laser_filters
+  ok   /dev/esp32
+  ok   /dev/rplidar
+  ok   /dev/esp_lift
+  ok   19 GB free
+  ok   clock
+  ok   no low voltage since the start of the Pi (0x0)
+  ok   5 V of the Pi: 4.95 to 4.96 V
+  ok   USB sockets may give 1.6 A together
+  BAD  no automatic updates   -> sudo systemctl stop unattended-upgrades apt-daily.timer apt-daily-upgrade.timer   again after every start of the Pi
+  ok   tmux
+  ok   no ROS from another window
+
+2026-12-30 21:10:56, code a54cf86, supply: robot
+  ok   rmitbot_bringup
+  ok   rosbag2_storage_mcap
+  ok   teleop_twist_keyboard
+  ok   nav2_map_server
+  ok   slam_toolbox
+  ok   rplidar_ros
+  ok   laser_filters
+  ok   /dev/esp32
+  ok   /dev/rplidar
+  ok   /dev/esp_lift
+  ok   19 GB free
+  ok   clock
+  ok   no low voltage since the start of the Pi (0x0)
+  ok   5 V of the Pi: 4.94 to 4.95 V
+  ok   USB sockets may give 1.6 A together
+  BAD  no automatic updates   -> sudo systemctl stop unattended-upgrades apt-daily.timer apt-daily-upgrade.timer   again after every start of the Pi
+  ok   tmux
+  ok   no ROS from another window
+
+2026-12-30 21:14:07, code a54cf86, supply: robot
+  ok   rmitbot_bringup
+  ok   rosbag2_storage_mcap
+  ok   teleop_twist_keyboard
+  ok   nav2_map_server
+  ok   slam_toolbox
+  ok   rplidar_ros
+  ok   laser_filters
+  ok   /dev/esp32
+  ok   /dev/rplidar
+  ok   /dev/esp_lift
+  ok   19 GB free
+  ok   clock
+  ok   no low voltage since the start of the Pi (0x0)
+  ok   5 V of the Pi: 4.94 to 4.95 V
+  ok   USB sockets may give 1.6 A together
+  BAD  no automatic updates   -> sudo systemctl stop unattended-upgrades apt-daily.timer apt-daily-upgrade.timer   again after every start of the Pi
+  ok   tmux
+  ok   no ROS from another window

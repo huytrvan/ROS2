@@ -1,0 +1,6 @@
+21:11:45 
+=== Test hand 
+21:11:46 >> Motor power OFF. Mark which way the robot looks   Then press Enter.
+21:11:57 >> LIFT it, turn it a quarter to the LEFT (90 deg), put it down   Then press Enter.
+21:12:10 --- STOPPED: Ctrl+C; Pi load 19% average, 44% most; 5 V: 4.92 to 4.95
+21:12:10 SHEET: nothing to write, the Pi has saved it. Something went wrong? Also section 9

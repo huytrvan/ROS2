@@ -1,0 +1,10 @@
+21:07:26 
+=== Test start 
+21:07:26 Start 1 of 1
+21:07:27 >> Motor power OFF. ROS starts now.   Then press Enter.
+21:07:52 LOOK: automatic updates are on, they can disturb a test. In a second window: sudo systemctl stop unattended-upgrades apt-daily.timer apt-daily-upgrade.timer
+21:08:02 The ESP32 answers after 10.2 s. Waiting for the gyro ...
+21:08:10 --- PASS: 1 of 1 starts, ESP32 answers after 10.2 s; Pi load 8% average, 81% most; 5 V: 4.92 to 4.96
+21:08:10 SHEET: nothing to write, the Pi has saved it
+21:08:10 ?? Anything you saw? (Enter = nothing): 
+   answer: 

@@ -1,0 +1,15 @@
+21:08:17 
+=== Test order 
+21:08:18 >> Motor power OFF, wheels free   Then press Enter.
+21:08:33 >> Turn the FRONT LEFT wheel FORWARD by hand, about one turn (as if the robot drives forward).
+21:09:09    right: front_left +3.0, front_right +0.0, rear_left +0.0, rear_right +0.0 rad
+21:09:10 >> Turn the FRONT RIGHT wheel FORWARD by hand, about one turn (as if the robot drives forward).
+21:09:50    WRONG: front_left +2.2, front_right +0.0, rear_left +0.0, rear_right +0.0 rad
+21:09:50 >> Turn the REAR LEFT wheel FORWARD by hand, about one turn (as if the robot drives forward).
+21:10:18    right: front_left +0.0, front_right +0.0, rear_left +3.0, rear_right +0.0 rad
+21:10:19 >> Turn the REAR RIGHT wheel FORWARD by hand, about one turn (as if the robot drives forward).
+21:10:30    WRONG: front_left +0.0, front_right +0.0, rear_left +1.3, rear_right +3.1 rad
+21:10:31 --- FAIL: wrong: FRONT RIGHT, REAR RIGHT; Pi load 17% average, 47% most; 5 V: 4.90 to 4.95
+21:10:31 SHEET: nothing to write, the Pi has saved it. Something went wrong? Also section 9
+21:10:31 ?? Anything you saw? (Enter = nothing): 
+   answer: 

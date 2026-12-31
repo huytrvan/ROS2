@@ -4,6 +4,8 @@ Written 2026-12-16 (updated 2026-12-17, 19 and 20). **Section 10 and `claude_wor
 Read it fully before touching anything. Trust the code over this file if they disagree,
 and re-verify before acting on "current state" claims.
 
+**Newest, 31 Dec 2026: start with `claude_workspace/handover_30dec_robot_evening.md`** (first evening on the real robot: open problems, what to do next).
+
 ## 1. What this project is
 - RMIT ED3 team project: **ExcelBot (`rmitbot`)**, a mecanum-wheel mobile base with a vertical lift/tray
   (hospital-style delivery robot). Course material comes from Dr Vu (lessons 1-8, ROS 2 **Jazzy**,

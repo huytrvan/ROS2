@@ -1,0 +1,7 @@
+21:21:59 
+=== Test lidar 
+21:22:00 >> Motor power OFF, nothing else within 1 m. Hold a box 0.5 m from the robot: FRONT   Then press Enter.
+21:23:32    nearest thing: 0.24 m from the middle of the robot, direction -151 deg (0 wanted): WRONG
+21:23:32 >> Motor power OFF, nothing else within 1 m. Hold a box 0.5 m from the robot: LEFT   Then press Enter.
+21:24:29 --- STOPPED: Ctrl+C; Pi load 44% average, 94% most; 5 V: 4.91 to 4.95
+21:24:29 SHEET: nothing to write, the Pi has saved it. Something went wrong? Also section 9

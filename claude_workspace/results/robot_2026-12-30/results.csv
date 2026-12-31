@@ -1,0 +1,9 @@
+time,test,run,verdict,numbers,answers,note,folder,commit,ros_log
+2026-12-30 21:08:17,start,,PASS,"1 of 1 starts, ESP32 answers after 10.2 s; Pi load 8% average, 81% most; 5 V: 4.92 to 4.96",,,1230_210726_start,a54cf86,1230_210752_ros_drive.log
+2026-12-30 21:10:40,order,,FAIL,"wrong: FRONT RIGHT, REAR RIGHT; Pi load 17% average, 47% most; 5 V: 4.90 to 4.95",,,1230_210817_order,a54cf86,1230_210752_ros_drive.log
+2026-12-30 21:11:34,order,,FAIL,"wrong: FRONT RIGHT; Pi load 18% average, 41% most; 5 V: 4.92 to 4.95",,,1230_211057_order,a54cf86,1230_210752_ros_drive.log
+2026-12-30 21:12:10,hand,,STOPPED,"Ctrl+C; Pi load 19% average, 44% most; 5 V: 4.92 to 4.95",,,1230_211145_hand,a54cf86,1230_210752_ros_drive.log
+2026-12-30 21:13:42,hand,,PASS,"gyro +91, EKF +90, wheels +15 deg (about +90 wanted, carried wheels say 0); Pi load 19% average, 44% most; 5 V: 4.92 to 4.95",,,1230_211310_hand,a54cf86,1230_210752_ros_drive.log
+2026-12-30 21:14:15,order,,STOPPED,"Ctrl+C; Pi load 23% average, 43% most; 5 V: 4.93 to 4.95",,,1230_211410_order,a54cf86,1230_210752_ros_drive.log
+2026-12-30 21:16:17,order,,STOPPED,"Ctrl+C; Pi load 27% average, 75% most; 5 V: 4.91 to 4.95",,,1230_211610_order,a54cf86,1230_210752_ros_drive.log
+2026-12-30 21:24:29,lidar,,STOPPED,"Ctrl+C; Pi load 44% average, 94% most; 5 V: 4.91 to 4.95",,,1230_212159_lidar,a54cf86,1230_212150_ros_full.log

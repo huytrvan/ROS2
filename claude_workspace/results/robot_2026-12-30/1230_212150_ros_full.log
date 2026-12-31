@@ -1,0 +1,540 @@
+[INFO] [launch]: All log files can be found below /home/kiss/.ros/log/2026-12-30-21-21-50-803849-pi-8407
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [robot_state_publisher-1]: process started with pid [8434]
+[INFO] [ros2_control_node-2]: process started with pid [8435]
+[INFO] [spawner-3]: process started with pid [8436]
+[INFO] [ekf_node-4]: process started with pid [8437]
+[INFO] [decide.py-5]: process started with pid [8438]
+[INFO] [accel_limit.py-6]: process started with pid [8439]
+[INFO] [twist_mux-7]: process started with pid [8440]
+[INFO] [twist_stamper-8]: process started with pid [8441]
+[INFO] [rplidar_composition-9]: process started with pid [8442]
+[INFO] [scan_to_scan_filter_chain-10]: process started with pid [8447]
+[INFO] [async_slam_toolbox_node-11]: process started with pid [8448]
+[INFO] [planner_server-12]: process started with pid [8450]
+[INFO] [controller_server-13]: process started with pid [8454]
+[INFO] [bt_navigator-14]: process started with pid [8455]
+[INFO] [behavior_server-15]: process started with pid [8456]
+[INFO] [smoother_server-16]: process started with pid [8459]
+[INFO] [lifecycle_manager-17]: process started with pid [8461]
+[twist_mux-7] [INFO] [1798640511.846706671] [twist_mux_node]: Topic handler 'topics.give_way' subscribed to topic '/cmd_vel_give_way': timeout = 0.300000s , priority = 8.
+[twist_mux-7] [INFO] [1798640511.853403454] [twist_mux_node]: Topic handler 'topics.joy' subscribed to topic '/cmd_vel_joystick': timeout = 0.500000s , priority = 10.
+[twist_mux-7] [INFO] [1798640511.854391547] [twist_mux_node]: Topic handler 'topics.keyboard' subscribed to topic '/cmd_vel_keyboard': timeout = 0.500000s , priority = 20.
+[twist_mux-7] [INFO] [1798640511.856715308] [twist_mux_node]: Topic handler 'topics.navigation' subscribed to topic '/cmd_vel_navigation': timeout = 0.500000s , priority = 5.
+[robot_state_publisher-1] Warning: link 'base_link' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'base_link' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'front_left_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'front_left_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'front_right_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'front_right_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'rear_left_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'rear_left_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'rear_right_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'rear_right_wheel' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'lift_carriage_1' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] Warning: link 'lift_carriage_1' material 'white' undefined.
+[robot_state_publisher-1]          at line 85 in ./urdf_parser/src/model.cpp
+[robot_state_publisher-1] [INFO] [1798640512.351166534] [robot_state_publisher]: Robot initialized
+[rplidar_composition-9] [INFO] [1798640512.508463227] [rplidar_node]: RPLIDAR running on ROS 2 package rplidar_ros. SDK Version: '1.12.0'
+[lifecycle_manager-17] [INFO] [1798640512.627688224] [lifecycle_manager_navigation]: Creating
+[ros2_control_node-2] [INFO] [1798640512.657096006] [controller_manager]: Using Steady (Monotonic) clock for triggering controller manager cycles.
+[lifecycle_manager-17] [INFO] [1798640512.779460339] [lifecycle_manager_navigation]: [34m[1mCreating and initializing lifecycle service clients[0m[0m
+[behavior_server-15] [INFO] [1798640512.839377532] [behavior_server]: 
+[behavior_server-15] 	behavior_server lifecycle node launched. 
+[behavior_server-15] 	Waiting on external lifecycle transitions to activate
+[behavior_server-15] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[controller_server-13] [INFO] [1798640512.887295087] [controller_server]: 
+[controller_server-13] 	controller_server lifecycle node launched. 
+[controller_server-13] 	Waiting on external lifecycle transitions to activate
+[controller_server-13] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[ros2_control_node-2] [INFO] [1798640512.907207972] [controller_manager]: Subscribing to '/robot_description' topic for robot description.
+[ros2_control_node-2] [INFO] [1798640512.907454232] [controller_manager]: update rate is 100 Hz
+[ros2_control_node-2] [INFO] [1798640512.907496232] [controller_manager]: Overruns handling is : enabled
+[ros2_control_node-2] [INFO] [1798640512.907516750] [controller_manager]: Spawning controller_manager RT thread with scheduler priority: 50
+[async_slam_toolbox_node-11] [INFO] [1798640512.908923733] [slam_toolbox]: Node using stack size 40000000
+[ros2_control_node-2] [INFO] [1798640512.930076582] [controller_manager]: Received robot description from topic.
+[ros2_control_node-2] [INFO] [1798640512.930266231] [controller_manager]: Enforcing command limits is disabled. Command limits from URDF will be ignored.
+[ros2_control_node-2] [WARN] [1798640512.930312638] [controller_manager]: Could not enable FIFO RT scheduling policy: with error number <1>(Operation not permitted). See [https://control.ros.org/master/doc/ros2_control/controller_manager/doc/userdoc.html] for details on how to enable realtime scheduling.
+[async_slam_toolbox_node-11] [INFO] [1798640512.939100959] [slam_toolbox]: Configuring
+[bt_navigator-14] [INFO] [1798640512.927192376] [bt_navigator]: 
+[bt_navigator-14] 	bt_navigator lifecycle node launched. 
+[bt_navigator-14] 	Waiting on external lifecycle transitions to activate
+[bt_navigator-14] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[bt_navigator-14] [INFO] [1798640512.966037591] [bt_navigator]: Creating
+[planner_server-12] [INFO] [1798640512.985526402] [planner_server]: 
+[planner_server-12] 	planner_server lifecycle node launched. 
+[planner_server-12] 	Waiting on external lifecycle transitions to activate
+[planner_server-12] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[smoother_server-16] [INFO] [1798640512.994817020] [smoother_server]: 
+[smoother_server-16] 	smoother_server lifecycle node launched. 
+[smoother_server-16] 	Waiting on external lifecycle transitions to activate
+[smoother_server-16] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[ros2_control_node-2] Warning: link 'base_link' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'base_link' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'lift_carriage_1' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'lift_carriage_1' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] [INFO] [1798640513.001648784] [controller_manager]: Loading hardware 'RobotSystem' 
+[planner_server-12] [INFO] [1798640513.003108823] [planner_server]: Creating
+[controller_server-13] [INFO] [1798640513.007935086] [controller_server]: Creating controller server
+[smoother_server-16] [INFO] [1798640513.016209147] [smoother_server]: Creating smoother server
+[ros2_control_node-2] [INFO] [1798640513.025294413] [controller_manager]: Loaded hardware 'RobotSystem' from plugin 'rmitbot_firmware/RmitbotInterface'
+[ros2_control_node-2] [INFO] [1798640513.025530358] [controller_manager]: Initialize hardware 'RobotSystem' 
+[lifecycle_manager-17] [INFO] [1798640513.172053265] [lifecycle_manager_navigation]: [34m[1mStarting managed nodes bringup...[0m[0m
+[lifecycle_manager-17] [INFO] [1798640513.172190321] [lifecycle_manager_navigation]: [34m[1mConfiguring planner_server[0m[0m
+[async_slam_toolbox_node-11] [INFO] [1798640513.219799727] [slam_toolbox]: Using solver plugin solver_plugins::CeresSolver
+[async_slam_toolbox_node-11] [INFO] [1798640513.230722902] [slam_toolbox]: CeresSolver: Using SCHUR_JACOBI preconditioner.
+[ros2_control_node-2] [INFO] [1798640513.263069556] [controller_manager]: Successful initialization of hardware 'RobotSystem'
+[ros2_control_node-2] [INFO] [1798640513.267780634] [controller_manager]: Activating component 'RobotSystem'.
+[ros2_control_node-2] [INFO] [1798640513.267921301] [resource_manager]: 'configure' hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798640513.267946745] [resource_manager]: Successful 'configure' of hardware 'RobotSystem'
+[ros2_control_node-2] [INFO] [1798640513.267971615] [resource_manager]: 'activate' hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798640513.268008227] [RmitbotInterface]: Starting robot hardware ...
+[controller_server-13] [INFO] [1798640513.398686159] [local_costmap.local_costmap]: 
+[controller_server-13] 	local_costmap lifecycle node launched. 
+[controller_server-13] 	Waiting on external lifecycle transitions to activate
+[controller_server-13] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-12] [INFO] [1798640513.399571919] [global_costmap.global_costmap]: 
+[planner_server-12] 	global_costmap lifecycle node launched. 
+[planner_server-12] 	Waiting on external lifecycle transitions to activate
+[planner_server-12] 	See https://design.ros2.org/articles/node_lifecycle.html for more information.
+[planner_server-12] [INFO] [1798640513.410520242] [global_costmap.global_costmap]: Creating Costmap
+[planner_server-12] [INFO] [1798640513.423834529] [planner_server]: Configuring
+[planner_server-12] [INFO] [1798640513.424048011] [global_costmap.global_costmap]: Configuring
+[controller_server-13] [INFO] [1798640513.410653242] [local_costmap.local_costmap]: Creating Costmap
+[planner_server-12] [INFO] [1798640513.475703309] [global_costmap.global_costmap]: Using plugin "static_layer"
+[planner_server-12] [INFO] [1798640513.542177915] [global_costmap.global_costmap]: Subscribing to the map topic (/map) with transient local durability
+[planner_server-12] [INFO] [1798640513.560496114] [global_costmap.global_costmap]: Initialized plugin "static_layer"
+[planner_server-12] [INFO] [1798640513.560903115] [global_costmap.global_costmap]: Using plugin "obstacle_layer"
+[planner_server-12] [INFO] [1798640513.579991555] [global_costmap.global_costmap]: Subscribed to Topics: scan
+[planner_server-12] [INFO] [1798640513.609086818] [global_costmap.global_costmap]: Initialized plugin "obstacle_layer"
+[planner_server-12] [INFO] [1798640513.618980492] [global_costmap.global_costmap]: Using plugin "inflation_layer"
+[INFO] [launch.user]: [LifecycleLaunch] Slamtoolbox node is activating.
+[planner_server-12] [INFO] [1798640513.633701262] [global_costmap.global_costmap]: Initialized plugin "inflation_layer"
+[async_slam_toolbox_node-11] [INFO] [1798640513.647379939] [slam_toolbox]: Activating
+[planner_server-12] [INFO] [1798640513.890032771] [planner_server]: Created global planner plugin GridBased of type nav2_theta_star_planner::ThetaStarPlanner
+[planner_server-12] [INFO] [1798640513.896192535] [planner_server]: Planner Server has GridBased  planners available.
+[lifecycle_manager-17] [INFO] [1798640514.029179191] [lifecycle_manager_navigation]: [34m[1mConfiguring controller_server[0m[0m
+[controller_server-13] [INFO] [1798640514.031373692] [controller_server]: Configuring controller interface
+[controller_server-13] [INFO] [1798640514.031454026] [controller_server]: getting progress checker plugins..
+[controller_server-13] [INFO] [1798640514.035688696] [controller_server]: getting goal checker plugins..
+[controller_server-13] [INFO] [1798640514.039691050] [controller_server]: Controller frequency set to 20.0000Hz
+[controller_server-13] [INFO] [1798640514.039860014] [local_costmap.local_costmap]: Configuring
+[controller_server-13] [INFO] [1798640514.125491430] [local_costmap.local_costmap]: Using plugin "obstacle_layer"
+[controller_server-13] [INFO] [1798640514.155541582] [local_costmap.local_costmap]: Subscribed to Topics: scan
+[controller_server-13] [INFO] [1798640514.204246712] [local_costmap.local_costmap]: Initialized plugin "obstacle_layer"
+[controller_server-13] [INFO] [1798640514.206325232] [local_costmap.local_costmap]: Using plugin "inflation_layer"
+[controller_server-13] [INFO] [1798640514.213982479] [local_costmap.local_costmap]: Initialized plugin "inflation_layer"
+[controller_server-13] [INFO] [1798640514.374139192] [controller_server]: Created progress_checker : progress_checker of type nav2_controller::PoseProgressChecker
+[controller_server-13] [INFO] [1798640514.378177084] [controller_server]: Controller Server has progress_checker  progress checkers available.
+[controller_server-13] [INFO] [1798640514.383873070] [controller_server]: Created goal checker : general_goal_checker of type nav2_controller::SimpleGoalChecker
+[controller_server-13] [INFO] [1798640514.402092713] [controller_server]: Controller Server has general_goal_checker  goal checkers available.
+[controller_server-13] [INFO] [1798640514.426294417] [controller_server]: Created controller : FollowPath of type nav2_mppi_controller::MPPIController
+[controller_server-13] [INFO] [1798640514.446129024] [controller_server]: Controller period is equal to model dt. Control sequence shifting is ON
+[controller_server-13] [INFO] [1798640514.474725639] [controller_server]: ConstraintCritic instantiated with 1 power and 4.000000 weight.
+[controller_server-13] [INFO] [1798640514.474817120] [controller_server]: Critic loaded : mppi::critics::ConstraintCritic
+[controller_server-13] [INFO] [1798640514.475858769] [controller_server]: InflationCostCritic instantiated with 1 power and 300.000000 / 0.015000 weights. Critic will collision check based on circular cost.
+[controller_server-13] [INFO] [1798640514.475930825] [controller_server]: Critic loaded : mppi::critics::CostCritic
+[controller_server-13] [INFO] [1798640514.476411121] [controller_server]: GoalCritic instantiated with 1 power and 5.000000 weight.
+[controller_server-13] [INFO] [1798640514.476466177] [controller_server]: Critic loaded : mppi::critics::GoalCritic
+[controller_server-13] [INFO] [1798640514.476918029] [controller_server]: GoalAngleCritic instantiated with 1 power, 3.000000 weight, 0.500000 angular threshold and symmetric_yaw_tolerance disabled
+[controller_server-13] [INFO] [1798640514.476968122] [controller_server]: Critic loaded : mppi::critics::GoalAngleCritic
+[controller_server-13] [INFO] [1798640514.486863574] [controller_server]: ReferenceTrajectoryCritic instantiated with 1 power and 10.000000 weight
+[controller_server-13] [INFO] [1798640514.486945907] [controller_server]: Critic loaded : mppi::critics::PathAlignCritic
+[controller_server-13] [INFO] [1798640514.490046076] [controller_server]: Critic loaded : mppi::critics::PathFollowCritic
+[controller_server-13] [INFO] [1798640514.495768025] [controller_server]: PathAngleCritic instantiated with 1 power and 14.000000 weight. Mode set to: Forward Preference
+[controller_server-13] [INFO] [1798640514.495868469] [controller_server]: Critic loaded : mppi::critics::PathAngleCritic
+[controller_server-13] [INFO] [1798640514.506171810] [controller_server]: TwirlingCritic instantiated with 1 power and 10.000000 weight.
+[controller_server-13] [INFO] [1798640514.506287607] [controller_server]: Critic loaded : mppi::critics::TwirlingCritic
+[controller_server-13] [INFO] [1798640514.528419049] [controller_server]: Optimizer reset
+[controller_server-13] [INFO] [1798640514.562859631] [MPPIController]: Configured MPPI Controller: FollowPath
+[controller_server-13] [INFO] [1798640514.563016761] [controller_server]: Controller Server has FollowPath  controllers available.
+[lifecycle_manager-17] [INFO] [1798640514.668434896] [lifecycle_manager_navigation]: [34m[1mConfiguring bt_navigator[0m[0m
+[bt_navigator-14] [INFO] [1798640514.669989842] [bt_navigator]: Configuring
+[bt_navigator-14] [INFO] [1798640514.715170431] [bt_navigator]: Creating navigator id navigate_to_pose of type nav2_bt_navigator::NavigateToPoseNavigator
+[rplidar_composition-9] [INFO] [1798640515.036463896] [rplidar_node]: RPLIDAR S/N: EA85ECF0C3E09ED5A0EA98F3795D4117
+[rplidar_composition-9] [INFO] [1798640515.036541582] [rplidar_node]: Firmware Ver: 1.29
+[rplidar_composition-9] [INFO] [1798640515.036557230] [rplidar_node]: Hardware Rev: 7
+[rplidar_composition-9] [INFO] [1798640515.037977305] [rplidar_node]: RPLidar health status : '0'
+[rplidar_composition-9] [INFO] [1798640515.038076324] [rplidar_node]: Start
+[spawner-3] [INFO] [1798640515.370618334] [spawner_joint_state_broadcaster]: waiting for service /controller_manager/list_controllers to become available...
+[ros2_control_node-2] [INFO] [1798640515.424090504] [RmitbotInterface]: Hardware started, ready to take commands
+[ros2_control_node-2] [INFO] [1798640515.424164226] [resource_manager]: Successful 'activate' of hardware 'RobotSystem'
+[ros2_control_node-2] [INFO] [1798640515.424930227] [controller_manager]: Registering statistics for : RobotSystem
+[ros2_control_node-2] [INFO] [1798640515.425161838] [controller_manager]: Resource Manager has been successfully initialized. Starting Controller Manager services...
+[bt_navigator-14] [INFO] [1798640515.542410205] [bt_navigator]: Creating navigator id navigate_through_poses of type nav2_bt_navigator::NavigateThroughPosesNavigator
+[lifecycle_manager-17] [INFO] [1798640515.655404883] [lifecycle_manager_navigation]: [34m[1mConfiguring behavior_server[0m[0m
+[behavior_server-15] [INFO] [1798640515.659476478] [behavior_server]: Configuring
+[rplidar_composition-9] [INFO] [1798640515.687864815] [rplidar_node]: current scan mode: Sensitivity, max_distance: 12.0 m, Point number: 7.9K , angle_compensate: 2, flip_x_axis 0
+[behavior_server-15] [INFO] [1798640515.715473947] [behavior_server]: Creating behavior plugin spin of type nav2_behaviors::Spin
+[behavior_server-15] [INFO] [1798640515.729573124] [behavior_server]: Creating behavior plugin backup of type nav2_behaviors::BackUp
+[behavior_server-15] [INFO] [1798640515.743947450] [behavior_server]: Creating behavior plugin wait of type nav2_behaviors::Wait
+[behavior_server-15] [INFO] [1798640515.808997999] [behavior_server]: Configuring spin
+[behavior_server-15] [INFO] [1798640515.859698741] [behavior_server]: Configuring backup
+[ros2_control_node-2] [INFO] [1798640515.906429350] [controller_manager]: Loading controller : 'joint_state_broadcaster' of type 'joint_state_broadcaster/JointStateBroadcaster'
+[ros2_control_node-2] [INFO] [1798640515.906610036] [controller_manager]: Loading controller 'joint_state_broadcaster'
+[behavior_server-15] [INFO] [1798640515.910436038] [behavior_server]: Configuring wait
+[ros2_control_node-2] [INFO] [1798640515.939388634] [controller_manager]: Controller 'joint_state_broadcaster' node arguments: --ros-args --params-file /tmp/launch_params_88bcpcke --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml 
+[lifecycle_manager-17] [INFO] [1798640515.952953200] [lifecycle_manager_navigation]: [34m[1mConfiguring smoother_server[0m[0m
+[smoother_server-16] [INFO] [1798640515.953848997] [smoother_server]: Configuring smoother server
+[smoother_server-16] [INFO] [1798640516.054438555] [smoother_server]: Created smoother : simple_smoother of type nav2_smoother::SimpleSmoother
+[smoother_server-16] [INFO] [1798640516.059404688] [smoother_server]: Smoother Server has simple_smoother  smoothers available.
+[spawner-3] [INFO] [1798640516.092762417] [spawner_joint_state_broadcaster]: Loaded joint_state_broadcaster
+[lifecycle_manager-17] [INFO] [1798640516.109046189] [lifecycle_manager_navigation]: [34m[1mActivating planner_server[0m[0m
+[ros2_control_node-2] [INFO] [1798640516.109096466] [controller_manager]: Configuring controller: 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1798640516.109367096] [joint_state_broadcaster]: 'joints' or 'interfaces' parameter is empty. All available state interfaces will be published
+[planner_server-12] [INFO] [1798640516.110006560] [planner_server]: Activating
+[planner_server-12] [INFO] [1798640516.110101523] [global_costmap.global_costmap]: Activating
+[planner_server-12] [INFO] [1798640516.110134689] [global_costmap.global_costmap]: Checking transform
+[planner_server-12] [INFO] [1798640516.110248764] [global_costmap.global_costmap]: Timed out waiting for transform from base_footprint to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[ros2_control_node-2] Warning: link 'base_link' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'base_link' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'front_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_left_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'rear_right_wheel' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'lift_carriage_1' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] Warning: link 'lift_carriage_1' material 'white' undefined.
+[ros2_control_node-2]          at line 85 in ./urdf_parser/src/model.cpp
+[ros2_control_node-2] [INFO] [1798640516.138057155] [controller_manager]: Activating controllers: [ joint_state_broadcaster ]
+[ros2_control_node-2] [INFO] [1798640516.141006379] [controller_manager]: Successfully switched controllers!
+[spawner-3] [INFO] [1798640516.154642112] [spawner_joint_state_broadcaster]: Configured and activated joint_state_broadcaster
+[INFO] [spawner-3]: process has finished cleanly [pid 8436]
+[INFO] [spawner-18]: process started with pid [8715]
+[planner_server-12] [INFO] [1798640516.610300864] [global_costmap.global_costmap]: Timed out waiting for transform from base_footprint to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[planner_server-12] [INFO] [1798640517.110253853] [global_costmap.global_costmap]: Timed out waiting for transform from base_footprint to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[ros2_control_node-2] [WARN] [1798640517.402339851] [controller_manager]: Overrun might occur, Total time : 11599.232 us (Expected < 10000.000 us) --> Read time : 9822.434 us, Update time : 142.056 us, Write time : 1634.742 us
+[ros2_control_node-2] [WARN] [1798640517.402462611] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.816365 ms (missed cycles : 2).
+[spawner-18] [INFO] [1798640517.499071776] [spawner_imu_sensor_broadcaster]: waiting for service /controller_manager/list_controllers to become available...
+[async_slam_toolbox_node-11] [INFO] [1798640517.534404044] [slam_toolbox]: Message Filter dropping message: frame 'laser_link' at time 1798640517.028 for reason 'the timestamp on the message is earlier than all the data in the transform cache'
+[planner_server-12] [INFO] [1798640517.610275879] [global_costmap.global_costmap]: Timed out waiting for transform from base_footprint to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[spawner-18] [INFO] [1798640517.899098523] [spawner_imu_sensor_broadcaster]: Setting controller param "params_file" to "['/home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml']" for imu_sensor_broadcaster
+[ros2_control_node-2] [INFO] [1798640517.994554428] [controller_manager]: Loading controller : 'imu_sensor_broadcaster' of type 'imu_sensor_broadcaster/IMUSensorBroadcaster'
+[ros2_control_node-2] [INFO] [1798640517.994633428] [controller_manager]: Loading controller 'imu_sensor_broadcaster'
+[ros2_control_node-2] [INFO] [1798640518.000022358] [controller_manager]: Controller 'imu_sensor_broadcaster' node arguments: --ros-args --params-file /tmp/launch_params_88bcpcke --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml 
+[spawner-18] [INFO] [1798640518.084370848] [spawner_imu_sensor_broadcaster]: Loaded imu_sensor_broadcaster
+[planner_server-12] [INFO] [1798640518.110260627] [global_costmap.global_costmap]: Timed out waiting for transform from base_footprint to map to become available, tf error: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+[ros2_control_node-2] [INFO] [1798640518.171387229] [controller_manager]: Configuring controller: 'imu_sensor_broadcaster'
+[ros2_control_node-2] [INFO] [1798640518.187275667] [controller_manager]: Activating controllers: [ imu_sensor_broadcaster ]
+[ros2_control_node-2] [INFO] [1798640518.190819392] [controller_manager]: Successfully switched controllers!
+[spawner-18] [INFO] [1798640518.206152403] [spawner_imu_sensor_broadcaster]: Configured and activated imu_sensor_broadcaster
+[async_slam_toolbox_node-11] Registering sensor: [Custom Described Lidar]
+[INFO] [spawner-18]: process has finished cleanly [pid 8715]
+[INFO] [spawner-19]: process started with pid [8742]
+[planner_server-12] [INFO] [1798640518.610359172] [global_costmap.global_costmap]: Timed out waiting for transform from base_footprint to map to become available, tf error: Lookup would require extrapolation into the past.  Requested time 1798640518.580768 but the earliest data is at time 1798640518.745297, when looking up transform from frame [base_footprint] to frame [map]
+[planner_server-12] [INFO] [1798640518.735858841] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 145 X 94 at 0.050000 m/pix
+[ros2_control_node-2] [WARN] [1798640518.960655473] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.009746 ms (missed cycles : 2).
+[planner_server-12] [INFO] [1798640519.110398698] [global_costmap.global_costmap]: start
+[spawner-19] [INFO] [1798640519.352197121] [spawner_mecanum_drive_controller]: waiting for service /controller_manager/list_controllers to become available...
+[spawner-19] [INFO] [1798640519.620614898] [spawner_mecanum_drive_controller]: Setting controller param "node_options_args" to "['-r', '/mecanum_drive_controller/tf_odometry:=/tf', '-r', '/mecanum_drive_controller/reference:=/rmitbot_controller/cmd_vel']" for mecanum_drive_controller
+[spawner-19] [INFO] [1798640519.634097279] [spawner_mecanum_drive_controller]: Setting controller param "params_file" to "['/home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml']" for mecanum_drive_controller
+[ros2_control_node-2] [INFO] [1798640519.650273569] [controller_manager]: Loading controller : 'mecanum_drive_controller' of type 'mecanum_drive_controller/MecanumDriveController'
+[ros2_control_node-2] [INFO] [1798640519.650337939] [controller_manager]: Loading controller 'mecanum_drive_controller'
+[ros2_control_node-2] [INFO] [1798640519.657441685] [controller_manager]: Controller 'mecanum_drive_controller' node arguments: --ros-args --params-file /tmp/launch_params_88bcpcke --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_controller/share/rmitbot_controller/config/rmitbot_controller.yaml --ros-args -r /mecanum_drive_controller/tf_odometry:=/tf -r /mecanum_drive_controller/reference:=/rmitbot_controller/cmd_vel 
+[spawner-19] [INFO] [1798640519.785525292] [spawner_mecanum_drive_controller]: Loaded mecanum_drive_controller
+[ros2_control_node-2] [INFO] [1798640519.793122176] [controller_manager]: Configuring controller: 'mecanum_drive_controller'
+[ros2_control_node-2] [INFO] [1798640519.836224649] [mecanum_drive_controller]: MecanumDriveController configured successfully
+[ros2_control_node-2] [INFO] [1798640519.846776574] [controller_manager]: Activating controllers: [ mecanum_drive_controller ]
+[ros2_control_node-2] [INFO] [1798640519.851128209] [controller_manager]: Successfully switched controllers!
+[spawner-19] [INFO] [1798640519.863858183] [spawner_mecanum_drive_controller]: Configured and activated mecanum_drive_controller
+[ros2_control_node-2] [WARN] [1798640520.001986467] [controller_manager]: Overrun might occur, Total time : 11207.878 us (Expected < 10000.000 us) --> Read time : 10807.077 us, Update time : 336.264 us, Write time : 64.537 us
+[ros2_control_node-2] [WARN] [1798640520.002092931] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.447130 ms (missed cycles : 2).
+[planner_server-12] [INFO] [1798640520.117707715] [planner_server]: Activating plugin GridBased of type nav2_theta_star_planner
+[planner_server-12] [INFO] [1798640520.129089226] [planner_server]: Creating bond (planner_server) to lifecycle manager.
+[INFO] [spawner-19]: process has finished cleanly [pid 8742]
+[lifecycle_manager-17] [INFO] [1798640520.259740090] [lifecycle_manager_navigation]: Server planner_server connected with bond.
+[lifecycle_manager-17] [INFO] [1798640520.259830628] [lifecycle_manager_navigation]: [34m[1mActivating controller_server[0m[0m
+[controller_server-13] [INFO] [1798640520.260516767] [controller_server]: Activating
+[controller_server-13] [INFO] [1798640520.260589176] [local_costmap.local_costmap]: Activating
+[controller_server-13] [INFO] [1798640520.260610176] [local_costmap.local_costmap]: Checking transform
+[controller_server-13] [INFO] [1798640520.260822624] [local_costmap.local_costmap]: start
+[controller_server-13] [WARN] [1798640520.466490463] [controller_server]: Parameter controller_server.verbose not found
+[controller_server-13] [INFO] [1798640520.479434644] [controller_server]: Optimizer reset
+[controller_server-13] [INFO] [1798640520.482525983] [MPPIController]: Activated MPPI Controller: FollowPath
+[controller_server-13] [INFO] [1798640520.482624262] [controller_server]: Creating bond (controller_server) to lifecycle manager.
+[lifecycle_manager-17] [INFO] [1798640520.604669099] [lifecycle_manager_navigation]: Server controller_server connected with bond.
+[lifecycle_manager-17] [INFO] [1798640520.604850083] [lifecycle_manager_navigation]: [34m[1mActivating bt_navigator[0m[0m
+[bt_navigator-14] [INFO] [1798640520.606347585] [bt_navigator]: Activating
+[bt_navigator-14] [INFO] [1798640520.996088943] [bt_navigator]: Creating bond (bt_navigator) to lifecycle manager.
+[lifecycle_manager-17] [INFO] [1798640521.115127589] [lifecycle_manager_navigation]: Server bt_navigator connected with bond.
+[lifecycle_manager-17] [INFO] [1798640521.115322999] [lifecycle_manager_navigation]: [34m[1mActivating behavior_server[0m[0m
+[behavior_server-15] [INFO] [1798640521.115999546] [behavior_server]: Activating
+[behavior_server-15] [INFO] [1798640521.116094028] [behavior_server]: Activating spin
+[behavior_server-15] [INFO] [1798640521.116148585] [behavior_server]: Activating backup
+[behavior_server-15] [INFO] [1798640521.116196622] [behavior_server]: Activating wait
+[behavior_server-15] [INFO] [1798640521.116252475] [behavior_server]: Creating bond (behavior_server) to lifecycle manager.
+[lifecycle_manager-17] [INFO] [1798640521.228601120] [lifecycle_manager_navigation]: Server behavior_server connected with bond.
+[lifecycle_manager-17] [INFO] [1798640521.228759326] [lifecycle_manager_navigation]: [34m[1mActivating smoother_server[0m[0m
+[smoother_server-16] [INFO] [1798640521.229525263] [smoother_server]: Activating
+[smoother_server-16] [INFO] [1798640521.229660987] [smoother_server]: Creating bond (smoother_server) to lifecycle manager.
+[ros2_control_node-2] [WARN] [1798640521.250711448] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.063831 ms (missed cycles : 2).
+[lifecycle_manager-17] [INFO] [1798640521.348975711] [lifecycle_manager_navigation]: Server smoother_server connected with bond.
+[lifecycle_manager-17] [INFO] [1798640521.349092138] [lifecycle_manager_navigation]: [34m[1mManaged nodes are active[0m[0m
+[lifecycle_manager-17] [INFO] [1798640521.349133139] [lifecycle_manager_navigation]: [34m[1mCreating bond timer...[0m[0m
+[ekf_node-4] [ERROR] [1798640521.761263921] [ekf_filter_node]: Failed to meet update rate! Took 0.30455738900000001168seconds. Try decreasing the rate, limiting sensor output frequency, or limiting the number of sensors.
+[ros2_control_node-2] [WARN] [1798640522.601401114] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.754998 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640524.680849527] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.202966 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640527.281337134] [controller_manager]: Overrun might occur, Total time : 10494.813 us (Expected < 10000.000 us) --> Read time : 9814.896 us, Update time : 628.027 us, Write time : 51.890 us
+[ros2_control_node-2] [WARN] [1798640527.281477210] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.831223 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640528.320659223] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.013866 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640531.440807726] [controller_manager]: Overrun might occur, Total time : 10086.437 us (Expected < 10000.000 us) --> Read time : 9942.584 us, Update time : 92.686 us, Write time : 51.167 us
+[ros2_control_node-2] [WARN] [1798640531.440916598] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.270167 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640533.000920488] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.274520 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640535.601880286] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.234040 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640539.970714770] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.067987 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640541.321264175] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.618707 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640548.292372013] [controller_manager]: Overrun might occur, Total time : 11649.367 us (Expected < 10000.000 us) --> Read time : 11474.346 us, Update time : 120.983 us, Write time : 54.038 us
+[ros2_control_node-2] [WARN] [1798640548.292740666] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 12.094031 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640549.851018161] [controller_manager]: Overrun might occur, Total time : 10297.052 us (Expected < 10000.000 us) --> Read time : 10139.827 us, Update time : 108.817 us, Write time : 48.408 us
+[ros2_control_node-2] [WARN] [1798640549.853451676] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 12.804875 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640551.930774245] [controller_manager]: Overrun might occur, Total time : 10047.936 us (Expected < 10000.000 us) --> Read time : 9875.638 us, Update time : 128.038 us, Write time : 44.260 us
+[ros2_control_node-2] [WARN] [1798640551.930893543] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.248445 ms (missed cycles : 2).
+[planner_server-12] [INFO] [1798640553.110686819] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 169 X 94 at 0.050000 m/pix
+[ros2_control_node-2] [WARN] [1798640554.010689794] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.044251 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640556.091283963] [controller_manager]: Overrun might occur, Total time : 10560.055 us (Expected < 10000.000 us) --> Read time : 10385.997 us, Update time : 124.150 us, Write time : 49.908 us
+[ros2_control_node-2] [WARN] [1798640556.091411298] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.765256 ms (missed cycles : 2).
+[planner_server-12] [INFO] [1798640557.110702793] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 169 X 96 at 0.050000 m/pix
+[ros2_control_node-2] [WARN] [1798640558.171569036] [controller_manager]: Overrun might occur, Total time : 10054.046 us (Expected < 10000.000 us) --> Read time : 9900.656 us, Update time : 109.316 us, Write time : 44.074 us
+[ros2_control_node-2] [WARN] [1798640558.171755335] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.108885 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640560.250964781] [controller_manager]: Overrun might occur, Total time : 10237.994 us (Expected < 10000.000 us) --> Read time : 9933.231 us, Update time : 255.818 us, Write time : 48.945 us
+[ros2_control_node-2] [WARN] [1798640560.251123265] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.477445 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640562.540883026] [controller_manager]: Overrun might occur, Total time : 10173.790 us (Expected < 10000.000 us) --> Read time : 8073.557 us, Update time : 2037.306 us, Write time : 62.927 us
+[ros2_control_node-2] [WARN] [1798640562.541055529] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.409857 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640563.581159796] [controller_manager]: Overrun might occur, Total time : 10381.313 us (Expected < 10000.000 us) --> Read time : 9945.214 us, Update time : 373.061 us, Write time : 63.038 us
+[ros2_control_node-2] [WARN] [1798640563.581299224] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.653589 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640572.421265622] [controller_manager]: Overrun might occur, Total time : 10536.110 us (Expected < 10000.000 us) --> Read time : 10333.070 us, Update time : 148.262 us, Write time : 54.778 us
+[ros2_control_node-2] [WARN] [1798640572.422137227] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.490685 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640573.981345902] [controller_manager]: Overrun might occur, Total time : 10483.443 us (Expected < 10000.000 us) --> Read time : 10197.216 us, Update time : 233.337 us, Write time : 52.890 us
+[ros2_control_node-2] [WARN] [1798640573.981447551] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.802268 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640577.620969966] [controller_manager]: Overrun might occur, Total time : 10149.051 us (Expected < 10000.000 us) --> Read time : 9995.974 us, Update time : 103.298 us, Write time : 49.779 us
+[ros2_control_node-2] [WARN] [1798640577.621072060] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.426221 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640578.661042677] [controller_manager]: Overrun might occur, Total time : 10022.788 us (Expected < 10000.000 us) --> Read time : 9857.027 us, Update time : 117.205 us, Write time : 48.556 us
+[ros2_control_node-2] [WARN] [1798640578.661968431] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.321981 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640580.741806312] [controller_manager]: Overrun might occur, Total time : 11048.007 us (Expected < 10000.000 us) --> Read time : 9865.509 us, Update time : 1101.645 us, Write time : 80.853 us
+[ros2_control_node-2] [WARN] [1798640580.743196591] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 12.550159 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640581.780862139] [controller_manager]: Overrun might occur, Total time : 10121.586 us (Expected < 10000.000 us) --> Read time : 9980.973 us, Update time : 91.927 us, Write time : 48.686 us
+[ros2_control_node-2] [WARN] [1798640581.780962696] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.317450 ms (missed cycles : 2).
+[planner_server-12] [INFO] [1798640583.110706384] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 171 X 96 at 0.050000 m/pix
+[ros2_control_node-2] [WARN] [1798640583.341267534] [controller_manager]: Overrun might occur, Total time : 10484.757 us (Expected < 10000.000 us) --> Read time : 10324.404 us, Update time : 103.445 us, Write time : 56.908 us
+[ros2_control_node-2] [WARN] [1798640583.341419017] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.773568 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640584.381078760] [controller_manager]: Overrun might occur, Total time : 10372.331 us (Expected < 10000.000 us) --> Read time : 10161.531 us, Update time : 162.151 us, Write time : 48.649 us
+[ros2_control_node-2] [WARN] [1798640584.381595249] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.949021 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640586.981122175] [controller_manager]: Overrun might occur, Total time : 10327.996 us (Expected < 10000.000 us) --> Read time : 10122.419 us, Update time : 161.724 us, Write time : 43.853 us
+[ros2_control_node-2] [WARN] [1798640586.981225084] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.579245 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640589.061191541] [controller_manager]: Overrun might occur, Total time : 10445.777 us (Expected < 10000.000 us) --> Read time : 10298.552 us, Update time : 99.242 us, Write time : 47.983 us
+[ros2_control_node-2] [WARN] [1798640589.062179944] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.532902 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640590.620987187] [controller_manager]: Overrun might occur, Total time : 10235.365 us (Expected < 10000.000 us) --> Read time : 10090.382 us, Update time : 94.593 us, Write time : 50.390 us
+[ros2_control_node-2] [WARN] [1798640590.621298117] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.651501 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640591.661308680] [controller_manager]: Overrun might occur, Total time : 10452.980 us (Expected < 10000.000 us) --> Read time : 10193.698 us, Update time : 155.873 us, Write time : 103.409 us
+[ros2_control_node-2] [WARN] [1798640591.661407292] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.761250 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640592.701410465] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.764664 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640595.820982368] [controller_manager]: Overrun might occur, Total time : 10110.363 us (Expected < 10000.000 us) --> Read time : 9919.472 us, Update time : 145.446 us, Write time : 45.445 us
+[ros2_control_node-2] [WARN] [1798640595.821268465] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.621978 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640597.902088971] [controller_manager]: Overrun might occur, Total time : 10558.777 us (Expected < 10000.000 us) --> Read time : 10367.831 us, Update time : 147.316 us, Write time : 43.630 us
+[ros2_control_node-2] [WARN] [1798640597.902192102] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.545856 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640599.461103328] [controller_manager]: Overrun might occur, Total time : 10180.457 us (Expected < 10000.000 us) --> Read time : 10039.103 us, Update time : 93.927 us, Write time : 47.427 us
+[ros2_control_node-2] [WARN] [1798640599.461459463] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.813272 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640601.021053550] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.407526 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640601.541268917] [controller_manager]: Overrun might occur, Total time : 10085.604 us (Expected < 10000.000 us) --> Read time : 9790.507 us, Update time : 232.188 us, Write time : 62.909 us
+[ros2_control_node-2] [WARN] [1798640602.581396722] [controller_manager]: Overrun might occur, Total time : 10330.034 us (Expected < 10000.000 us) --> Read time : 10186.957 us, Update time : 94.057 us, Write time : 49.020 us
+[ros2_control_node-2] [WARN] [1798640602.583554512] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 12.907173 ms (missed cycles : 2).
+[planner_server-12] [INFO] [1798640603.110702235] [global_costmap.global_costmap]: StaticLayer: Resizing costmap to 172 X 96 at 0.050000 m/pix
+[ros2_control_node-2] [WARN] [1798640604.661030564] [controller_manager]: Overrun might occur, Total time : 10120.586 us (Expected < 10000.000 us) --> Read time : 9969.603 us, Update time : 101.612 us, Write time : 49.371 us
+[ros2_control_node-2] [WARN] [1798640604.661835853] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.188736 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640605.701194239] [controller_manager]: Overrun might occur, Total time : 10046.345 us (Expected < 10000.000 us) --> Read time : 9840.582 us, Update time : 157.558 us, Write time : 48.205 us
+[ros2_control_node-2] [WARN] [1798640605.701302667] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.657309 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640607.781303735] [controller_manager]: Overrun might occur, Total time : 10282.570 us (Expected < 10000.000 us) --> Read time : 10131.623 us, Update time : 101.391 us, Write time : 49.556 us
+[ros2_control_node-2] [WARN] [1798640607.781784798] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.137755 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640609.861656087] [controller_manager]: Overrun might occur, Total time : 10793.169 us (Expected < 10000.000 us) --> Read time : 10501.702 us, Update time : 240.448 us, Write time : 51.019 us
+[ros2_control_node-2] [WARN] [1798640609.862422764] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.776018 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640610.901668556] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.023051 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640612.671136042] [controller_manager]: Overrun might occur, Total time : 10406.626 us (Expected < 10000.000 us) --> Read time : 10251.476 us, Update time : 109.298 us, Write time : 45.852 us
+[ros2_control_node-2] [WARN] [1798640612.671940701] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.293881 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640616.102014927] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.369589 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640622.861934052] [controller_manager]: Overrun might occur, Total time : 10257.644 us (Expected < 10000.000 us) --> Read time : 9980.436 us, Update time : 232.911 us, Write time : 44.297 us
+[ros2_control_node-2] [WARN] [1798640622.862254205] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.608015 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640623.901794483] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.148774 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640629.831101696] [controller_manager]: Overrun might occur, Total time : 10372.515 us (Expected < 10000.000 us) --> Read time : 10215.180 us, Update time : 103.557 us, Write time : 53.778 us
+[ros2_control_node-2] [WARN] [1798640629.831284791] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.639342 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640631.391474591] [controller_manager]: Overrun might occur, Total time : 10644.964 us (Expected < 10000.000 us) --> Read time : 9478.633 us, Update time : 1095.867 us, Write time : 70.464 us
+[ros2_control_node-2] [WARN] [1798640631.391642945] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.997477 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640633.471781997] [controller_manager]: Overrun might occur, Total time : 11046.877 us (Expected < 10000.000 us) --> Read time : 10884.078 us, Update time : 111.909 us, Write time : 50.890 us
+[ros2_control_node-2] [WARN] [1798640633.471961666] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.315735 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640638.150674706] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.029089 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640638.671269745] [controller_manager]: Overrun might occur, Total time : 10524.481 us (Expected < 10000.000 us) --> Read time : 10309.478 us, Update time : 139.242 us, Write time : 75.761 us
+[ros2_control_node-2] [WARN] [1798640640.960784355] [controller_manager]: Overrun might occur, Total time : 10052.918 us (Expected < 10000.000 us) --> Read time : 8752.104 us, Update time : 1235.480 us, Write time : 65.334 us
+[ros2_control_node-2] [WARN] [1798640640.961822795] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.176623 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640644.080699818] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.054350 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640650.840794779] [controller_manager]: Overrun might occur, Total time : 10030.381 us (Expected < 10000.000 us) --> Read time : 9855.990 us, Update time : 113.039 us, Write time : 61.352 us
+[ros2_control_node-2] [WARN] [1798640650.841670050] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.022989 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640654.481126575] [controller_manager]: Overrun might occur, Total time : 10230.033 us (Expected < 10000.000 us) --> Read time : 9760.211 us, Update time : 150.058 us, Write time : 319.764 us
+[ros2_control_node-2] [WARN] [1798640654.481260225] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.613812 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640657.601034501] [controller_manager]: Overrun might occur, Total time : 10059.344 us (Expected < 10000.000 us) --> Read time : 9700.839 us, Update time : 296.004 us, Write time : 62.501 us
+[ros2_control_node-2] [WARN] [1798640657.602030311] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.383380 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640660.201061286] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.415577 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640660.721324136] [controller_manager]: Overrun might occur, Total time : 10573.908 us (Expected < 10000.000 us) --> Read time : 10409.905 us, Update time : 112.372 us, Write time : 51.631 us
+[ros2_control_node-2] [WARN] [1798640662.801247981] [controller_manager]: Overrun might occur, Total time : 10202.475 us (Expected < 10000.000 us) --> Read time : 9996.325 us, Update time : 100.982 us, Write time : 105.168 us
+[ros2_control_node-2] [WARN] [1798640662.801401224] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.755219 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640664.361398724] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.753238 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640664.881390144] [controller_manager]: Overrun might occur, Total time : 10487.703 us (Expected < 10000.000 us) --> Read time : 10279.922 us, Update time : 159.169 us, Write time : 48.612 us
+[ros2_control_node-2] [WARN] [1798640665.920905940] [controller_manager]: Overrun might occur, Total time : 10171.957 us (Expected < 10000.000 us) --> Read time : 10029.344 us, Update time : 95.909 us, Write time : 46.704 us
+[ros2_control_node-2] [WARN] [1798640665.921025442] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.379622 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640666.961031634] [controller_manager]: Overrun might occur, Total time : 10212.716 us (Expected < 10000.000 us) --> Read time : 10072.270 us, Update time : 96.112 us, Write time : 44.334 us
+[ros2_control_node-2] [WARN] [1798640666.961242322] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.596835 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640668.002230842] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 11.584245 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640669.040835459] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.188917 ms (missed cycles : 2).
+[ros2_control_node-2] [WARN] [1798640671.121363702] [controller_manager]: Overrun might occur, Total time : 10162.216 us (Expected < 10000.000 us) --> Read time : 10039.159 us, Update time : 81.816 us, Write time : 41.241 us
+[ros2_control_node-2] [WARN] [1798640671.121439222] [controller_manager]: Overrun detected! The controller manager missed its desired rate of 100 Hz. The loop took 10.793679 ms (missed cycles : 2).
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[behavior_server-15] [INFO] [1798640671.495839920] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[behavior_server-15] [INFO] [1798640671.496022719] [behavior_server]: Running Nav2 LifecycleNode rcl preshutdown (behavior_server)
+[INFO] [ekf_node-4]: process has finished cleanly [pid 8437]
+[INFO] [twist_mux-7]: process has finished cleanly [pid 8440]
+[INFO] [robot_state_publisher-1]: process has finished cleanly [pid 8434]
+[INFO] [accel_limit.py-6]: process has finished cleanly [pid 8439]
+[INFO] [smoother_server-16]: process has finished cleanly [pid 8459]
+[controller_server-13] [INFO] [1798640671.495877736] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[controller_server-13] [INFO] [1798640671.496022812] [controller_server]: Running Nav2 LifecycleNode rcl preshutdown (controller_server)
+[controller_server-13] [INFO] [1798640671.496162369] [controller_server]: Deactivating
+[INFO] [lifecycle_manager-17]: process has finished cleanly [pid 8461]
+[ros2_control_node-2] [INFO] [1798640671.495925532] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[ros2_control_node-2] [INFO] [1798640671.496072905] [controller_manager]: Shutdown request received....
+[ros2_control_node-2] [INFO] [1798640671.496142350] [controller_manager]: Shutting down all controllers in the controller manager.
+[ros2_control_node-2] [INFO] [1798640671.496185129] [controller_manager]: Deactivating controller 'mecanum_drive_controller'
+[INFO] [behavior_server-15]: sending signal 'SIGINT' to process[behavior_server-15]
+[INFO] [bt_navigator-14]: sending signal 'SIGINT' to process[bt_navigator-14]
+[INFO] [controller_server-13]: sending signal 'SIGINT' to process[controller_server-13]
+[INFO] [planner_server-12]: sending signal 'SIGINT' to process[planner_server-12]
+[INFO] [async_slam_toolbox_node-11]: sending signal 'SIGINT' to process[async_slam_toolbox_node-11]
+[INFO] [scan_to_scan_filter_chain-10]: sending signal 'SIGINT' to process[scan_to_scan_filter_chain-10]
+[ERROR] [behavior_server-15]: process has died [pid 8456, exit code -2, cmd '/opt/ros/jazzy/lib/nav2_behaviors/behavior_server --ros-args -r __node:=behavior_server --params-file /tmp/launch_params_kl12auld --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_navigation/share/rmitbot_navigation/config/nav2_params.yaml'].
+[INFO] [rplidar_composition-9]: process has finished cleanly [pid 8442]
+[INFO] [scan_to_scan_filter_chain-10]: process has finished cleanly [pid 8447]
+[ERROR] [async_slam_toolbox_node-11]: process has died [pid 8448, exit code -2, cmd '/opt/ros/jazzy/lib/slam_toolbox/async_slam_toolbox_node --ros-args -r __node:=slam_toolbox -r __ns:=/ --params-file /home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_mapping/share/rmitbot_mapping/config/slam.yaml --params-file /tmp/launch_params_n3gcg9ql'].
+[INFO] [twist_stamper-8]: process has finished cleanly [pid 8441]
+[INFO] [decide.py-5]: sending signal 'SIGINT' to process[decide.py-5]
+[INFO] [ros2_control_node-2]: sending signal 'SIGINT' to process[ros2_control_node-2]
+[behavior_server-15] [INFO] [1798640671.496161906] [behavior_server]: Deactivating
+[behavior_server-15] [INFO] [1798640671.496203888] [behavior_server]: Destroying bond (behavior_server) to lifecycle manager.
+[behavior_server-15] [INFO] [1798640671.536879050] [behavior_server]: Cleaning up
+[behavior_server-15] [INFO] [1798640671.633819313] [behavior_server]: Destroying bond (behavior_server) to lifecycle manager.
+[behavior_server-15] [INFO] [1798640672.025928018] [behavior_server]: Destroying
+[controller_server-13] [INFO] [1798640671.496580282] [MPPIController]: Deactivated MPPI Controller: FollowPath
+[controller_server-13] [INFO] [1798640671.496648820] [local_costmap.local_costmap]: Deactivating
+[controller_server-13] [INFO] [1798640671.670853182] [controller_server]: Destroying bond (controller_server) to lifecycle manager.
+[controller_server-13] [INFO] [1798640671.698882537] [controller_server]: Cleaning up
+[controller_server-13] [INFO] [1798640671.699098577] [MPPIController]: Cleaned up MPPI Controller: FollowPath
+[controller_server-13] [INFO] [1798640671.700750138] [local_costmap.local_costmap]: Cleaning up
+[ros2_control_node-2] [INFO] [1798640671.496298315] [controller_manager]: Shutting down controller 'mecanum_drive_controller'
+[ros2_control_node-2] [INFO] [1798640671.496577153] [controller_manager]: Deactivating controller 'imu_sensor_broadcaster'
+[ros2_control_node-2] [INFO] [1798640671.496640987] [controller_manager]: Shutting down controller 'imu_sensor_broadcaster'
+[ros2_control_node-2] [INFO] [1798640671.496731562] [controller_manager]: Deactivating controller 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1798640671.496784433] [controller_manager]: Shutting down controller 'joint_state_broadcaster'
+[ros2_control_node-2] [INFO] [1798640671.496868379] [resource_manager]: 'deactivate' hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798640671.496901620] [RmitbotInterface]: Stopping robot hardware ...
+[lifecycle_manager-17] [INFO] [1798640671.496562338] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[lifecycle_manager-17] [INFO] [1798640671.496703914] [lifecycle_manager_navigation]: Running Nav2 LifecycleManager rcl preshutdown (lifecycle_manager_navigation)
+[lifecycle_manager-17] [INFO] [1798640671.496775785] [lifecycle_manager_navigation]: [34m[1mTerminating bond timer...[0m[0m
+[lifecycle_manager-17] [INFO] [1798640671.973393487] [lifecycle_manager_navigation]: Destroying lifecycle_manager_navigation
+[ekf_node-4] [INFO] [1798640671.496833045] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[bt_navigator-14] [INFO] [1798640671.496837101] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[bt_navigator-14] [INFO] [1798640671.496947380] [bt_navigator]: Running Nav2 LifecycleNode rcl preshutdown (bt_navigator)
+[bt_navigator-14] [INFO] [1798640671.497059178] [bt_navigator]: Deactivating
+[bt_navigator-14] [INFO] [1798640671.497116679] [bt_navigator]: Destroying bond (bt_navigator) to lifecycle manager.
+[bt_navigator-14] [INFO] [1798640671.528310559] [bt_navigator]: Cleaning up
+[smoother_server-16] [INFO] [1798640671.497422757] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[smoother_server-16] [INFO] [1798640671.497549759] [smoother_server]: Running Nav2 LifecycleNode rcl preshutdown (smoother_server)
+[smoother_server-16] [INFO] [1798640671.497675798] [smoother_server]: Deactivating
+[smoother_server-16] [INFO] [1798640671.497719502] [smoother_server]: Destroying bond (smoother_server) to lifecycle manager.
+[smoother_server-16] [INFO] [1798640671.560904997] [smoother_server]: Cleaning up
+[smoother_server-16] [INFO] [1798640671.712832029] [smoother_server]: Destroying bond (smoother_server) to lifecycle manager.
+[smoother_server-16] [INFO] [1798640671.762939211] [smoother_server]: Destroying
+[planner_server-12] [INFO] [1798640671.498037006] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[planner_server-12] [INFO] [1798640671.498207324] [planner_server]: Running Nav2 LifecycleNode rcl preshutdown (planner_server)
+[planner_server-12] [INFO] [1798640671.498384085] [planner_server]: Deactivating
+[planner_server-12] [INFO] [1798640671.498462624] [global_costmap.global_costmap]: Deactivating
+[planner_server-12] [INFO] [1798640672.116166632] [planner_server]: Deactivating plugin GridBased of type nav2_theta_star_planner
+[planner_server-12] [INFO] [1798640672.116318986] [planner_server]: Destroying bond (planner_server) to lifecycle manager.
+[planner_server-12] [INFO] [1798640672.131288195] [planner_server]: Cleaning up
+[planner_server-12] [INFO] [1798640672.235127944] [global_costmap.global_costmap]: Cleaning up
+[planner_server-12] [INFO] [1798640672.272069664] [planner_server]: CleaningUp plugin GridBased of type nav2_theta_star_planner
+[async_slam_toolbox_node-11] [INFO] [1798640671.498121285] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_state_publisher-1] [INFO] [1798640671.498988020] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[twist_mux-7] [INFO] [1798640671.500260408] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[scan_to_scan_filter_chain-10] [INFO] [1798640671.501479851] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[rplidar_composition-9] [INFO] [1798640671.503199412] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[async_slam_toolbox_node-11] Unregistering sensor: Custom Described Lidar
+[ERROR] [decide.py-5]: process has died [pid 8438, exit code -2, cmd '/home/kiss/ROS2/rmit_ros2_ws/install/rmitbot_navigation/lib/rmitbot_navigation/decide.py --ros-args -r __node:=decide --params-file /tmp/launch_params_awe5d483 --params-file /tmp/launch_params_yc0b1w4v -r odom:=/odometry/filtered -r cmd_vel_navigation_unstamped:=/cmd_vel'].
+[controller_server-13] [INFO] [1798640672.320489860] [controller_server]: Destroying bond (controller_server) to lifecycle manager.
+[controller_server-13] [INFO] [1798640672.330435591] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[controller_server-13] [INFO] [1798640672.342457222] [local_costmap.local_costmap]: Destroying
+[planner_server-12] [INFO] [1798640672.374198944] [planner_server]: Destroying bond (planner_server) to lifecycle manager.
+[planner_server-12] [INFO] [1798640672.383734003] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[controller_server-13] [INFO] [1798640672.394664341] [controller_server]: Destroying
+[planner_server-12] [INFO] [1798640672.398431635] [global_costmap.global_costmap]: Destroying
+[planner_server-12] [INFO] [1798640672.435742953] [planner_server]: Destroying
+[bt_navigator-14] [INFO] [1798640672.440795746] [bt_navigator]: Completed Cleaning up
+[bt_navigator-14] [INFO] [1798640672.440942674] [bt_navigator]: Destroying bond (bt_navigator) to lifecycle manager.
+[bt_navigator-14] [INFO] [1798640672.441811927] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[bt_navigator-14] [INFO] [1798640672.460822322] [bt_navigator]: Destroying
+[INFO] [controller_server-13]: process has finished cleanly [pid 8454]
+[INFO] [planner_server-12]: process has finished cleanly [pid 8450]
+[INFO] [bt_navigator-14]: process has finished cleanly [pid 8455]
+[ros2_control_node-2] [INFO] [1798640674.007110575] [RmitbotInterface]: Hardware stopped
+[ros2_control_node-2] [INFO] [1798640674.007158243] [resource_manager]: Successful 'deactivate' of hardware 'RobotSystem'
+[ros2_control_node-2] [INFO] [1798640674.007172150] [resource_manager]: 'shutdown' hardware 'RobotSystem' 
+[ros2_control_node-2] [INFO] [1798640674.007182910] [resource_manager]: Successful 'shutdown' of hardware 'RobotSystem'
+[ros2_control_node-2] [INFO] [1798640674.007306837] [controller_manager]: Shutting down the controller manager.
+[ros2_control_node-2] [ERROR] [1798640674.007521896] [controller_manager.pal_statistics]: Exception in publisher thread: context cannot be slept with because it's invalid!. Aborting!
+[ros2_control_node-2] [ERROR] [1798640674.007521674] [controller_manager.pal_statistics]: Exception in publisher thread: context cannot be slept with because it's invalid!. Aborting!
+[ros2_control_node-2] [INFO] [1798640674.011275134] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[ros2_control_node-2] [INFO] [1798640674.011513341] [controller_manager.pal_statistics]: Async messages lost 0
+[ros2_control_node-2] [INFO] [1798640674.011533360] [controller_manager.pal_statistics]: publish_async_failures_ 0
+[ros2_control_node-2] [INFO] [1798640674.013401978] [controller_manager.pal_statistics]: Async messages lost 0
+[ros2_control_node-2] [INFO] [1798640674.013421441] [controller_manager.pal_statistics]: publish_async_failures_ 0
+[INFO] [ros2_control_node-2]: process has finished cleanly [pid 8435]
