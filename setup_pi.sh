@@ -58,6 +58,11 @@ else TODO+=("Log out and in again, else the serial port says 'permission denied'
 id -nG | grep -qw video || TODO+=("Restart the Pi, else it cannot read its own voltage and the webcam is refused.")
 sudo systemctl enable --now chrony > /dev/null 2>&1 || TODO+=("chrony did not start: sudo systemctl status chrony")
 
+# Tailscale: the Pi keeps one name (pi) in every Wi-Fi. Signing in needs a person: once, with the link it prints.
+command -v tailscale > /dev/null || curl -fsSL https://tailscale.com/install.sh | sh || TODO+=("Tailscale did not install (no internet?). Run this script again later. The robot works without it.")
+if tailscale status > /dev/null 2>&1; then echo "Tailscale: signed in, $(tailscale ip -4)"
+elif command -v tailscale > /dev/null; then TODO+=("Sign in to Tailscale: sudo tailscale up     (open the link it prints)"); fi
+
 say "4. Build (Release = the compiler makes the C++ code fast)"
 git -C "$REPO" config core.fileMode false       # else 'git pull' trips over executable bits
 source "$ROS/setup.bash"; cd "$WS"
