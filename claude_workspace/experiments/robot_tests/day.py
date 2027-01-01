@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
-"""The robot tests on the Pi, three commands. Everything is saved in ~/results.
+"""The robot tests on the Pi. Everything is saved in ~/results.
+    ~/t          the test screen: a page for the phone or the laptop (screen.py). Every sentence is in words.py
+The same tests in this terminal:
     ~/t air      wheels in the AIR: start of ROS, wheel order, directions, link lost, lift, voltages
     ~/t floor    on the FLOOR: emergency stop, 1 m drives, turning, 5 V, standing still, square
     ~/t room     lidar, map, deliveries, nobody shows a card, blocked way, more deliveries, tests at the tray, camera, early lift (optional)
 Each goes through its tests in order, leaves out what has passed today, and stops where something must be repaired first.
 Repaired? The same command again: it goes on there. ROS starts and stops by itself. Ctrl+C ends a test, the wheels then brake softly.
-    ~/t          what is done and what is next
-    ~/t NAME     one test again: start order directions link kill power hand slow estop forward side turn power_floor still square
+    ~/t list     what is done and what is next
+    ~/t NAME     one test again: start order directions link kill power hand moves slow estop forward side turn power_floor still square
                  lidar map lift empty people box nobadge blocked more tray camera early
     ~/t demo     A to Z: map (only when there is none), load, drive, AprilTag at the goal, card, hand over, back into the dock. Again = the next delivery
     ~/t drive    only the keyboard, for the tests by hand: stopping distance. ~/t drive 0.5 = faster
     ~/t keys     wheels AND lift with one keyboard, 0.1 m/s. Before order, directions and link have passed: only with the wheels in the AIR
     ~/t check    programs, USB names, space, clock.      ~/t off    stop ROS"""
-import contextlib, csv, glob, json, math, os, re, select, shutil, signal, statistics, subprocess, sys, threading, time
+import base64, contextlib, csv, glob, json, math, os, re, select, shutil, signal, statistics, struct, subprocess, sys, threading, time, zlib
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
+import words
 from read_results import K, WHEELS, targets, turned
 
 RESULTS = os.path.expanduser(os.environ.get('RESULTS', '~/results'))
@@ -30,46 +33,100 @@ TOPICS = ['/cmd_vel', '/cmd_vel_keyboard', '/cmd_vel_navigation', '/cmd_vel_give
 RUNS = {'forward': 3, 'side': 3, 'square': 2}       # so many runs, else it is not finished
 SAFE = ('order', 'directions', 'link')  # without a real PASS of these the robot does not drive on the floor
 STARTS = 1                              # of ROS in the test start
+SCREEN = 'SCREEN' in os.environ         # screen.py has started this: the page shows the cards and sends the answers
 run = None                              # the test that is running
 
 
 # ---------- write everything down ----------
 def say(text='', end='\n'):
+    if 'PRESS THE RED BUTTON' in text:
+        tell(alarm=words.STOP['button' if has('button') else 'plug']['cut'])
     sys.stdout.write(text + end)        # in one piece: several threads write here
     sys.stdout.flush()
     if run:
         run.log.write(time.strftime('%H:%M:%S ') + text + '\n')
 
 
-def ask(question, kind='text'):
-    """kind: text, number, yes (then the answer is True or False). An empty answer is allowed for text and number."""
+def tell(**what):
+    """One line for screen.py: what the page shows"""
+    if SCREEN:
+        sys.stdout.write('@' + json.dumps(what) + '\n')
+        sys.stdout.flush()
+
+
+def has(thing):
+    """Is it on the robot today: lift, mast, camera, button (the red one)? The page asks for it, without the page everything is there"""
+    return state().get('has', {}).get(thing, True)
+
+
+def card(name, **fill):
+    """A card of words.py with its gaps filled in. A name that is not there is a plain sentence"""
+    fill = {**words.STOP['button' if has('button') else 'plug'], **fill}
+    put = lambda v: v.format(**fill) if isinstance(v, str) else [put(q) for q in v] if isinstance(v, (list, tuple)) else v
+    if name in words.CARDS:
+        return {k: put(v) for k, v in words.CARDS[name].items()} | {'id': name}
+    return {'id': '', 'title': name if has('button') else re.sub(r'(?i)red button pressed\? (then )?|: press the red button|, press the red button now', '', name), 'do': []}
+
+
+def typed(seconds=None):
+    """One line from the person, or None when nothing comes in that time. Letter by letter, so that no line waits where select() does not see it"""
+    if seconds is not None and not select.select([0], [], [], seconds)[0]:
+        return None
+    line = b''
+    while not line.endswith(b'\n'):
+        c = os.read(0, 1)
+        if not c:
+            raise EOFError
+        line += c
+    return line.decode(errors='replace').strip()
+
+
+def show(name, kind='watch', **fill):
+    """Shows a card. kind: watch = no answer wanted, ok, yes, number, text, drive"""
+    c = card(name, **fill)
+    text = ' '.join([c['title'] + ('' if c['title'][-1:] in '?.!:' else '.'), *c['do'], *([c['look']] if c.get('look') else [])])
+    if run:
+        run.log.write(time.strftime('%H:%M:%S ') + text + '\n')
+    if SCREEN:
+        tell(card={**c, 'kind': kind, 'text': text, 'fill': {k: v for k, v in fill.items() if isinstance(v, (str, int, float))}})
+    else:
+        keys = c.get('buttons') or ([('y', c.get('yes', 'yes')), ('n', c.get('no', 'no'))] if kind == 'yes' else [])
+        print(f'>> {text}' if kind in ('ok', 'watch', 'drive') else f'?? {text}', *[f'  {k} = {v}' for k, v in keys], sep='\n')
+        print({'ok': '   Press Enter.', 'watch': '', 'drive': ''}.get(kind, '   Your answer: '), end='' if kind not in ('ok', 'watch', 'drive') else '\n', flush=True)
+    return c
+
+
+def ask(name, kind='text', **fill):
+    """Shows a card and waits for the answer. yes: True or False, number: a number or None, text: also an empty line, ok: only go on"""
     while True:
-        say(f'?? {question}' + (' [y/n]' if kind == 'yes' else '') + ': ', end='')
-        a = input().strip()
+        c = show(name, kind, **fill)
+        a = typed()
+        if kind == 'ok':
+            return a
         if run:
             run.log.write(f'   answer: {a}\n')
-            run.answers.append(f'{question}: {a}')
+            run.answers.append(f'{c["title"]}: {a}')
+        if c.get('buttons') and a in [k for k, _ in c['buttons']]:
+            return a
         if kind == 'yes' and a.lower()[:1] in ('y', 'n'):
             return a.lower()[0] == 'y'
         if kind == 'number':
             try:
-                return float(a.replace(',', '.')) if a else None
+                return float(a.replace(',', '.').removesuffix('cm')) if a else None
             except ValueError:
                 pass
         if kind == 'text':
             return a
-        say('   please type ' + ('y or n' if kind == 'yes' else 'a number, or only Enter if you have none'))
 
 
-def ready(text):
-    say(f'>> {text}   Then press Enter.')
-    input()
+def ready(name, **fill):
+    ask(name, 'ok', **fill)
 
 
-def hand_on_switch(where):
+def hand_on_switch(where, free='1 m', pic='air'):
     if alive(state().get('group')):
         robot().quiet()                 # never ask for motor power while an old goal still wants to drive
-    if not ask(f'Motor power ON, {where}, one hand on the red button. Release it now. LED on', 'yes'):
+    if not ask('power', 'yes', where=words.WHERE.get(where, where).format(free=free), pic=pic):
         raise SystemExit('Stopped, nothing moved.')
 
 
@@ -93,11 +150,7 @@ def sheet(test, name=''):
     """The place on the sheet, or ''"""
     line = 'line "people"' if test == 'people' else 'line "more 1"'
     if test in ('people', 'demo'):      # the first with people has its own line. All others, also a demo: more 1, more 2 ...
-        since = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time.time() - 16 * 3600))
-        try:
-            before = [q['test'] for q in csv.DictReader(open(f'{RESULTS}/results.csv')) if q['test'] in ('people', 'demo') and q['time'] > since and q['verdict'] != 'STOPPED']
-        except OSError:
-            before = []
+        before = [q['test'] for q in results() if q['test'] in ('people', 'demo') and q['time'] > today() and q['verdict'] != 'STOPPED']
         n = len(before) + ('people' not in before)      # the line "people" stays free until the first with people
         if test == 'demo' or 'people' in before:
             line = f'line "more {n}"' if n <= 8 else 'below the table, the lines are used up'
@@ -178,16 +231,20 @@ class Run:
         asked, note = len(self.answers), ''
         if verdict != 'STOPPED':
             try:
-                note = ask('Anything you saw? (Enter = nothing)')
+                note = ask('done', verdict=verdict, numbers=numbers, test=self.test, help=words.FAILED.get(self.test, ['Do it once more.']))
             except (KeyboardInterrupt, EOFError):       # the result must be saved in every case
                 say()
         new = not os.path.exists(f'{RESULTS}/results.csv')
         with open(f'{RESULTS}/results.csv', 'a', newline='') as f:
             w = csv.writer(f)
+            if not new and open(f'{RESULTS}/results.csv', 'rb').read()[-1:] != b'\n':
+                f.write('\n')           # the last line was cut off: never write on behind it
             if new:
                 w.writerow(['time', 'test', 'run', 'verdict', 'numbers', 'answers', 'note', 'folder', 'commit', 'ros_log'])
             answers = self.answers[:asked]
-            w.writerow([time.strftime('%Y-%m-%d %H:%M:%S'), self.test, self.name, verdict, numbers, ' | '.join(answers), note, os.path.basename(self.folder), commit(), os.path.basename(state().get('log', ''))])
+            w.writerow([time.strftime('%Y-%m-%d %H:%M:%S'), self.test, self.name, verdict, numbers, ' | '.join(answers), note, os.path.basename(self.folder), commit(), os.path.basename(state().get('log') or '')])
+            f.flush()
+            os.fsync(f.fileno())        # a battery that is pulled now must not damage it (30 Dec)
 
     def __exit__(self, kind, error, _):
         global run
@@ -291,17 +348,28 @@ def state():
 def save_state(**more):
     os.makedirs(RESULTS, exist_ok=True)
     now = {**state(), **more}           # read first: opening the file for writing empties it
-    with open(STATE, 'w') as f:
+    with open(STATE + '.new', 'w') as f:
         json.dump(now, f)
+    os.replace(STATE + '.new', STATE)   # in one step: the page reads it at the same time
+
+
+def results():
+    """The lines of results.csv. A pulled battery can leave zero bytes in it, they do not count"""
+    try:
+        text = open(f'{RESULTS}/results.csv', errors='replace').read().replace('\0', '')
+    except OSError:
+        return []
+    return [q for q in csv.DictReader(text.splitlines()) if q.get('time') and q.get('verdict')]
+
+
+def today():
+    """Results from before this time do not count. The page knows when something on the robot was changed, else 16 hours"""
+    return state().get('since') or time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time.time() - 16 * 3600))
 
 
 def passed(name):
-    """Did the last run of this test today (16 hours, also past midnight) end without a FAIL? With several runs: the last ones."""
-    since = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time.time() - 16 * 3600))
-    try:
-        mine = [q['verdict'] for q in csv.DictReader(open(f'{RESULTS}/results.csv')) if q['test'] == name and q['time'] > since]
-    except OSError:
-        return False
+    """Did the last run of this test end without a FAIL, since today()? With several runs: the last ones."""
+    mine = [q['verdict'] for q in results() if q['test'] == name and q['time'] > today()]
     n = RUNS.get(name, 1)
     return len(mine) >= n and all(v in (('PASS',) if name in SAFE else ('PASS', 'LOOK')) for v in mine[-n:])
 
@@ -346,7 +414,7 @@ def running(name):
 def ros_off(ask_first=True):
     s = state()
     if alive(s.get('group')):
-        if ask_first and s.get('goal') and not ask('This stops ROS and the map is lost (the saved picture stays). Really', 'yes'):
+        if ask_first and s.get('goal') and not ask('map_lost', 'yes'):
             raise SystemExit('Nothing changed.')
         say('Stopping ROS ...')
         time.sleep(2)                   # the limiter has braked by then
@@ -391,7 +459,7 @@ def ros_on(mode, fresh=False, tell=True):
     forget_robot()                      # our own node uses the shared memory too
     clean_memory()
     if tell:
-        ready('Motor power OFF. ROS starts now.')
+        ready('ros')
     if updates():
         say(f'LOOK: automatic updates are on, they can disturb a test. In a second window: {STOP_UPDATES}')
     os.makedirs(RESULTS, exist_ok=True)
@@ -441,6 +509,8 @@ class Robot:
         self.tf = Buffer()
         self.listener = TransformListener(self.tf, self.node)
         self.tag_out = TransformBroadcaster(self.node)        # here, before the thread below starts
+        if SCREEN:
+            self.live()
         self.thread = threading.Thread(target=self.spin, daemon=True)
         self.thread.start()
 
@@ -517,13 +587,61 @@ class Robot:
             done.set()
             t.join()
 
-    def nearest(self):
-        """metres from the middle of the robot and direction in degrees (0 = front, 90 = left)"""
+    def way(self, start, end):
+        """Metres that Nav2 would drive from start to end (x, y, degrees on the map), None = no way. Nothing moves"""
+        from nav2_msgs.action import ComputePathToPose
+        from rclpy.action import ActionClient
+        self.planner = getattr(self, 'planner', None) or ActionClient(self.node, ComputePathToPose, 'compute_path_to_pose')
+        if not self.planner.wait_for_server(15):
+            raise SystemExit('Nothing arrives from: the planner')
+        g = ComputePathToPose.Goal()
+        g.use_start = True
+        for p, (x, y, a) in ((g.start, start), (g.goal, end)):
+            p.header.frame_id, p.pose.position.x, p.pose.position.y = 'map', float(x), float(y)
+            p.pose.orientation.z, p.pose.orientation.w = math.sin(math.radians(a) / 2), math.cos(math.radians(a) / 2)
+        sent = self.planner.send_goal_async(g)
+        if not wait(sent.done, 5) or not sent.result().accepted:
+            return None
+        answer = sent.result().get_result_async()
+        if not wait(answer.done, 10):
+            return None
+        p = [(q.pose.position.x, q.pose.position.y) for q in answer.result().result.path.poses]
+        return sum(math.dist(u, v) for u, v in zip(p, p[1:])) if len(p) > 1 else None
+
+    def live(self):
+        """For the page, four times a second: place, lidar, speed. The map only when there is a new one"""
+        from nav_msgs.msg import OccupancyGrid
+        from rclpy.qos import DurabilityPolicy, QoSProfile
+
+        def picture(m):             # a PNG with three colours: wall, free, and not seen yet = see-through
+            w, h, data = m.info.width, m.info.height, bytes(q % 256 for q in m.data)
+            data = data.translate(bytes(0 if v > 100 else 2 if v >= 50 else 1 for v in range(256)))
+            part = lambda name, d: struct.pack('>I', len(d)) + name + d + struct.pack('>I', zlib.crc32(name + d))
+            rows = b''.join(b'\0' + data[i * w:(i + 1) * w] for i in reversed(range(h)))
+            file = b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 3, 0, 0, 0)) + part(b'PLTE', bytes((0, 0, 0, 38, 54, 82, 120, 220, 255))) + part(b'tRNS', b'\0\xff\xff') + part(b'IDAT', zlib.compress(rows)) + part(b'IEND', b'')
+            r, o = m.info.resolution, m.info.origin.position
+            tell(map=dict(png=base64.b64encode(file).decode(), x=o.x, y=o.y, w=w * r, h=h * r))
+        self.node.create_subscription(OccupancyGrid, '/map', picture, QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+
+        def look():
+            at, v = self.place() if state().get('mode') == 'full' else None, self.last['sent'].twist if self.fresh('sent') else None
+            dots = [(round(x, 2), round(y, 2)) for x, y in self.spots()[::3]] if self.fresh('scan', age=1) else []
+            tell(live=dict(at=at, dots=dots, v=v and [round(q, 2) for q in (v.linear.x, v.linear.y, v.angular.z)]))
+        self.node.create_timer(0.25, look)
+
+    def spots(self):
+        """What the lidar sees: metres ahead and left of the middle of the robot"""
         m, l = self.last['scan'], self.look('base_footprint', self.last['scan'].header.frame_id)
         if l is None:
+            return []
+        return [(l[0] + r * math.cos(l[3] + m.angle_min + i * m.angle_increment), l[1] + r * math.sin(l[3] + m.angle_min + i * m.angle_increment)) for i, r in enumerate(m.ranges) if math.isfinite(r) and r > 0]
+
+    def nearest(self):
+        """metres from the middle of the robot and direction in degrees (0 = front, 90 = left)"""
+        spots = self.spots()
+        if not spots:
             return None
-        spots = [(l[0] + r * math.cos(l[3] + m.angle_min + i * m.angle_increment), l[1] + r * math.sin(l[3] + m.angle_min + i * m.angle_increment)) for i, r in enumerate(m.ranges) if math.isfinite(r) and r > 0]
-        x, y = min(spots, key=lambda q: math.hypot(*q), default=(math.nan, math.nan))
+        x, y = min(spots, key=lambda q: math.hypot(*q))
         return math.hypot(x, y), math.degrees(math.atan2(y, x))
 
     def send(self, x, y, turn):
@@ -599,6 +717,22 @@ def judge(path, *more):
 
 
 # ---------- the tests ----------
+def is_lidar(name):
+    """Asks the device on this socket for its number, as the lidar program does. Only while ROS is off"""
+    try:
+        import serial
+        with serial.Serial(name, 115200, timeout=0.5, write_timeout=0.5) as port:
+            port.dtr = False
+            time.sleep(0.5)
+            port.write(b'\xa5\x25')        # stop, then: who are you
+            time.sleep(0.1)
+            port.reset_input_buffer()
+            port.write(b'\xa5\x50')
+            return port.read(7)[:2] == b'\xa5\x5a'
+    except Exception:
+        return False
+
+
 def check():
     bad = 0
 
@@ -616,28 +750,36 @@ def check():
     print(f'~/t is ready. Results: {RESULTS}, code: {commit()}')
     have = subprocess.run(['ros2', 'pkg', 'list'], capture_output=True, text=True).stdout.split()
     for p in ('rmitbot_bringup', 'rosbag2_storage_mcap', 'teleop_twist_keyboard', 'nav2_map_server', 'slam_toolbox', 'rplidar_ros', 'laser_filters'):
-        line(p in have, p, 'bash ~/ROS2/setup_pi.sh full, then a new terminal')
-    for dev, step in (('/dev/esp32', 'cable, or its name: Thursday file, C6'), ('/dev/rplidar', 'its name: Thursday file, part B, step 4'), ('/dev/esp_lift', 'only for the lift. Without it a person types u and d')):
-        line(os.path.exists(dev), dev, step)
+        line(p in have, p, f'The program {p} is missing. Type in a terminal: bash ~/ROS2/setup_pi.sh full')
+    lidar_at = [d for d in ('/dev/rplidar', '/dev/esp_lift') if is_lidar(d)] if not alive(state().get('group')) else []
+    line(lidar_at != ['/dev/esp_lift'], 'lidar in its own USB socket', 'The lidar and the lift cable are swapped. Change the two over at the Pi.')
+    for dev, step in (('/dev/esp32', 'The ESP32 of the wheels is not found. Push its USB cable in, at the Pi and at the board. Same socket as always.'), ('/dev/rplidar', 'The lidar is not found. Push its USB cable in, at the Pi and at the lidar. Same socket as always.'),
+                      ('/dev/esp_lift', 'The ESP32 of the lift is not found. Push its USB cable in. No lift today? Say so under "What is on the robot".')):
+        if dev != '/dev/esp_lift' or has('lift'):
+            line(os.path.exists(dev), dev, step)
     gb = shutil.disk_usage(RESULTS).free / 1e9
-    line(gb > 3, f'{gb:.0f} GB free', 'copy ~/results to the laptop, then make room')
+    line(gb > 3, f'{gb:.0f} GB free', 'The memory card is almost full. Copy the folder results to the laptop, then make room.')
     clock = subprocess.run(['timedatectl', 'show', '-p', 'NTPSynchronized', '--value'], capture_output=True, text=True).stdout.strip()
-    line(clock == 'yes', 'clock', 'no internet: the times in the files are wrong, write the real time on the sheet')
+    line(clock == 'yes', 'clock', 'The Pi has no internet, so its clock can be wrong. The tests still work.')
     flags, volts = vcgencmd('get_throttled'), []
     for _ in range(10):         # 3 s: one look can miss a dip
         volts += [float(v) for v in [vcgencmd('pmic_read_adc', 'EXT5V_V').rstrip('V')] if v]
         time.sleep(0.3)
-    line(flags == '0x0', f'no low voltage since the start of the Pi ({flags or "vcgencmd does not answer"})', 'restart the Pi, look again')
-    line(volts and volts_ok(volts), f'5 V of the Pi: {min(volts):.2f} to {max(volts):.2f} V' if volts else 'the Pi cannot measure its own 5 V', f'{VOLTS[0]} to {VOLTS[1]} V wanted: converter, cable, plug' if volts else 'then only the multimeter counts in test power')
+    line(flags == '0x0', f'no low voltage since the start of the Pi ({flags or "vcgencmd does not answer"})', 'The Pi had too little voltage since it was switched on. Check the plug and the converter, then restart the Pi.')
+    line(volts and volts_ok(volts), f'5 V of the Pi: {min(volts):.2f} to {max(volts):.2f} V' if volts else 'the Pi cannot measure its own 5 V', f'The Pi gets {min(volts):.2f} V, it needs {VOLTS[0]} to {VOLTS[1]} V. Check the converter, the cable and the plug.' if volts else 'The Pi cannot measure its own voltage. Use the multimeter.')
     try:
         usb = int.from_bytes(open('/proc/device-tree/chosen/power/usb_max_current_enable', 'rb').read(), 'big')
     except OSError:
         usb = 0
-    line(usb == 1, 'USB sockets may give 1.6 A together', "tonight's file, step B1")
-    line(not updates(), 'no automatic updates', STOP_UPDATES + '   again after every start of the Pi')
-    line('TMUX' in os.environ, 'tmux', 'type tmux first, else a lost Wi-Fi ends the test')
-    line(not running('ros2_control_node') or alive(state().get('group')), 'no ROS from another window', 'Ctrl+C there')
+    line(usb == 1, 'USB sockets may give 1.6 A together', 'The USB sockets give too little current for the lidar. Add usb_max_current_enable=1 to /boot/firmware/config.txt and restart the Pi.')
+    line(not updates(), 'no automatic updates', f'Automatic updates can slow the Pi down in a test. Type in a terminal: {STOP_UPDATES}')
+    line(SCREEN or 'TMUX' in os.environ, 'tmux', 'type tmux first, else a lost Wi-Fi ends the test')
+    line(not running('ros2_control_node') or alive(state().get('group')), 'no ROS from another window', 'The robot program already runs in another window. Press Ctrl+C there.')
     print('All fine.' if not bad else f'{bad} points above.')
+    if SCREEN:
+        points = [q.split('   -> ')[1] for q in seen if 'BAD' in q]
+        tell(card={**card('check', title='All fine' if not points else f'{len(points)} thing{"s" * (len(points) > 1)} to look at'), 'do': points or ['Cables, programs, space and voltage are good.'], 'kind': 'ok', 'text': 'check'})
+        typed()
     print('SHEET: ' + SHEET_AFTER['check'])
     supply = input('?? Which supply is the Pi on? (r = the robot, c = official charger, Enter = something else): ').strip().lower() if sys.stdin.isatty() else ''
     with open(f'{RESULTS}/checks.txt', 'a') as f:
@@ -663,10 +805,9 @@ def order():
     with Run('order', ros=True) as r:
         b, wrong = robot(), []
         b.need('wheels')
-        ready('Motor power OFF, wheels free')
         for goal in WHEELS:
             name = goal.replace('_', ' ').upper()
-            say(f'>> Turn the {name} wheel FORWARD by hand, about one turn (as if the robot drives forward). Then let go and wait.')
+            show('order', wheel=name.lower(), n=WHEELS.index(goal))
             way, start, last, moved = [0.0] * 4, time.monotonic(), time.monotonic(), time.monotonic()
             # goes on only when all wheels have stood still for 2 s: the rest of the same turn must not count for the next wheel (30 Dec)
             while time.monotonic() - moved < 2 or max(map(abs, way)) < 3 and time.monotonic() - start < 40:
@@ -676,9 +817,11 @@ def order():
                 dt, last = time.monotonic() - last, time.monotonic()
                 way = [a + v * dt for a, v in zip(way, b.wheels())]
                 moved = last if max(map(abs, b.wheels())) > 0.1 else moved
+                if 0.3 < max(map(abs, way)) < 3 and 2 < last - moved < 2.05:
+                    tell(hint=words.HINTS['further'])
             i = max(range(4), key=lambda k: abs(way[k]))
             ok = WHEELS[i] == goal and way[i] >= 3 and all(abs(q) < 0.6 for k, q in enumerate(way) if k != i)
-            say(('   right: ' if ok else '   WRONG: ') + ', '.join(f'{w} {q:+.1f}' for w, q in zip(WHEELS, way)) + ' rad')
+            say((f'   right, that was the {name.lower()} wheel: ' if ok else f'   WRONG, that was not only the {name.lower()} wheel: ') + ', '.join(f'{w} {q:+.1f}' for w, q in zip(WHEELS, way)) + ' rad')
             wrong += [] if ok else [name]
         r.result('FAIL' if wrong else 'PASS', 'wrong: ' + ', '.join(wrong) if wrong else 'all four: right wheel, positive')
 
@@ -687,18 +830,22 @@ def directions():
     ros_on('drive')
     with Run('directions', ros=True, drive=True) as r:
         b, wrong = robot(), []
-        hand_on_switch('all wheels in the AIR')
+        hand_on_switch('air')
         for name, x, y, turn in (('forward', .1, 0, 0), ('backward', -.1, 0, 0), ('slide LEFT', 0, .1, 0), ('turn LEFT', 0, 0, .3)):
-            want = targets(x, y, turn)
+            want, pic = targets(x, y, turn), 'dir_' + name.split()[0]
             say(f'{name}: ' + ', '.join(f'{w.replace("_", " ")} {"forward" if q > 0 else "BACK"}' for w, q in zip(WHEELS, want)))
-            ready('Look at the four wheels.')
-            seen = []
-            b.drive(x, y, turn, lambda: seen.append(b.wheels()) or False, 3)
-            mean = [statistics.mean(q[k] for q in seen[-20:]) for k in range(4)]
-            say('   measured ' + ', '.join(f'{w} {m:.2f}' for w, m in zip(WHEELS, mean)) + f' rad/s, wanted {abs(want[0]):.2f}')
-            if not all(abs(m - w) < 0.2 * abs(w) for m, w in zip(mean, want)):
+            answer = 'again'
+            while answer == 'again':
+                ready('dir_go', move=f'The wheels for: {name}', pic=pic)
+                seen = []
+                b.drive(x, y, turn, lambda: seen.append(b.wheels()) or False, 3)
+                mean = [statistics.mean(q[k] for q in seen[-20:]) for k in range(4)]
+                good = all(abs(m - w) < 0.2 * abs(w) for m, w in zip(mean, want))
+                say(f'   speed {"good" if good else "WRONG"}: ' + ', '.join(f'{w} {m:.2f}' for w, m in zip(WHEELS, mean)) + f' rad/s, wanted {abs(want[0]):.2f}')
+                answer = ask('dir_saw', 'choice', pic=pic)
+            if not good:
                 wrong.append(f'{name}: speeds more than 20% off')
-            if not ask('Did all four turn as written above', 'yes'):
+            if answer == 'n':
                 wrong.append(f'{name}: seen differently')
         r.result('FAIL' if wrong else 'PASS', '; '.join(wrong) or 'all four directions right')
 
@@ -706,9 +853,9 @@ def directions():
 def link():
     ros_off()
     with Run('link') as r:
-        ready('Motor power OFF: press the red button. Opening the cable can restart the ESP32')
-        words, texts, power = [], [], False
-        for speed in ('0.1', '0.5', '0.5', '0.5'):
+        ready('link_start')
+        verdicts, texts, power = [], [], False
+        for n, speed in enumerate(('0.1', '0.5', '0.5', '0.5')):
             say(f'\nLink lost at {speed} m/s')
             before = set(glob.glob(f'{r.folder}/*.csv'))
             p = subprocess.Popen([sys.executable, '-u', f'{HERE}/link_lost.py', speed], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True, env={**os.environ, 'RESULTS': r.folder})
@@ -717,8 +864,9 @@ def link():
                 for l in p.stdout:          # live: "PRESS THE RED BUTTON" must be seen at once
                     if 'Type yes:' in l:    # the ESP32 answers and the wheels stand still
                         if not power:
-                            hand_on_switch('all wheels in the AIR')
+                            hand_on_switch('air')
                         power = True
+                        show('link_watch', n=n + 1)
                         p.stdin.write('yes\n')
                         p.stdin.close()
                         continue
@@ -729,11 +877,11 @@ def link():
                 end_group(p.pid, 6)         # after Ctrl+C: it brakes softly by itself, then ends
             new = [f for f in set(glob.glob(f'{r.folder}/*.csv')) - before if 'link_lost' in f]
             word, text = judge(new[0]) if new else ('FAIL', 'no measurement: ' + (words_ or ['it said nothing'])[-1])
-            words.append(word)
+            verdicts.append(word)
             texts.append(f'{speed} m/s {word} {text}'.strip())
             if word == 'FAIL':
                 break
-        r.result('FAIL' if 'FAIL' in words else 'LOOK' if 'LOOK' in words else 'PASS', ', '.join(texts))
+        r.result('FAIL' if 'FAIL' in verdicts else 'LOOK' if 'LOOK' in verdicts else 'PASS', ', '.join(texts))
 
 
 def kill():
@@ -741,8 +889,8 @@ def kill():
     try:
         with Run('kill', ros=True, drive=True) as r:
             b = robot()
-            hand_on_switch('all wheels in the AIR')
-            ready('Film the wheels AND this screen, slow motion. The wheels start, after 3 s ROS is killed.')
+            hand_on_switch('air')
+            show('link_watch', n=1)
             was = []
 
             def shoot():
@@ -754,7 +902,7 @@ def kill():
                 say('\n' + '#' * 30 + '\n####      KILLED NOW      ####\n' + '#' * 30)
                 return True
             b.drive(0.5, 0, 0, shoot, 5)
-            good = ask('Did all four wheels brake softly together, for about 1 s, and stay still', 'yes')
+            good = ask('kill_saw', 'yes')
             r.result('PASS' if good else 'FAIL', 'seen by eye, times from the film')
     finally:                            # also after Ctrl+C: without its wheel program this ROS is of no use
         ros_off(False)
@@ -769,7 +917,7 @@ def power(where='air'):
         lift_ = Lift() if where == 'air' and lift_ok() else None      # in the air all five motors start together (U16)
         if where == 'air' and not lift_:
             say('No lift ESP32 on USB, or `lift` has not passed: only the four wheels start.')
-        hand_on_switch('1 kg on it, 2 m free in front and behind' if where == 'floor' else 'all wheels in the AIR, tray at the bottom, hands away from wheels and tray')
+        hand_on_switch(*(('floor', '2 m', 'dir_forward') if where == 'floor' else ('air',)))
         stop = None
         try:
             for i in range(5):
@@ -819,7 +967,7 @@ def one_metre(name, count):
         ready('Motor power OFF. ' + ('First 30 cm, slowly. 1 m free in front' if slow else f'Push the robot back if it needs room, then mark on the floor at the robot. It drives 1 m to the {"LEFT" if name == "side" else "FRONT"}, 2 m free there'))      # before Run: pushing it back must not be recorded
         with Run(name, str(n + 1), ros=True, drive=True) as r:
             b.need('odom', 'wheels')
-            hand_on_switch('robot on the FLOOR with 1 kg, hands away')      # every run: driving with the button pressed stores power, and the robot jumps at the release
+            hand_on_switch('floor', pic='dir_forward')      # every run: driving with the button pressed stores power, and the robot jumps at the release
             p = b.last['odom'].pose.pose.position
             start, seen = (p.x, p.y), []
             b.drive(*((0, speed, 0) if name == 'side' else (speed, 0, 0)), lambda: seen.append(distance(b, start)) or seen[-1] > way - roll, way / speed + 4)
@@ -828,7 +976,7 @@ def one_metre(name, count):
                 roll = distance(b, start) - seen[-1]
             r.stop_helpers()
             if slow:
-                ok = ask('Did it drive straight and smoothly', 'yes')
+                ok = ask('straight', 'yes')
                 r.result('PASS' if ok else 'FAIL', f'{distance(b, start):.2f} m')
                 continue
             tape = ask('Red button PRESSED? Then the tape. Straight line from the start mark to the same point of the robot, in metres (like 0.98)', 'number')
@@ -838,6 +986,33 @@ def one_metre(name, count):
             if word == 'PASS' and abs(tape - way) > 0.05:
                 word, bad = 'LOOK', 'more than 5 cm from 1.00 m'
             r.result(word, f'wheels {distance(b, start):.3f} m, tape {tape} m, side {drift} cm' + (f'; {bad}' if bad else ''))
+
+
+def moves():
+    """The first moves on the floor: 30 cm forward, 30 cm to the left, a quarter turn. Finds wheels on the wrong sides: in the air they look right (1 Jan)"""
+    floor_allowed()
+    ros_on('drive')
+    with Run('moves', ros=True, drive=True) as r:
+        b, wrong, text = robot(), [], []
+        b.need('odom', 'imu', 'ekf', 'wheels')
+        for name, x, y, turn, pic in (('forward', 0.1, 0, 0, 'dir_forward'), ('slide', 0, 0.1, 0, 'dir_slide'), ('turn', 0, 0, 0.3, 'dir_turn')):
+            hand_on_switch({'forward': 'It drives 30 cm forward, slowly. 1 m free.', 'slide': 'It slides 30 cm to its LEFT, slowly. 1 m free.', 'turn': 'It turns a quarter to the LEFT, slowly. 1 m free.'}[name], pic=pic)
+            p, way = b.last['odom'].pose.pose.position, follow(b, {})
+            start = p.x, p.y
+            b.drive(x, y, turn, lambda: abs(follow(b, way)['odom']) > 87 if turn else distance(b, start) > 0.28, 9)
+            for _ in range(50):
+                follow(b, way)
+                time.sleep(0.02)
+            if name == 'turn':
+                text.append(f'turn: wheels {way["odom"]:.0f}, gyro {way["imu"]:.0f} deg')
+                wrong += [] if 0.7 < way['imu'] / (way['odom'] or 1) < 1.3 else ['turn: the gyro does not agree with the wheels']
+            else:
+                text.append(f'{name} {distance(b, start):.2f} m')
+                ok = ask('straight', 'yes') if name == 'forward' else ask('moves_way', 'choice') == 'y'
+                wrong += [] if ok else [f'{name}: seen differently']
+        if any(q.startswith(('slide', 'turn')) for q in wrong):
+            ready('moves_rollers')
+        r.result('FAIL' if wrong else 'PASS', ', '.join(text + wrong))
 
 
 def follow(b, way):
@@ -872,7 +1047,7 @@ def turn():
     with Run('turn', ros=True, drive=True) as r:
         b = robot()
         b.need('ekf', 'imu', 'odom')
-        hand_on_switch('robot on the FLOOR, 1 m free all round, hands away')
+        hand_on_switch('floor', pic='dir_turn')
         way = follow(b, {})
         b.drive(0, 0, 0.5, lambda: follow(b, way)['odom'] > 360 - 7.5, 20)       # 7.5 deg: braking from 0.5 rad/s with 1 rad/s2
         for _ in range(75):
@@ -1000,13 +1175,13 @@ def lidar():
             b = robot()
             b.need('scan', 'wheels', seconds=60)
             for name, goal in (('FRONT', 0), ('LEFT', 90)):
-                ready(f'Motor power OFF, nothing else within 1 m. Hold a box 0.5 m from the robot: {name}')
+                ready('lidar_box', side={'FRONT': 'in FRONT', 'LEFT': 'to the LEFT'}[name], pic=name.lower())
                 time.sleep(0.5)
                 far, way = b.nearest() or (math.nan, math.nan)
                 ok = abs(math.remainder(way - goal, 360)) < 40 and 0.3 < far < 1.2
                 say(f'   nearest thing: {far:.2f} m from the middle of the robot, direction {way:.0f} deg ({goal} wanted): ' + ('right' if ok else 'WRONG'))
                 wrong += [] if ok else [f'{name}: {way:.0f} deg at {far:.2f} m']
-            say('Now 20 s: is the Pi fast enough? Nothing moves.')
+            show('lidar_wait')
             b.count.clear()
             start = time.monotonic()
             while time.monotonic() - start < 20:
@@ -1019,12 +1194,53 @@ def lidar():
             r.result('FAIL' if wrong else 'PASS', '; '.join(wrong + [f'lidar {scan:.1f} per s (at least 6), commands {sent:.0f} per s (at least 40)']))
     finally:
         if wrong:
-            say('Never drive with it. What to do: Thursday file, C6, "Lidar the other way round". ROS stops now, so that a repair counts at the next start.')
+            say('ROS stops now, so that a repair counts at the next start.')
             ros_off(False)
 
 
-def keyboard(speed=0.2):
-    """The keyboard in this window, until Ctrl+C (it reads that as a key and ends)."""
+def drive_by_hand(speed, name):
+    """The page sends the letter of the held button ten times a second. Nothing for 0.4 s (finger off, tab closed, Wi-Fi gone): stop. 'end' = finished."""
+    b, way, until, free, rest = robot(), (0, 0, 0), 0, time.monotonic(), time.monotonic()
+    b.need('sent', 'wheels', 'imu')
+    show(name, 'drive')
+    try:
+        while True:
+            a = typed(0.05)
+            while a != 'end' and (more_ := typed(0)) is not None:      # several at once after a bad connection: only the newest counts
+                a = more_
+            now = time.monotonic()
+            if a == 'end':
+                return
+            if a is not None:
+                way, until = (KEYS[a], now + 0.4) if a in KEYS else (way, 0)
+            x, y, turn = way if now < until else (0, 0, 0)
+            b.send(speed * x, speed * y, 0.3 * turn)
+            if not b.fresh('sent', 'wheels', age=2):
+                raise SystemExit('Nothing arrives from: wheels')
+            q = b.last['sent'].twist            # what is left of it after decide.py and the limiter
+            if not (x or y) or math.hypot(q.linear.x, q.linear.y) > 0.03:
+                free = now
+            elif now - free > 1:
+                tell(hint=words.HINTS['back' if x < 0 else 'blocked'])
+                free = now
+            if max(map(abs, b.wheels())) > 0.1 or abs(b.last['imu'].angular_velocity.z) < 0.3:
+                rest = now
+            elif now - rest > 0.3:              # it turns, but no wheel does
+                tell(hint=words.HINTS['carried'])
+                say('LOOK: turned by hand')
+                rest = now + 3
+    finally:
+        for _ in range(10):
+            b.send(0, 0, 0)
+            time.sleep(0.05)
+
+
+def keyboard(speed=0.2, name='hand_drive'):
+    """Drive by hand until it is finished: with the page, or with the keyboard in this window until Ctrl+C (it reads that as a key and ends)."""
+    if SCREEN:
+        return drive_by_hand(speed, name)
+    ready(name)
+    say('KEYS: HOLD i , = forward back, J L = slide, j l = turn, k = STOP. Finished = Ctrl+C')
     from ament_index_python.packages import get_package_prefix
     program = f'{get_package_prefix("teleop_twist_keyboard")}/lib/teleop_twist_keyboard/teleop_twist_keyboard'
     try:
@@ -1039,11 +1255,10 @@ def drive(speed=0.2):
     ros_on('drive')
     with Run('drive', f'{speed}', ros=True, drive=True) as r:
         robot().need('wheels')
-        hand_on_switch(f'{3 if speed > 0.2 else 2} m free all round')
-        ready(f'The keyboard starts, {speed} m/s. i , = forward back, J L = slide, j l = turn, k = STOP, Ctrl+C = end. HOLD the key down: one tap drives only half a second')
+        hand_on_switch('floor', '3 m' if speed > 0.2 else '2 m', 'drive')
         keyboard(speed)
         time.sleep(2)
-        r.result('PASS' if ask('Did it end normally, without the red button', 'yes') else 'LOOK', f'top speed {robot().top:.2f} m/s. The results are on the sheet')
+        r.result('PASS' if ask('drive_ok', 'yes') else 'LOOK', f'top speed {robot().top:.2f} m/s. The results are on the sheet')
 
 
 KEYS = {'i': (1, 0, 0), ',': (-1, 0, 0), 'J': (0, 1, 0), 'L': (0, -1, 0), 'j': (0, 0, 1), 'l': (0, 0, -1)}
@@ -1063,14 +1278,20 @@ def keys():
         try:
             if lift_port():
                 l = Lift()                              # stops the lift itself at the first word of ANY switch, also when the two are swapped
-            hand_on_switch('all four wheels in the AIR, hands away from the tray' if missing else '2 m free all round, hands away from the tray')
+            hand_on_switch('air' if missing else 'floor', '2 m', 'drive')
             say('KEYS: HOLD i , = forward back, J L = slide, j l = turn.' + (' TAP f = lift up, r = lift down.' if l else ' No lift.') + ' Every other key = STOP all. Ctrl+C = end')
-            old = termios.tcgetattr(sys.stdin)
-            tty.setcbreak(sys.stdin)
+            if SCREEN:
+                tell(card={**card('hand_drive'), 'kind': 'drive', 'lift': bool(l), 'text': 'keys'})
+            else:
+                old = termios.tcgetattr(sys.stdin)
+                tty.setcbreak(sys.stdin)
             way, until, moving, since, tray, heard, bad = (0, 0, 0), 0, '', 0, '?', b'', time.monotonic()
             while True:
                 now = time.monotonic()
-                key = os.read(sys.stdin.fileno(), 64).decode(errors='ignore')[-1:] if select.select([sys.stdin], [], [], 0.05)[0] else ''
+                key = os.read(0, 64).decode(errors='ignore').strip()[-3:] if select.select([0], [], [], 0.05)[0] else ''
+                if key == 'end':
+                    break
+                key = key[-1:]
                 if key and moving and key != moving:    # also a wheel key: first the lift stops
                     l.port.write(b's')
                     say('   lift stopped')
@@ -1123,43 +1344,52 @@ def keys():
         r.result('PASS', f'by hand, wheels {"in the air" if missing else "on the floor"}, lift {"on" if l else "off"}, top speed {b.top:.2f} m/s')
 
 
+ROOM = 0.42         # m from the middle of the robot to the nearest thing at its start. Nav2 needs 0.30, and the map is 5 cm coarse. With 0.30 it found no way home (1 Jan)
+
+
 def map_():
     floor_allowed()
-    ready('Robot on its DOCK, parallel to a wall, outline taped on the floor')
-    ros_on('full', fresh=True)
-    with Run('map', ros=True) as r:
+    while True:
+        ready('map_dock')
+        ros_on('full', fresh=True, tell=False)
         b = robot()
         b.need('scan', 'wheels', 'ekf', seconds=60)
+        near = (b.nearest() or (9, 0))[0]
+        if near > ROOM or not ask('map_tight', 'yes', cm=f'{100 * near:.0f}'):       # moved: the map must start at the new place, so ROS starts again
+            break
+    with Run('map', ros=True) as r:
         if not wait(b.place, 60):
             raise SystemExit('no map after 60 s')
-        hand_on_switch('NOBODY in the room, in a door, at the dock or at the goal')
-        ready('The keyboard starts now. i , = forward back, J L = slide, j l = turn, k = STOP. HOLD the key down: one tap drives only half a second. Drive once round the room and through every door, '
-              'then park where the delivery ends, facing the door. Press k, then Ctrl+C.')
+        hand_on_switch('map', pic='map')
         with b.watch_map() as jumps:
-            keyboard()
-        time.sleep(2)
+            while True:
+                keyboard(name='map_drive')
+                time.sleep(2)
+                if not wait(b.place, 10):
+                    raise SystemExit('the map does not say any more where the robot is')
+                goal = b.place()
+                if math.hypot(*goal[:2]) > 1.5 or not ask('goal_near', 'yes', cm=f'{100 * math.hypot(*goal[:2]):.0f}'):
+                    break
         before = [max(q) for q in zip((0, 0), *jumps)]         # metres and degrees each for itself: the largest turn can be in another jump
-        if not wait(b.place, 10):
-            raise SystemExit('the map does not say any more where the robot is')
-        goal = b.place()
         say(f'   goal: {goal[0]:.2f} {goal[1]:.2f} {goal[2]:.0f}')
-        ready('Motor power OFF. Mark the place of the robot on the floor.')
+        tell(goal=goal)
+        if has('button'):
+            ready('Motor power OFF. Mark the place of the robot on the floor.')
         after = (0, 0)
         while True:
-            hand_on_switch('hands away from the robot')         # every time: a key with the button pressed stores power
-            ready('Then the keyboard again: back into the taped outline of the dock, k, Ctrl+C.')
+            hand_on_switch('home', pic='dock')         # every time: a key with the button pressed stores power
             with b.watch_map() as jumps:
-                keyboard()
+                keyboard(name='map_home')
             time.sleep(2)
             after = [max(q) for q in zip(after, *jumps)]
             if not wait(b.place, 10):
                 raise SystemExit('the map does not say any more where the robot is')
             x, y, a = b.place()
-            front = ask('Red button PRESSED? Then the tape. How far is the robot in FRONT of its outline, in cm (behind = -, exactly in it = 0)', 'number') or 0
-            left = ask('Tape: how far to the LEFT of it, in cm (right = -)', 'number') or 0
+            front = ask('dock_front', 'number') or 0
+            left = ask('dock_left', 'number') or 0
             off = math.hypot(x - front / 100, y - left / 100)         # what the map says against the tape: parking exactly is not needed
             good = off < 0.10 and abs(a) < 8 and math.hypot(x, y) < 0.35
-            if good or not ask(f'Map: {x:.2f} {y:.2f} {a:.0f} deg, tape: {front / 100:.2f} {left / 100:.2f}. Motor power OFF. Park better (parallel, closer) and measure again? n = the map is wrong', 'yes'):
+            if good or not ask('map_again', 'yes', map=f'{100 * x:.0f} cm in front, {100 * y:.0f} cm left, {a:.0f} deg turned', tape=f'{front:.0f} cm in front, {left:.0f} cm left'):
                 break
         jumped = after[0] > 0.3 or after[1] > 8       # the goal was saved before the map moved: it is in the wrong place now
         good = good and not jumped
@@ -1183,7 +1413,7 @@ def map_():
 def lift_port():
     """The cable of the second ESP32, or None: then a person moves the tray"""
     name = os.environ.get('LIFT_PORT', '/dev/esp_lift')
-    return name if os.path.exists(name) else None
+    return name if os.path.exists(name) and has('lift') else None
 
 
 def lift_ok():
@@ -1300,6 +1530,27 @@ def tray():
             l.close()
 
 
+def good_goal(b, goal):
+    """Shows the goal on the map. Another place can be tapped. Goes on only when Nav2 finds a way there and a way home"""
+    while True:
+        tell(goal=goal)
+        a = ask('goal', 'text')
+        if len(a.split()) == 2:             # tapped: x y. It looks away from the start there, as it arrives
+            x, y = map(float, a.split())
+            goal = x, y, math.degrees(math.atan2(y, x))
+            tell(goal=goal)
+        there, home = b.way((0, 0, 0), goal), b.way(goal, (0, 0, 0))
+        if there and home:
+            save_state(goal=goal)
+            say(f'   way to the goal {there:.1f} m, way home {home:.1f} m')
+            if a:                       # a new place: show it once more
+                continue
+            return goal
+        if not home and b.way((0, 0, 0), (0.4, 0, 0)) is None:
+            raise SystemExit('No way home: the start is too close to something')
+        ready('goal_bad')
+
+
 def delivery(name):
     floor_allowed()
     goal = state().get('goal')
@@ -1315,15 +1566,16 @@ def delivery(name):
         at = b.place()
         if at is None or math.hypot(at[0], at[1]) > 0.4:
             raise SystemExit(f'The robot is not on its dock, the map says {at}')
+        goal = good_goal(b, goal)
         if name == 'blocked':
-            ready('After the start: close a door on the way, or block it completely. It must wait, try again, and come home (about 4 minutes)')
+            ready('blocked_how')
         if name == 'nobadge':
-            ready('At the goal: do NOT type b. After 2 minutes it must lower the tray and come home with its load')
+            ready('nobadge_how')
         if name == 'box':
-            ready('Put a box on the way, at least 1 m free beside it')
+            ready('box_put')
         if name == 'early':
             ready('The tray rises while the robot still drives, 1 m before the goal. Nobody between the robot and the goal, all hands away from the tray until it stands')
-        people = ask('How many people walk around', 'number') if name == 'people' else 0
+        people = ask('people_many', 'number') if name == 'people' else 0
         port = [lift_ok()] if lift_ok() else []
         if lift_port() and not port:
             say('`lift` has not passed today, so the Pi does not move the tray. A person moves it, then types u or d.')
@@ -1340,6 +1592,7 @@ def delivery(name):
         def start_panel():
             return subprocess.Popen([sys.executable, f'{HERE}/panel.py', *port], stdin=subprocess.PIPE, **out)
         near, presses, typing, told, heard, readers, robot_ = 9.0, 0, True, False, [], [], None
+        step, letters, send_at = None, [], 0
         tag, docked, tag_end, tag_looker = [], [], threading.Event(), None
 
         def read(p, mark):
@@ -1362,19 +1615,31 @@ def delivery(name):
                 heard.clear()               # its "Panel ready" can still have come at the last moment
             if panel.poll() is not None or not any('Panel ready' in l for l in heard):
                 raise SystemExit('panel.py does not start, see above. Nothing moved.')
-            hand_on_switch('robot on the dock, 30 cm free in front')
+            hand_on_switch('dock', pic='trip')
             start, robot_ = time.monotonic(), start_robot()
             reader(robot_, '   | ')
             while robot_.poll() is None:
                 try:
-                    if not typing:
-                        time.sleep(0.2)
-                    elif select.select([sys.stdin], [], [], 0.2)[0]:
-                        line = sys.stdin.readline()
-                        r.log.write(f'   typed: {line.strip()}\n')
-                        typing = bool(line)     # '' = Ctrl+D: the keyboard is gone
+                    if b.steps and b.steps[-1] is not step:
+                        step = b.steps[-1]
+                        what = dict(next((w for n, w in words.STEPS.items() if re.match(n, step[1])), {'title': step[1], 'do': []}))
+                        what['title'] = what['title'].format(what=step[1].split(': ')[-1])
+                        alone = has('mast')     # without the mast there is no tray and no lid: one tap plays all of it
+                        keys = [k for k in what.get('keys', []) if not (port and k[0] in 'ud')]
+                        tap = what.get('tap') if not alone and not (name == 'nobadge' and step[1] == 'Badge') else None
+                        tell(card={**what, 'id': 'step', 'kind': 'step', 'keys': keys if alone else [], 'tap': tap, 'text': step[1]})
+                        letters = list(what.get('send', '')) if not alone and not what.get('tap') else []
+                        send_at = time.monotonic() + 1.5
+                    line = typed(0.1) if typing else time.sleep(0.1)
+                    if line in ('go', '') and not has('mast') and step:
+                        letters, send_at = list(what.get('send', '')), 0
+                    elif line:
+                        letters, send_at = [line], 0
+                    if letters and time.monotonic() > send_at:
+                        line, send_at = letters.pop(0), time.monotonic() + 0.8       # the lid must be seen open before it is closed
+                        r.log.write(f'   typed: {line}\n')
                         try:
-                            panel.stdin.write(line)
+                            panel.stdin.write(line + '\n')
                             panel.stdin.flush()
                         except OSError:
                             typing = False
@@ -1389,6 +1654,8 @@ def delivery(name):
                             + ('' if name == 'nobadge' else '\n>> Then show the card. The screen does not go on to "Pick up", also when the lock opened? b and Enter, before o and c. Never show the card twice: that locks it again'))
                     if b.last['sent'].twist.linear.x**2 + b.last['sent'].twist.linear.y**2 > 0.0004:
                         near = min(near, (b.nearest() or [9])[0])
+                except EOFError:                # the keyboard is gone
+                    typing = False
                 except KeyboardInterrupt:
                     presses += 1
                     say('Ctrl+C: ' + ('going home' if presses == 1 else 'stop'))
@@ -1439,9 +1706,9 @@ def delivery(name):
             verdict = 'LOOK' if verdict == 'PASS' and not (tag and docked) else verdict
         numbers.append(f'top speed {b.top:.2f} m/s, nearest thing while driving {near:.2f} m from its middle')
         verdict = verdict if b.top <= 0.505 else 'FAIL'
-        tape = ask('Tape: how far from its mark did it stand at the goal, in cm (Enter = not measured)', 'number')
-        home = ask('Tape: how far is it from its outline at the dock, in cm (Enter = not measured)', 'number')
-        touched, helped = ask('Did it touch anybody or anything', 'yes'), ask('Did a person have to help it', 'yes')
+        tape = ask('goal_off', 'number')
+        home = ask('home_off', 'number')
+        touched, helped = ask('touched', 'yes'), ask('helped', 'yes')
         if touched or helped or (tape or 0) > 30:
             verdict = 'FAIL'
         elif verdict == 'PASS' and wanted == 'Delivered' and ((tape or 0) > 10 or took > 180):
@@ -1466,11 +1733,7 @@ def early():
 def more():
     """V3: ten deliveries in one day"""
     while True:
-        since = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time.time() - 16 * 3600))
-        try:
-            mine = [q['verdict'] for q in csv.DictReader(open(f'{RESULTS}/results.csv')) if q['test'] in ('box', 'people') and q['time'] > since and q['verdict'] != 'STOPPED']
-        except OSError:
-            mine = []
+        mine = [q['verdict'] for q in results() if q['test'] in ('box', 'people') and q['time'] > today() and q['verdict'] != 'STOPPED']
         say(f'{len(mine)} deliveries with a box or people today: {mine.count("PASS")} PASS, {mine.count("LOOK")} LOOK (arrived, but more than 10 cm off or later than 3 min), {mine.count("FAIL")} FAIL. Promised: 9 of 10 PASS')
         if len(mine) >= 10 or not ask('One more delivery with people', 'yes'):
             return
@@ -1605,10 +1868,10 @@ def camera():
 
 
 TESTS = {'start': start, 'order': order, 'directions': directions, 'power': power, 'link': link, 'kill': kill,
-         'slow': lambda: one_metre('slow', 1), 'forward': lambda: one_metre('forward', 3), 'side': lambda: one_metre('side', 3), 'hand': hand, 'turn': turn, 'still': still, 'drive': drive, 'power_floor': lambda: power('floor'),
+         'moves': moves, 'slow': lambda: one_metre('slow', 1), 'forward': lambda: one_metre('forward', 3), 'side': lambda: one_metre('side', 3), 'hand': hand, 'turn': turn, 'still': still, 'drive': drive, 'power_floor': lambda: power('floor'),
          'lidar': lidar, 'map': map_, 'lift': lift, 'empty': lambda: delivery('empty'), 'box': lambda: delivery('box'), 'people': lambda: delivery('people'), 'camera': camera,
          'blocked': lambda: delivery('blocked'), 'nobadge': lambda: delivery('nobadge'), 'square': square, 'estop': estop, 'tray': tray, 'more': more, 'early': early, 'demo': demo}
-GROUPS = {'air': ['start', 'order', 'directions', 'link', 'kill', 'lift', 'power'], 'floor': ['hand', 'slow', 'estop', 'forward', 'side', 'turn', 'power_floor', 'still', 'square'],
+GROUPS = {'air': ['start', 'order', 'directions', 'link', 'kill', 'lift', 'power'], 'floor': ['hand', 'moves', 'estop', 'forward', 'side', 'turn', 'power_floor', 'still', 'square'],
           'room': ['lidar', 'map', 'empty', 'people', 'box', 'nobadge', 'blocked', 'more', 'tray', 'camera', 'early']}      # what matters most first. tray after the deliveries: the robot is moved by hand there
 GO_ON = ('power', 'forward', 'side', 'still', 'square', 'power_floor', 'lift', 'nobadge', 'blocked', 'camera')       # a FAIL here is no danger for the next test
 
@@ -1621,7 +1884,7 @@ def group(names):
         TESTS[name]()
         if passed(name) or name in ('more', 'early') or name == 'lift' and not lift_port() or name == 'tray' and not lift_ok():
             continue
-        if name not in GO_ON or not ask(f'{name} did not pass. Go on with the next test', 'yes'):
+        if name not in GO_ON or not ask('next_anyway', 'yes', test=name):
             raise SystemExit(f'Stopped at {name}. Repair, then the same command again: it goes on here.')
     print('\nThis part is done.')
     overview()
@@ -1630,10 +1893,7 @@ def group(names):
 
 
 def overview():
-    try:
-        rows = list(csv.DictReader(open(f'{RESULTS}/results.csv')))
-    except OSError:
-        rows = []
+    rows = results()
     print(__doc__ + '\n')
     for part, names in GROUPS.items():
         for t in names:
@@ -1664,6 +1924,10 @@ def main():
     if sys.argv[1:] in (['drive', '0.3'], ['drive', '0.4'], ['drive', '0.5']):
         word = 'fast'
     todo = {**TESTS, 'fast': lambda: drive(float(sys.argv[2])), 'keys': keys, '': overview, 'check': check, 'off': off, **{g: lambda g=g: group(GROUPS[g]) for g in GROUPS}}
+    if word == 'list':
+        word = ''
+    elif word == '':
+        os.execv(sys.executable, [sys.executable, f'{HERE}/screen.py'])
     if word not in todo:
         sys.exit(__doc__)
     try:

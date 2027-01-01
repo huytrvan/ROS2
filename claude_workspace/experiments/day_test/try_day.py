@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """robot_tests/day.py without the robot: the real rpi.launch.py and ESP32 link, Harry's wheel firmware as a PC program (virtual_esp32), a pretend lidar, lift and camera, and an operator who types.
     python3 try_day.py OUT_DIR WORD [WORD ...]      WORD as for ~/t: air, floor, room, link ...      FAULT=wrong_wheel | lidar_back | lift_switch (then a person moves the tray) | stop_kill (Ctrl+C at the question of `kill`) | no_button (the red button does nothing) | not_yes | stop_link | no_webcam | no_tag, tag_moved (`demo`: the camera sees no tag, or tag 0 hangs 60 cm further away after the map) | new_lift (card and time limit as in the changes for Harry) | new_lift_broken (and its top switch is dead)      needs WS (built copy), ESP32_BIN"""
-import math, os, pty, re, subprocess, sys, threading, time, tty
+import json, math, os, pty, re, subprocess, sys, threading, time, tty
 import numpy as np, pexpect, rclpy
 from rclpy.qos import qos_profile_sensor_data
 from geometry_msgs.msg import TransformStamped
@@ -44,7 +44,7 @@ def clearance():
     return min(math.hypot(max(x1 - px, 0, px - x2), max(y1 - py, 0, py - y2)) for name, (x1, y1, x2, y2) in [(0, b) for b in BOX] + [q for q in extra.copy().items() if q[0] != 'held'] for px, py in [(x + c * i - n * j, y + n * i + c * j) for i, j in e])
 def put_at_dock(): shift[2] = -true[2]; c, n = math.cos(shift[2]), math.sin(shift[2]); shift[0], shift[1] = -(c * true[0] - n * true[1]), -(n * true[0] + c * true[1])
 def way_ok(a, goal):                                     # did it really go that far in the right direction?
-    dx, dy = pose()[0] - a[0], pose()[1] - a[1]; y = a[2] + shift[2]; front, left = math.cos(y) * dx + math.sin(y) * dy, math.cos(y) * dy - math.sin(y) * dx; f, l = (left, front) if test == 'side' else (front, left)
+    dx, dy = pose()[0] - a[0], pose()[1] - a[1]; y = a[2] + shift[2]; front, left = math.cos(y) * dx + math.sin(y) * dy, math.cos(y) * dy - math.sin(y) * dx; f, l = (left, front) if test == 'side' or 'moves_way' in q else (front, left)
     ok = abs(f - goal) < .08 and abs(l) < .08; ok or print(f'   WRONG: {test} went {front:.2f} m to the front, {left:.2f} m to the left'); return ok
 # ---- pretend lidar and camera
 rclpy.init(); node = rclpy.create_node('pretend'); sc = node.create_publisher(LaserScan, '/scan_raw', qos_profile_sensor_data); im = node.create_publisher(Image, '/image_raw', qos_profile_sensor_data); br = TransformBroadcaster(node)
@@ -130,78 +130,98 @@ def lift():
         was = at
 threading.Thread(target=lift, daemon=True).start()
 # ---- the operator
-env = {**os.environ, 'PATH': f'{OUT}/bin:' + os.environ['PATH'], 'RESULTS': f'{OUT}/results', 'ROBOT_LAUNCH': f'{OUT}/rpi.launch.py', 'CAMERA_LAUNCH': 'none' if FAULT == 'no_webcam' else '', 'ESP32_PORT': f'{OUT}/esp32', 'LIFT_PORT': os.ttyname(b_), 'STILL_SECONDS': os.environ.get('STILL_SECONDS', '20'), 'HOME': OUT, 'ROS_HOME': f'{OUT}/ros', 'TERM': 'xterm'}
+env = {**os.environ, 'PATH': f'{OUT}/bin:' + os.environ['PATH'], 'RESULTS': f'{OUT}/results', 'ROBOT_LAUNCH': f'{OUT}/rpi.launch.py', 'CAMERA_LAUNCH': 'none' if FAULT == 'no_webcam' else '', 'ESP32_PORT': f'{OUT}/esp32', 'LIFT_PORT': os.ttyname(b_), 'STILL_SECONDS': os.environ.get('STILL_SECONDS', '20'), 'HOME': OUT, 'ROS_HOME': f'{OUT}/ros', 'TERM': 'xterm', 'SCREEN': '1'}
 GOAL = (6.6, 1.6, math.pi / 2); GO = [(1.5, .5), (3.0, .9), (5.0, .9), (6.4, .9), GOAL[:2]]; HOME = [(6.4, .9), (5.0, .9), (3.0, .9), (1.5, .5), (0., 0.)]
-def keys(child, way, face):                             # drives with the keys as a person does, faster than on the day
-    child.expect('currently'); [child.send('q') for _ in range(7)]; end = time.monotonic() + 200; todo = list(way)
+def keys(child, way, face):                             # drives as the page does: the letter of the held button ten times a second, then 'end'
+    end = time.monotonic() + 300; todo = list(way)
     while time.monotonic() < end:
         x, y, a = pose(); time.sleep(.1)
+        try:                                            # reads on, as the page does: a full pipe stops the program (and with it the robot)
+            while child.read_nonblocking(100000, 0): pass
+        except pexpect.TIMEOUT: pass
         if todo:
             d = math.dist((x, y), todo[0]); off = math.remainder(math.atan2(todo[0][1] - y, todo[0][0] - x) - a, 2 * math.pi)
-            if d < (.15 if len(todo) > 1 else .07): todo.pop(0); child.send('k'); continue
+            if d < (.15 if len(todo) > 1 else .07): todo.pop(0); continue
         else:
             off = math.remainder(face - a, 2 * math.pi)
             if abs(off) < .04: break
-            if abs(off) < .5: child.send('j' if off > 0 else 'l'); time.sleep(.15); child.send('k'); time.sleep(.6); continue
-        child.send('i' if todo and abs(off) < .06 else ('u' if off > 0 else 'o') if todo and abs(off) < .5 else 'j' if off > 0 else 'l')
-    child.send('k'); time.sleep(1.5); child.sendcontrol('c'); print(f'   [operator parks, really at {pose()[0]:.2f} {pose()[1]:.2f} {math.degrees(pose()[2]):.0f}]', flush=True)
+            if abs(off) < .3: child.sendline('j' if off > 0 else 'l'); time.sleep(.1); child.sendline('k'); time.sleep(.6); continue
+        child.sendline('i' if todo and abs(off) < .12 else 'j' if off > 0 else 'l')
+    child.sendline('k'); time.sleep(1.5); child.sendline('end'); print(f'   [operator parks, really at {pose()[0]:.2f} {pose()[1]:.2f} {math.degrees(pose()[2]):.0f}]', flush=True)
 def seen_from(o):                                       # where the robot is, seen from an earlier place
     x, y, a = pose(); c, n = math.cos(o[2]), math.sin(o[2]); return c * (x - o[0]) + n * (y - o[1]), c * (y - o[1]) - n * (x - o[0])
 def held(name):
     x, y, a = pose(); a += {'FRONT': 0, 'LEFT': math.pi / 2}[name]; x, y = x + .75 * math.cos(a), y + .75 * math.sin(a); extra.clear(); extra['held'] = (x - .1, y - .1, x + .1, y + .1)
+if 'HAS' in os.environ:                                # HAS='{"mast": false, "lift": false}' = what is on the robot today
+    f = f'{OUT}/results/robot.json'; old = json.load(open(f)) if os.path.exists(f) else {}; json.dump({**old, 'has': json.loads(os.environ['HAS'])}, open(f, 'w'))
+if WORDS == ['world']:
+    open(f'{OUT}/env.json', 'w').write(json.dumps({k: v for k, v in env.items() if os.environ.get(k) != v} | {'PATH': env['PATH']})); print('WORLD READY', flush=True)
+    for line in sys.stdin:
+        w = line.split()
+        if w[:1] == ['spin']: [threading.Timer(t, hand, [f'spin {m}']).start() for t, m in ((0, w[1]), (3, -1))]
+        elif w[:1] == ['hold']: held(w[1])
+        elif w[:1] == ['free']: extra.clear()
+        elif w[:1] == ['dock']: put_at_dock()
+        elif w[:1] == ['box']: extra['box'] = (2.0, .5, 2.4, .9)
+        elif w[:1] == ['where']: print('at', *(f'{v:.2f}' for v in pose()), 'nearest', f'{near[0]:.2f}', flush=True)
+    os._exit(0)
 press = estop_ = None; bad = 0; start_at = [0, 0, 0]; typed = {}
 for word in WORDS:
     print(f'\n########## ~/t {word}', flush=True); t0 = time.monotonic()
     c = pexpect.spawn(sys.executable, ['-u', f'{HERE}/../robot_tests/day.py', word], env=env, encoding='utf8', timeout=int(os.environ.get('WAIT', 330)), codec_errors='replace'); c.logfile_read = open(f'{OUT}/screen_{word}.txt', 'w'); steps = []
     while True:
-        try: k = c.expect([r'\?\? ([^\r\n]*)\[y/n\]: ', r'\?\? ([^\r\n]*): ', r'>> Turn the (.*?) wheel', r'>> Press it now', r'>> ([^\r\n]*)   Then press Enter\.', r'--> ([^\r\n]*)', pexpect.EOF, r'=== Test (\w+)', r'KEYS: HOLD'])
+        try: k = c.expect([r'@(\{[^\r\n]*\})\r?\n', r'>> Press it now', pexpect.EOF, r'=== Test (\w+)'])
         except pexpect.TIMEOUT: print('   HANGS'); bad = 1; c.close(force=True); break
-        q = c.match.group(1) if k in (0, 1, 2, 4, 5) else ''; time.sleep(.2)
+        k, q, card = {1: 3, 2: 6, 3: 7}.get(k, 9), '', {}
+        if k == 9:                                      # what the page would show
+            card = json.loads(c.match.group(1)).get('card') or {}
+            if not card: continue
+            q = f'{card["id"]}| {card["text"]}'; k = 2 if card['id'] == 'order' else 8 if card['text'] == 'keys' else 10 if card['kind'] == 'drive' else {'yes': 0, 'choice': 0, 'number': 1, 'text': 1, 'ok': 4, 'step': 5}.get(card['kind'], 9)
+            if k == 5: q = card['text']
+        time.sleep(.2)
         if k == 6: c.close(); break
         if k == 8:                                      # ~/t keys: wheels, lift, both at once, end
             def hold(key, sec):
                 p = pose(); end = time.monotonic() + sec
-                while time.monotonic() < end: c.send(key); time.sleep(.1)
+                while time.monotonic() < end: c.sendline(key); time.sleep(.1)
                 time.sleep(1.5); n = pose(); print(f'   [{key} {sec} s: {math.dist(p[:2], n[:2]):.2f} m, {math.degrees(n[2] - p[2]):.0f} deg, tray {height[0]:.2f}]', flush=True)
-            hold('i', 2); hold('J', 2); hold('j', 2); hold('i', .05); c.send('f'); time.sleep(8); print(f'   [f: tray {height[0]:.2f}]', flush=True); hold('i', 1)
-            c.send('r'); time.sleep(2); hold('i', .05); c.send('r'); time.sleep(8); print(f'   [r: tray {height[0]:.2f}]', flush=True); hold('i', 1)
+            hold('i', 2); hold('J', 2); hold('j', 2); hold('i', .05); c.sendline('f'); time.sleep(8); print(f'   [f: tray {height[0]:.2f}]', flush=True); hold('i', 1)
+            c.sendline('r'); time.sleep(2); hold('i', .05); c.sendline('r'); time.sleep(8); print(f'   [r: tray {height[0]:.2f}]', flush=True); hold('i', 1)
             if FAULT == 'dead_motor': button(0); hold('i', 2)
-            c.sendintr(); continue
+            c.sendline('end'); continue
+        if k == 10: keys(c, *((GO, GOAL[2]) if card['id'] == 'map_drive' else (HOME, 0) if card['id'] == 'map_home' else ([], pose()[2]))); continue
         if k == 7: test = c.match.group(1); extra.clear(); steps.clear(); taken[0] = None; high.update(at=None, top=0.); high.pop('came', None); high.pop('red', None); test in ('people', 'more') and extra.update(person=(2.75, -.95, 3.05, -.65)); near[0] = 9.; continue
-        if k == 0 and FAULT == 'stop_kill' and 'brake softly' in q and 'stopped' not in typed: typed['stopped'] = 1; c.sendintr(); continue
+        if k == 0 and FAULT == 'stop_kill' and 'kill_saw' in q and 'stopped' not in typed: typed['stopped'] = 1; c.sendintr(); continue
         if k == 0:
             if 'press the' in q: typed['switch'] = 'TOP' if 'TOP' in q else 'BOTTOM'
-            if 'touch' in q: print(f'   {test}: closest to a wall, box or person {near[0]:.2f} m; fastest while the tray was not down {high["top"]:.2f} m/s', flush=True); high['top'] = 0.
-            if q.startswith('Motor power ON'): press and press.cancel(); button(1); near[0] = 9.
-            c.sendline(('y' if near[0] <= 0 else 'n') if 'touch' in q else ('y' if still() else 'n') if any(w in q for w in ('stay still', 'stands still', 'stop at once')) else ('y' if way_ok(start_at, .3) else 'n') if 'straight and smoothly' in q else 'n' if ('One more' in q and typed.setdefault('more', 0) or ('before that' in q and FAULT != 'no_button') or 'have to help' in q or (FAULT == 'not_yes' and 'Motor power' in q)) else 'y')
+            if 'touched|' in q: print(f'   {test}: closest to a wall, box or person {near[0]:.2f} m; fastest while the tray was not down {high["top"]:.2f} m/s', flush=True); high['top'] = 0.
+            if q.startswith('power|'): start_at = [*pose()[:2], true[2]]; typed.update(outline=pose()) if test == 'moves' else 0; press and press.cancel(); button(1); 'map' == test and 'goal' in q and typed.update(mark=pose()); near[0] = 9.
+            c.sendline(('y' if near[0] <= 0 else 'n') if 'touched|' in q else ('y' if still() else 'n') if any(w in q for w in ('kill_saw', 'stands still', 'stop at once')) else 'x' if 'moves_way|' in q and FAULT == 'diamond' else ('y' if way_ok(start_at, .3) else 'n') if 'straight|' in q or 'moves_way|' in q else 'n' if 'map_tight|' in q or 'goal_near|' in q else 'n' if ('One more' in q and typed.setdefault('more', 0) or ('before that' in q and FAULT != 'no_button') or 'helped|' in q or (FAULT == 'not_yes' and 'power|' in q)) else 'y')
             typed['more'] = typed.get('more', 0) + ('One more' in q)
             if FAULT == 'stop_link' and word == 'link': threading.Timer(11, c.sendintr).start()
         if k == 1:
-            if 'utton PRESSED?' in q: button(0)
+            if 'utton PRESSED?' in q or 'dock_front' in q: button(0)
             d = math.dist(pose()[:2], start_at[:2])
             if 'traight line' in q: bad |= not way_ok(start_at, 1.)
             if 'Angle to' in q and abs(math.degrees(true[2] - start_at[2]) - 360) > 15: print('   WRONG: not one turn to the left'); bad = 1
-            c.sendline(f'{d:.3f}' if 'traight line' in q else f'{math.degrees(true[2] - start_at[2]) - 360:.0f}' if 'Angle to' in q else '1' if 'kg' in q or 'people' in q else '1.0' if 'lens' in q else '74' if 'travel' in q else f'{typed.get("goal", 0):.0f}' if 'its mark did it stand' in q else f'{100 * seen_from(typed["outline"])[0]:.0f}' if 'in FRONT of' in q else f'{100 * seen_from(typed["outline"])[1]:.0f}' if 'to the LEFT of' in q else f'{100 * math.hypot(*pose()[:2]):.0f}' if 'outline at the dock' in q else '0' if 'sank' in q else f'{100 * seen_from(typed["outline"])[typed["front"]]:.0f}' if 'off to the side' in q else '')
+            c.sendline(f'{d:.3f}' if 'traight line' in q else f'{math.degrees(true[2] - start_at[2]) - 360:.0f}' if 'Angle to' in q else '1' if 'kg' in q or 'people' in q else '1.0' if 'lens' in q else '74' if 'travel' in q else f'{typed.get("goal", 0):.0f}' if 'goal_off|' in q else f'{100 * seen_from(typed["outline"])[0]:.0f}' if ('dock_front|' in q or 'in FRONT of' in q) else f'{100 * seen_from(typed["outline"])[1]:.0f}' if ('dock_left|' in q or 'to the LEFT of' in q) else f'{100 * math.hypot(*pose()[:2]):.0f}' if 'home_off|' in q else '0' if 'sank' in q else f'{100 * seen_from(typed["outline"])[typed["front"]]:.0f}' if 'off to the side' in q else '')
         if k == 2:
-            n = ['FRONT LEFT', 'FRONT RIGHT', 'REAR LEFT', 'REAR RIGHT'].index(q); w = n ^ 1 if FAULT == 'wrong_wheel' else n
+            n = card['fill']['n']; w = n ^ 1 if FAULT == 'wrong_wheel' else n
             for i, m in enumerate((w, -1, w, -1)): threading.Timer((0, 1.6, 3.1, 4.7)[i], hand, [f'spin {m}']).start()      # grips the wheel twice, the wheel stands for about half a second in between, as on 30 Dec
         if k == 3: finger[typed['switch']] = time.monotonic() + .5
         if k == 4:
-            if 'otor power OFF' in q: button(0)
-            if 'DOCK' in q: put_at_dock(); typed['outline'] = (0., 0., 0.)
+            if 'otor power OFF' in q or 'ress the red button' in q: button(0)
+            if 'DOCK' in q or 'map_dock|' in q: put_at_dock(); typed['outline'] = (0., 0., 0.)
             if 'mark on the floor at the robot' in q: typed['outline'] = pose(); typed['front'] = int('FRONT' in q)
             if 'a square of' in q: typed['outline'] = pose()
             if 'PRESS THE RED' in q: button(0)
             elif 'Press the red button' in q or 'Press the red button' in q.replace('UP. ', ''): press = threading.Timer(.8 if 'goes DOWN' in q else 1.5 if 'goes UP' in q else 3, button, [0]); press.start()
-            if 'Hold a box' in q: held(q.rsplit(' ', 1)[1].strip('. ')); time.sleep(.5)
-            elif 'ROS starts' not in q: extra.pop('held', None)
-            if 'Put a box' in q: extra['box'] = (2.0, .5, 2.4, .9)
+            if 'lidar_box|' in q: held('FRONT' if 'FRONT' in q else 'LEFT'); time.sleep(.5)
+            elif not q.startswith('ros|'): extra.pop('held', None)
+            if 'box_put|' in q: extra['box'] = (2.0, .5, 2.4, .9)
             start_at = [*pose()[:2], true[2]]; c.sendline('')
             if 'LIFT it' in q: pass
             if 'Mark which way' in q: hand('carry 1.5708'); time.sleep(2.5)
-            if 'keyboard starts now' in q: keys(c, GO, GOAL[2])
-            if 'Then the keyboard again' in q: typed.setdefault('mark', pose())
-            if 'Then the keyboard again' in q: keys(c, HOME, 0)
         if k == 5:
             if q == 'Raise tray' and high['at']: print(f'   [the tray left the bottom {math.dist(high["at"], pose()[:2]):.2f} m before, is at {height[0]:.2f} now]', flush=True)
             if q == 'Badge': typed['goal'] = 100 * math.dist(pose()[:2], typed['mark'][:2])
@@ -219,8 +239,10 @@ for word in WORDS:
             if q == 'Drive to ward' and test == 'blocked': extra['door'] = (4.0, .3, 4.1, 1.5)
             def person(q=q, word=test):
                 if FAULT == 'lift_switch' and q in ('Load', 'Raise tray', 'Lower tray'): time.sleep(2); c.sendline('d' if q == 'Lower tray' else 'u')      # the Pi must not move the tray now: a person does
-                if q in ('Load', 'Pick up'): time.sleep(9 if q == 'Load' else 2); c.sendline('o'); time.sleep(2); c.sendline('c')
-                if q == 'Badge' and word != 'nobadge': time.sleep(2); finger.update(card=1) if FAULT.startswith('new_lift') else c.sendline('b')
+                if card.get('tap'): time.sleep(5); c.sendline('go')           # without the mast: one button
+                elif not (q == 'Badge' and (word == 'nobadge' or FAULT.startswith('new_lift'))):
+                    for letter, _ in card.get('keys') or []: time.sleep(4 if letter in 'ou' else 2); c.sendline(letter)
+                if q == 'Badge' and word != 'nobadge' and FAULT.startswith('new_lift'): time.sleep(2); finger.update(card=1)
             threading.Thread(target=person, daemon=True).start()
     typed.pop('more', 0); print(f'   {word}: ended with {c.exitstatus} after {time.monotonic() - t0:.0f} s', flush=True); extra.clear()
     bad |= c.exitstatus != 0
