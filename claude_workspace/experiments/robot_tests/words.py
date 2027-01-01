@@ -130,7 +130,9 @@ STEPS = {       # the phases of a delivery, the first that fits counts. 'keys' =
     'Cannot reach the dock: trying again': dict(title='No path to the start position', do=['Clear the start position.', 'If it is clear, press STOP and use "Manual driving".']),
     'Delivered': dict(title='Delivery complete', do=[]), 'Not delivered': dict(title='Returned without delivery', do=[]), 'Stopped by hand': dict(title='Stopped', do=[])}
 
-MENU = dict(title='ExcelBot 2026C', about='A mobile robot that delivers items indoors. It drives to the chosen location by itself, avoids people and obstacles, and returns to the start. It moves sideways on mecanum wheels, finds its way with a lidar and a map, and checks its position with AprilTags.', tests='Robot tests', map='Make map', stops='Locations', demo='Demo')       # the first page
+MENU = dict(title='ExcelBot 2026C', about=['A student-built robot that brings medicine to hospital nurses.',        # the box under the title. Move a word out of the last line when the real robot has shown it
+    ('Why', 'The tray rises to 1 m, so the nurse does not bend.'), ('Driving', 'By itself, with a laser scanner and a map it made.'), ('Wheels', 'Move it sideways without turning.'),
+    ('Safety', 'It goes around obstacles, and brakes if its computer fails.'), ('Still testing', 'Red button, tray lift, card lock, AprilTags, giving way to people.')], tests='Robot tests', map='Make map', stops='Locations', demo='Demo')       # the first page
 STAGES = ['Start', 'Goal', 'Back at start']       # the three stops of the line on the demo page
 DEMO = [        # the demo page: step of the robot, stage (None = stays), what the audience reads, at most four words. The first that fits counts
     ('Load', 0, 'Waiting for item'), ('Lower tray', None, 'Lowering tray'), ('Drive to ward', 1, 'Driving to {stop}'), ('Approach', None, 'Approaching'),

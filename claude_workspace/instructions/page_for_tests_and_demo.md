@@ -1,6 +1,6 @@
 # One page for the tests and the demo
 
-State: 1 Jan 2027, 22:35. Installed on the Pi, tried only with the pretend robot.
+State: 1 Jan 2027, 23:00. Installed on the Pi, tried only with the pretend robot.
 
 Start it on the Pi, then open the address it prints (phone or laptop):
 
@@ -20,6 +20,10 @@ After the Pi was switched off: put the robot at its start and load the saved map
 Phone on the robot as a sign: open the demo page and put `?sign` after `/demo`.
 
 The dashed ring around the robot is the 0.35 m it keeps to somebody who walks. It is not an area where it is safe to stand.
+
+Keep the browser at 100 % zoom (`Ctrl+0`), the page fits itself to the window.
+
+Mouse on the title: what the robot is. The last line there, "Still testing", is in `words.py`, `MENU`. Take a word out when the real robot has shown it.
 
 At the end: "Statistics" opens all values of the run with their limits.
 

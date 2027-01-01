@@ -27,6 +27,7 @@
 
 | Question | What gives the proof |
 |---|---|
+| **Does the red button cut the motor power while it drives?** | Test `estop`. Never done on the real robot. Before any demo |
 | 1 m, three or four times: same error each time? Then is it slip or a wrong constant? | Tests `forward` and `side` |
 | Does it give way to a real person? Show the film | Test `people`, filmed. So far only in simulation |
 | Does the map agree with the real room? | Tape: one room length and the narrowest corridor, against the map |
