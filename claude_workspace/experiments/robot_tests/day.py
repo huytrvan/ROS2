@@ -181,6 +181,7 @@ class Run:
 
     def begin(self):
         global run
+        tell(begun=True)            # from here the page keeps STOP in view, before it "Menu" still works
         os.makedirs(self.folder)
         self.log, run = open(f'{self.folder}/log.txt', 'w', buffering=1), self
         say(f'\n=== Test {self.test} {self.name}')
@@ -1970,8 +1971,9 @@ def follow_tags(r, b, spot, found, docked, end):
 def demo():
     """A to Z with one command. The map and the place of the dock tag are kept for the next one"""
     floor_allowed()
-    if not webcam() and not DEMO and not ask('No webcam found. Continue without the AprilTags', 'yes'):
-        return
+    found = 'No webcam found'
+    while not webcam() and not DEMO and ask('no_webcam', 'yes', found=found):     # yes = look again, no = go on without it. To give up: "Menu", STOP or Ctrl+C
+        found = 'Still no webcam found'
     place = 'Motor power OFF. Robot exactly in the outline of its DOCK, nose out. AprilTag 0 hangs 1.5 to 2 m in front of it, at most 40 cm to the side, as high as the camera, not in its way'
     if not alive(state().get('group')) or state().get('mode') != 'full' or not state().get('goal'):
         if DEMO:

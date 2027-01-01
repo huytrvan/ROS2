@@ -6,7 +6,7 @@ html{font-size:clamp(9.6px,min(.95vw,1.85vh),20px)}@media(max-resolution:1.4dppx
 /* A printed work sheet: white, black lines, sign lettering. Yellow = look here. Blue = robot, green = good or go, red = stop or wrong */
 :root{color-scheme:light;--paper:#fff;--desk:#dfe3e5;--ink:#15181a;--line:#15181a;--thin:#c3c9cc;--soft:#50585d;--blue:#1457b8;--green:#0b7439;--red:#cc1414;--mark:#ffd21f;--sign:Bahnschrift,"DIN Alternate","Roboto Condensed","Ubuntu Condensed",Ubuntu,"Arial Narrow",Roboto,Arial,sans-serif}
 *{box-sizing:border-box;margin:0;scrollbar-width:thin;scrollbar-color:var(--thin) transparent}body{background:var(--desk);color:var(--ink);font:1.25rem/1.45 Ubuntu,Roboto,"Segoe UI",Arial,sans-serif;height:100dvh;display:grid;grid:auto 1fr/17.5rem minmax(23.75rem,1.1fr) minmax(18.75rem,1fr);-webkit-tap-highlight-color:transparent}
-header{grid-column:1/-1;display:flex;align-items:center;gap:.875rem;background:var(--ink);color:#fff;padding:.625rem 1rem;min-height:4.375rem}header h1{font:600 1.5rem var(--sign)}#menu{color:#fff;text-decoration:none;padding:.75rem 1.125rem .75rem 0;white-space:nowrap}#menu:hover{text-decoration:underline}#menu[hidden]{display:none}header .soft{color:#c9d0d4;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header .sp{flex:1}#link{background:var(--red);color:#fff;padding:.25rem .75rem}#link.on{display:none}
+header{grid-column:1/-1;display:flex;align-items:center;gap:.875rem;background:var(--ink);color:#fff;padding:.625rem 1rem;min-height:4.375rem}header h1{font:600 1.5rem var(--sign)}#menu{color:#fff;text-decoration:none;padding:.75rem 1.125rem .75rem 0;white-space:nowrap}#menu:hover{text-decoration:underline}#menu.off,#menu.off:hover{color:#6c777d;cursor:default;text-decoration:none}header .soft{color:#c9d0d4;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header .sp{flex:1}#link{background:var(--red);color:#fff;padding:.25rem .75rem}#link.on{display:none}
 button{font:inherit;color:inherit;border:2px solid var(--line);background:var(--paper);border-radius:.1875rem;padding:.75rem 1.125rem;cursor:pointer;touch-action:manipulation}button:active{background:var(--mark);color:var(--ink)}button:disabled,button:disabled:hover{background:#eceff0;border-color:#eceff0;color:#98a1a6;cursor:default}header button{color:var(--ink)}
 button:focus-visible,input:focus-visible{outline:.25rem solid var(--blue);outline-offset:2px}
 .go{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}header .stop{background:var(--red);border:.1875rem solid #fff;color:#fff;font:700 1.5rem var(--sign);padding:.5rem 2.375rem}
@@ -61,9 +61,11 @@ async function loop() {
 }
 // ---------- what the card shows ----------
 const button = (text, todo, cls = '') => { const b = document.createElement('button'); b.textContent = text; b.className = cls; b.onclick = todo; return b }
+const free2leave = () => !now.begun && ['ok', 'yes', 'choice', 'number', 'text'].includes(now.card?.kind)        // only a question, no test has begun: nothing to stop
+$('#menu').onclick = async e => { if (!now.test) return; e.preventDefault(); if (free2leave()) { await post({leave: 1}); location = '/#' + key } }
 function draw() {
   const c = now.card, t = all.tests.find(q => q.name == now.test), body = document.body
-  $('#menu').hidden = !!now.test; $('#menu').href = '/#' + key; $('#stop').hidden = !now.test; $('#home').hidden = !(c && c.kind == 'step'); $('#state').textContent = t ? t.title : ''
+  $('#menu').classList.toggle('off', !!now.test && !free2leave()); $('#menu').title = now.test && !free2leave() ? 'Stop the test first' : ''; $('#menu').href = '/#' + key; $('#stop').hidden = !now.test; $('#home').hidden = !(c && c.kind == 'step'); $('#state').textContent = t ? t.title : ''
   $('#alarm').style.display = now.alarm ? 'grid' : 'none'; $('#alarm b').textContent = now.alarm || ''
   const h = $('#hint'), fresh = now.hint && now.time - now.hint[0] < 6; h.style.display = fresh ? 'block' : 'none'; h.textContent = fresh ? now.hint[1] : ''
   body.classList.toggle('running', !!now.test); body.classList.toggle('nomap', !mapNeeded()); body.classList.toggle('driving', c?.kind == 'drive'); $('#live').classList.toggle('tap', !!c?.tap)

@@ -67,6 +67,7 @@ WHERE = {       # the first line of the card before the motors move
 CARDS = {
     'power': dict(title='Motors on', do=['{where}', '{hand}'], yes='Start motors', no='Cancel', pic='{pic}'),
     'ros': dict(title='Robot software start', do=['{off}'], yes='Start', pic='air'),
+    'no_webcam': dict(title='{found}', do=['Check the webcam cable at the Pi. Without a webcam, the robot uses only the map, no AprilTags.'], yes='Check again', no='Continue without webcam', pic=''),
     'map_lost': dict(title='Map will be deleted', do=[], yes='Delete map', no='Keep map', pic='map'),
 
     'order': dict(title='Turn the {wheel} wheel forward', do=['Turn the wheel by hand, one full turn.', 'Release it and wait 2 seconds.'], pic='wheel_{n}'),

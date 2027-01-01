@@ -17,7 +17,7 @@ import day, words
 
 PORT = int(os.environ.get('SCREEN_PORT', 8080))
 BOOT = open('/proc/sys/kernel/random/boot_id').read().strip()
-now = dict(test=None, card=None, live=None, live_at=0, since=0, began=None, phase=None, stopping=False, map_n=0, goal=None, hint=None, alarm=None, problem=None, last='')     # what the page shows now
+now = dict(test=None, begun=False, leaving=False, card=None, live=None, live_at=0, since=0, began=None, phase=None, stopping=False, map_n=0, goal=None, hint=None, alarm=None, problem=None, last='')     # what the page shows now
 log, room, child = [], {}, None
 trip = dict(way=[], time=[])        # a delivery: [x, y, stage] every 5 cm, and [seconds, metres, stage, gives way] every half second
 lock = threading.Lock()
@@ -29,7 +29,7 @@ def start(name, demo=False):
     with lock:
         if child and child.poll() is None or name not in (*words.TESTS, 'off'):
             return
-        now.update(test=name, since=time.time(), began=None, phase=None, stats=None, stopping=False, card=None, live=None, hint=None, alarm=None, problem=None, last='')
+        now.update(test=name, begun=False, leaving=False, since=time.time(), began=None, phase=None, stats=None, stopping=False, card=None, live=None, hint=None, alarm=None, problem=None, last='')
         log.clear()
         trip.update(way=[], time=[])
         if name in ('map', 'start', 'lidar'):
@@ -57,7 +57,7 @@ def listen(p, name):
             now.update(what)
             follow(what)
     failed, said = p.wait() != 0, ' '.join(log[-4:])
-    if failed:
+    if failed and not now['leaving']:
         title, do = next(((t, d) for part, t, d in words.PROBLEMS if re.search(part, said)), ('Test stopped', [now['last']]))
         now['problem'] = dict(title=title, do=do, test=name)
     elif name == 'check':
@@ -102,6 +102,13 @@ def stop(times):
         if child and child.poll() is None:
             child.send_signal(signal.SIGINT)
             time.sleep(0.4)
+
+
+def leave():
+    """"Menu" at a question before the test has begun: the same as STOP, only without "Test stopped" afterwards"""
+    if now['test'] and not now['begun'] and (now['card'] or {}).get('kind') in ('ok', 'yes', 'choice', 'number', 'text'):
+        now['leaving'] = True
+        stop(1)
 
 
 def tests():
@@ -206,6 +213,8 @@ class Page(BaseHTTPRequestHandler):
             answer(str(q['answer'])[:200])
         elif 'stop' in q:
             threading.Thread(target=stop, args=(2 if q['stop'] == 2 else 1,), daemon=True).start()
+        elif 'leave' in q:
+            leave()
         elif 'chosen' in q:
             set_stops(q.get('stops'), q['chosen'])
         elif 'skip' in q:
