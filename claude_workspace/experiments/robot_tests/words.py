@@ -7,25 +7,28 @@ A card:  title   what it is about, short
          look    the expected result (optional)
          yes, no the two buttons. Each says what it does
          pic     the picture, a name from pictures in screen.html
-{words in brackets} are filled in by day.py. {hand}, {off} and {cut} come from STOP below."""
+{words in brackets} are filled in by day.py. {hand}, {off}, {safe}, {on} and {cut} come from STOP below."""
 
 STOP = {        # how the motors lose their power today
-    'plug': dict(hand='Keep one hand on the battery plug.', off='Keep hands clear of the wheels.', cut='UNPLUG THE BATTERY'),
-    'button': dict(hand='Release the red button. Keep one hand on it.', off='Press the red button.', cut='PRESS THE RED BUTTON')}
+    'plug': dict(hand='Keep one hand on the battery plug.', off='Keep hands clear of the wheels.', safe='Turn off the motor power.', on='Turn on the motor power BEFORE you continue.', cut='UNPLUG THE BATTERY'),
+    'button': dict(hand='Release the red button. Keep one hand on it.', off='Press the red button.', safe='Press the red button.', on='Release the red button BEFORE you continue.', cut='PRESS THE RED BUTTON')}
 
-PLAN = [        # the list on the left of the page, in this order
-    ('Preparation', ['check', 'start', 'order']),
-    ('Wheels raised', ['directions', 'link', 'kill', 'lift']),
-    ('On the floor', ['moves', 'lidar', 'map']),
-    ('Deliveries', ['empty', 'box', 'people', 'nobadge', 'blocked']),
-    ('Additional tests', ['load', 'drive', 'keys', 'hand', 'slow', 'forward', 'side', 'turn', 'square', 'still', 'power', 'power_floor', 'estop', 'tray', 'camera', 'early', 'demo'])]
+PLAN = [        # the list on the left of the page, in this order. The first one that is not passed is next
+    ('Safety', ['check', 'start', 'order', 'directions', 'link', 'kill', 'lift', 'tray', 'moves', 'estop']),
+    ('Accuracy', ['forward', 'side', 'turn']),
+    ('Map and deliveries', ['lidar', 'map', 'load', 'empty', 'box', 'people']),
+    ('AprilTags and demo', ['camera', 'demo']),
+    ('After wheel change', []),          # `moves` stands here as long as a delivery has passed since the last reset
+    ('Optional', ['drive', 'keys', 'nobadge', 'blocked', 'power_floor'])]
+EXTRA = ('After wheel change', 'Optional')       # never suggested as the next test
+# Not on the page since 1 Jan (repeat what others show), still there in a terminal, for example ~/t square: hand, slow, square, still, power, early
 
 NEEDS = {'lift': 'lift', 'tray': 'lift', 'early': 'lift', 'estop': 'button', 'camera': 'camera', 'demo': 'camera'}       # left out when the robot does not have it today
 
 RAISED, AT_START, TAPE = 'Raise the robot. All four wheels must be clear of the floor.', 'Place the robot at the start position.', 'Prepare tape and a tape measure.'
 TESTS = {       # name: title, purpose, picture, preparation
-    'check': ('System check', 'Checks cables, devices and software.', 'usb', ['Connect the wheel ESP32 and the lidar.', 'Keep the wheels off the floor while connecting the battery.']),
-    'start': ('Software start', 'Checks communication with the wheel ESP32.', 'air', [RAISED]),
+    'check': ('System check', 'Checks cables, devices and software.', 'usb', ['Connect the wheel ESP32 and the lidar.', 'Keep the wheels raised while connecting the battery.']),
+    'start': ('Robot software start', 'Checks communication with the wheel ESP32.', 'air', [RAISED]),
     'order': ('Wheel identification', 'Checks which cable goes to each wheel.', 'order', [RAISED]),
     'directions': ('Wheel directions', 'Checks the direction of each wheel.', 'dir_forward', [RAISED]),
     'link': ('Connection loss', 'Checks braking when the Pi stops sending commands.', 'link', [RAISED, 'Leave all cables connected.']),
@@ -37,11 +40,11 @@ TESTS = {       # name: title, purpose, picture, preparation
     'map': ('Make map', 'Creates the map.', 'map', ['Place the robot at the start position, side 25 cm from the wall.']),
     'empty': ('Delivery, clear path', 'Checks one complete delivery.', 'trip', [AT_START, 'Clear the path.']),
     'box': ('Delivery, box in the path', 'Checks driving around an obstacle.', 'trip_box', [AT_START, 'Prepare a box wider than 30 cm and taller than the lidar.']),
-    'people': ('Delivery, people walking', 'Checks that the robot gives way to people.', 'trip_people', [AT_START, 'One person crosses the path, ready to step aside.']),
+    'people': ('Delivery, people walking', 'Checks that the robot gives way to people.', 'trip_people', [AT_START, 'Have one or more people ready to cross the path and step aside.']),
     'nobadge': ('Delivery, no collection', 'Checks the return with the item.', 'trip', [AT_START]),
-    'blocked': ('Delivery, path blocked', 'Checks waiting, retry and return.', 'trip_box', [AT_START, 'Use a door or a wide box to block the path.']),
-    'drive': ('Manual driving', 'All data is recorded.', 'drive', ['Place the robot on the floor.', 'Clear 2 m on every side.']),
-    'keys': ('Manual driving and lift', 'Slow control of wheels and lift.', 'drive', ['Clear 2 m on every side.', 'Keep the wheels off the floor if the raised-wheel tests are not complete.']),
+    'blocked': ('Delivery, path blocked', 'Checks waiting, retry and return.', 'trip_box', [AT_START, 'Have a door or a wide box ready to block the path.']),
+    'drive': ('Manual driving', 'All data is recorded.', 'drive', ['Place the robot on the floor.', 'Clear 2 m on every side.', 'Use the buttons on the page or the keyboard.']),
+    'keys': ('Manual driving and lift', 'Slow control of wheels and lift.', 'drive', ['Clear 2 m on every side.', 'Keep the wheels raised if "Connection loss" is not passed.']),
     'hand': ('Gyro', 'Checks the turn angle measured by the gyro.', 'dir_turn', ['Place the robot on the floor.']),
     'slow': ('Forward, 30 cm', 'First movement on the floor.', 'dir_forward', ['Place the robot on the floor.', 'Clear 1 m in front.']),
     'forward': ('Forward, 1 m, three runs', 'Measures the accuracy.', 'dir_forward', [TAPE]),
@@ -57,15 +60,30 @@ TESTS = {       # name: title, purpose, picture, preparation
     'early': ('Early lift', 'Measures the time saved.', 'lift', ['Place 1 kg in the tray.']),
     'demo': ('Full demonstration', 'Runs the complete sequence.', 'trip', ['Attach both AprilTags to the wall.'])}
 
+TO_GOAL = 'Distance from the mark at the goal, and from the tape outline after the return.'
+MEASURE = {     # what a person measures in this test. Shown before "Run"
+    'map': 'Distance from the tape outline, after the drive back.', 'empty': TO_GOAL, 'box': TO_GOAL, 'people': TO_GOAL, 'demo': TO_GOAL, 'early': TO_GOAL,
+    'nobadge': 'Distance from the tape outline after the return.', 'blocked': 'Distance from the tape outline after the return.',
+    'drive': 'Stopping distance (optional).', 'forward': 'Distance driven and drift to the side.', 'side': 'Distance driven and drift forward or backward.',
+    'turn': 'Angle between the robot and the tape.', 'square': 'Distance from the tape outline.', 'power': 'Lowest and highest voltage (optional).', 'power_floor': 'Lowest and highest voltage (optional).',
+    'lift': 'Load and total travel of the tray.', 'tray': 'Largest drop of the tray after a stop.', 'camera': 'Distance from the camera to the AprilTag.'}
+
 WHERE = {       # the first line of the card before the motors move
-    'air': 'Keep the wheels off the floor. Keep hands away.',
+    'air': 'Keep the wheels raised. Keep hands away.',
     'floor': 'Clear {free} around the robot. Keep hands away.',
     'map': 'Clear the room. Walk beside the robot, not behind it.',
     'home': 'Mark the robot position with tape: this is the goal. Keep hands away.',
-    'dock': 'Walk beside the robot, 1 m away.'}
+    'dock': 'Walk beside the robot, 1 m away.',
+    'forward': 'The robot drives 30 cm forward. Clear 1 m around it.',
+    'slide': 'The robot moves 30 cm to the left. Clear 1 m around it.',
+    'turn': 'The robot turns 90 degrees to the left. Clear 1 m around it.',
+    'square': 'Clear {free}. Keep hands away.',
+    'tray': 'Keep hands away from the tray.',
+    'tray_first': 'Place 1 kg in the tray. Keep hands away from the tray.',
+    'tray_down': 'The tray moves down. Keep hands away from the tray.'}
 
 CARDS = {
-    'power': dict(title='Motors on', do=['{where}', '{hand}'], yes='Start motors', no='Cancel', pic='{pic}'),
+    'power': dict(title='Motor power', do=['{where}', '{hand}'], yes='Start motors', no='Cancel', pic='{pic}'),
     'ros': dict(title='Robot software start', do=['{off}'], yes='Start', pic='air'),
     'no_webcam': dict(title='{found}', do=['Check the webcam cable at the Pi. Without a webcam, the robot uses only the map, no AprilTags.'], yes='Check again', no='Continue without webcam', pic=''),
     'map_lost': dict(title='Map will be deleted', do=[], yes='Delete map', no='Keep map', pic='map'),
@@ -76,36 +94,81 @@ CARDS = {
     'link_start': dict(title='Connection loss, four runs', do=['{off}'], yes='Continue', pic='link'),
     'link_watch': dict(title='Connection loss, run {n} of 4', do=['If the wheels do NOT stop: {cut}.'], pic='link'),
     'kill_saw': dict(title='Did all four wheels brake together?', do=[], yes='Yes', no='No', pic='link'),
-    'lift_finger': dict(title='Can you reach the {where} switch?', do=['{off}', 'Next, you will press this switch by hand.'], yes='Can reach', no='Skip', pic='lift'),
+    'lift_finger': dict(title='Can you press the {where} switch by hand?', do=['{safe}', 'Skip it if the tray already presses this switch.'], yes='Can press', no='Skip', pic='lift'),
+    'lift_press': dict(title='Press the {where} switch now', do=['Time limit: 20 seconds.'], pic='lift'),
+    'lift_untested': dict(title='{where} switch not tested', do=['If the tray reaches this end and the motor still runs: {cut}.'], yes='Continue', pic='lift'),
 
-    'moves_way': dict(title='Which way did the robot move sideways?', do=[], buttons=[('y', 'Left'), ('n', 'Right'), ('x', 'Not straight, or no movement')], pic='dir_slide'),
-    'moves_rollers': dict(title='Wheels mounted on the wrong side', do=['Swap front-left with front-right, and rear-left with rear-right. Do not move motors or cables.', 'Seen from above, the rollers must form an X.'], yes='Close', pic='rollers'),
+    'moves_way': dict(title='Which way did the robot move sideways?', do=['Seen from behind the robot.'], buttons=[('y', 'Left'), ('n', 'Right'), ('x', 'Not straight, or no movement')], pic='dir_slide'),
+    'moves_rollers': dict(title='Wheels mounted on the wrong side', do=['{safe}', 'Swap front-left with front-right, and rear-left with rear-right. Do not move motors or cables.', 'Seen from above, the rollers must form an X.'], yes='Close', pic='rollers'),
 
     'lidar_box': dict(title='Hold the box {side} of the robot', do=['Distance: 50 cm.', 'Stand behind the box. Keep everything else 1 m away.'], yes='Box in position', pic='box_{pic}'),
-    'lidar_wait': dict(title='Lidar scan rate, 20 seconds', do=['Remove the box.'], pic='lidar'),
+    'lidar_wait': dict(title='Lidar scan rate, 20 seconds', do=['Remove the box and wait.'], pic='lidar'),
 
     'map_dock': dict(title='Start position', do=['Place the robot with its side 25 cm from the wall.', 'Mark its outline with tape.', 'Do NOT lift or push the robot after this step.'], yes='Robot in position', pic='dock'),
-    'map_tight': dict(title='Start position too close', do=['Distance to the nearest object: {cm} cm. Required: 42 cm.', 'Move the robot and mark the outline again.'], yes='Robot moved', no='Use anyway', pic='dock'),
-    'map_drive': dict(title='Drive to make the map', do=['Hold a button to drive. Release it to stop.', 'Drive slowly past every wall. Stop at the goal.'], end='Save goal', pic='map'),
+    'map_tight': dict(title='Start position too close', do=['From the robot centre to the nearest object: {cm} cm. Required: 42 cm.', 'Move the robot and mark the tape outline again.'], yes='Moved, check again', no='Use anyway', pic='dock'),
+    'map_drive': dict(title='Drive to make the map', do=['Hold a direction button to drive. Release it to stop.', 'Drive slowly past every wall. Stop at the goal.'], end='Save goal', pic='map'),
     'goal_near': dict(title='Goal is only {cm} cm from the start position', do=['Recommended: at least 1.5 m.'], yes='Continue driving', no='Keep goal', pic='map'),
-    'map_home': dict(title='Return to the start position', do=['Stop inside the tape outline, facing the original direction.', 'Reverse limit: 40 cm.'], end='At start position', pic='dock'),
-    'dock_front': dict(title='Forward offset', do=['Distance from the tape outline. Forward +, backward -.'], unit='cm', pic='measure_front'),
-    'dock_left': dict(title='Left offset', do=['Distance from the tape outline. Left +, right -.'], unit='cm', pic='measure_left'),
-    'map_again': dict(title='Map and tape differ', do=['Map: {map}. Tape: {tape}.', 'Check the entered value and the angle of the robot.'], yes='Park and measure again', no='Reject map', pic='measure_front'),
+    'map_home': dict(title='Drive back to the start position', do=['Stop inside the tape outline, facing the original direction.', 'The robot reverses 40 cm at most.'], end='At start position', pic='dock'),
+    'dock_front': dict(title='Forward offset', do=['Measure from the tape outline to the front of the robot.', 'Too far forward: +. Too far back: -.'], unit='cm', pic='measure_front'),
+    'dock_left': dict(title='Left offset', do=['Measure from the tape outline to the left side of the robot.', 'Too far left: +. Too far right: -.'], unit='cm', pic='measure_left'),
+    'map_again': dict(title='Map and tape differ', do=['Map: {map}. Tape: {tape}.', 'Check the entered value and the angle of the robot.'], yes='Correct and measure again', no='Reject map', pic='measure_front'),
 
-    'load_dock': dict(title='Start position', do=['Motors off.', 'Place the robot exactly at the start position.'], yes='Load map', pic='dock'),
+    'load_dock': dict(title='Start position', do=['{safe}', 'Place the robot exactly at the start position.'], yes='Load map', pic='dock'),
     'goal': dict(title='Delivery goal', do=['The star shows the goal. Tap the map to change it.'], yes='Confirm goal', pic='trip', tap=1),
-    'goal_bad': dict(title='Goal cannot be reached', do=['Select a goal with more free space.'], yes='Select another goal', pic='trip'),
+    'goal_bad': dict(title='Goal cannot be reached', do=['The goal needs more free space around it.'], yes='Select another goal', pic='trip'),
     'box_put': dict(title='Box in the path', do=['Place the box in the path. Leave 1 m free beside it.'], yes='Box in position', pic='trip_box'),
-    'people_many': dict(title='Number of people walking', do=['Cross the path 2 m in front of the robot.'], unit='people', pic='trip_people'),
-    'blocked_how': dict(title='Blocking the path', do=['Wait until the robot has started.', 'Block the path completely.'], yes='Continue', pic='trip_box'),
+    'people_many': dict(title='Number of people walking', do=['They cross the path 2 m in front of the robot during the run.'], unit='people', pic='trip_people'),
+    'blocked_how': dict(title='Blocking the path', do=['Block the path after the robot has started, not before.', 'Block it completely.'], yes='Continue', pic='trip_box'),
     'nobadge_how': dict(title='No collection at the goal', do=['Do not touch the robot. It returns after 2 minutes.'], yes='Continue', pic='trip'),
-    'goal_off': dict(title='Distance from the mark at the goal', do=['Leave empty if not measured.'], unit='cm', pic='trip'),
-    'home_off': dict(title='Distance from the tape at the start position', do=['Leave empty if not measured.'], unit='cm', pic='dock'),
+    'goal_off': dict(title='Distance from the mark at the goal', do=['Measured while the robot was at the goal, from the mark to the same point on the robot.', 'Leave empty if not measured.'], unit='cm', pic='measure_mark'),
+    'home_off': dict(title='Distance from the tape outline', do=['Measure now, from a corner of the outline to the same corner of the robot.', 'Leave empty if not measured.'], unit='cm', pic='measure_mark'),
     'touched': dict(title='Did the robot touch an object or a person?', do=[], yes='Yes', no='No', pic='trip'),
     'helped': dict(title='Did anyone have to help the robot?', do=[], yes='Yes', no='No', pic='trip'),
 
-    'hand_drive': dict(title='Manual driving', do=['Hold a button to drive. Release it to stop.'], end='Finish', pic='drive'),
+    'slow_start': dict(title='First 30 cm, slowly', do=['{safe}', 'Clear 1 m in front of the robot.'], yes='Continue', pic='dir_forward'),
+    'metre_start': dict(title='Start mark', do=['{safe}', 'The robot drives 1 m {side}. Clear 2 m there. Move the robot if it needs more space.', 'Mark the position of the robot on the floor.'], yes='Position marked', pic='dir_forward'),
+    'metre_far': dict(title='Distance driven', do=['{off}', 'Measure from the start mark to the same point on the robot. Example: 0.98.'], unit='m', pic='far_{pic}'),
+    'metre_off': dict(title='Drift from the straight line', do=['Measure from the straight line to the same point on the robot.', '{way}'], unit='cm', pic='off_{pic}'),
+    'gyro_mark': dict(title='Direction of the robot', do=['{safe}', 'Mark on the floor which way the front points.'], yes='Direction marked', pic='dir_turn'),
+    'gyro_turn': dict(title='Turn the robot by hand', do=['Lift the robot.', 'Turn it 90 degrees to the left.', 'Put it down.'], yes='Robot turned', pic='dir_turn'),
+    'turn_start': dict(title='Full turn to the left', do=['{safe}', 'Put tape on the floor along one side of the robot.'], yes='Tape in place', pic='dir_turn'),
+    'turn_off': dict(title='Angle between the robot and the tape', do=['{off}', 'Measure between the side of the robot and the tape.', 'Turned too far: +. Not far enough: -.'], unit='degrees', pic='angle'),
+    'square_start': dict(title='Square, 2 m, to the {side}', do=['{safe}', 'Mark the outline of the robot with tape.'], yes='Outline marked', pic='trip'),
+    'square_front': dict(title='Forward offset', do=['{off}', 'Measure from the tape outline to the front of the robot.', 'Too far forward: +. Too far back: -.'], unit='cm', pic='measure_front'),
+    'square_more': dict(title='{n} of 5 pairs complete', do=['One pair is a square to the left and a square to the right.'], yes='Next pair', no='Finish', pic='trip'),
+    'still_start': dict(title='Standstill, 2 minutes', do=['{safe}', 'Place the robot on the floor.', 'Do not touch it until the result appears.'], yes='Start measurement', pic='air'),
+    'volts_low': dict(title='Lowest voltage on the multimeter', do=['Leave empty if not measured.'], unit='V', pic='power'),
+    'volts_high': dict(title='Highest voltage on the multimeter', do=['Leave empty if not measured.'], unit='V', pic='power'),
+    'goal_mark': dict(title='Goal position', do=['{safe}', 'Mark the position of the robot on the floor.'], yes='Position marked', pic='dock'),
+
+    'estop_go': dict(title='Red button, stop {n} of 5', do=['The robot drives {way}.', 'Press the red button about 2 seconds after it starts.', 'Leave it pressed and take your hand away.'], yes='Start robot', pic='power'),
+    'estop_missed': dict(title='The robot finished the distance. Did you press the red button?', do=[], yes='Yes', no='No', pic='power'),
+    'estop_still': dict(title='Is the motor LED off and the robot standing still?', do=['Stopping distance: {cm} cm.'], yes='Yes', no='No', pic='power'),
+
+    'lift_start': dict(title='Limit switches', do=['{safe}', 'Keep the motor power off while your hand is in the lift.'], yes='Continue', pic='lift'),
+    'lift_load': dict(title='Load in the tray', do=['{safe}', 'Place 1 kg in the tray.', 'Enter the exact load.'], unit='kg', pic='lift'),
+    'lift_way': dict(title='Total travel of the tray', do=['Measure from the lowest to the highest position of the tray.'], unit='cm', pic='lift_way'),
+    'lift_connect': dict(title='Connect to the lift', do=['{safe}', 'Keep hands away from the tray.'], yes='Connect', pic='lift'),
+    'tray_go': dict(title='Tray, stop {n} of 5', do=['The tray moves {way}.', 'Press the red button {when}. Leave it pressed.', 'Wait for the next question, up to 12 seconds.'], yes='Start tray', pic='lift'),
+    'tray_end': dict(title='The tray reached the end. Did you press the red button before that?', do=[], yes='Yes', no='No', pic='lift'),
+    'tray_stop': dict(title='Did the tray stop immediately?', do=[], yes='Yes', no='No', pic='lift'),
+    'tray_sank': dict(title='Largest drop of the tray after a stop', do=['Enter 0 if it did not move.'], unit='cm', pic='lift_drop'),
+    'tray_up': dict(title='Lock closed, tray up', do=['{safe}', 'Start the table "Tray up" on the sheet: lock and cards.'], yes='Open lock', pic='lift'),
+    'tray_open': dict(title='Lock open, tray up', do=['Complete the rest of the table.', 'Place the 1 kg load back in the tray and close the lid.'], yes='Close lock', pic='lift'),
+
+    'early_more': dict(title='Optional: early lift, delivery {n} of 3', do=[], yes='Start delivery', no='Finish', pic='lift'),
+    'early_start': dict(title='Start position', do=['{safe}', 'Place the robot at the start position, facing the original direction.', 'Place the 1 kg load in the tray.'], yes='Robot in position', pic='dock'),
+    'early_go': dict(title='Tray rises while driving', do=['The tray starts to rise 1 m before the goal.', 'Keep everybody out of the path.', 'Keep hands away until the robot and the tray stop.'], yes='Continue', pic='lift'),
+    'people_more': dict(title='{n} of 10 deliveries complete', do=[], yes='Next delivery', no='Finish', pic='trip_people'),
+
+    'tag_dock': dict(title='AprilTag 0 at the start position', do=['{safe}', 'Place the robot at the start position.', 'Attach AprilTag 0 at camera height, 1.5 to 2 m in front of the robot, at most 40 cm left or right.', 'Keep the path and the camera view clear.'], yes='Tag in position', pic='dock'),
+    'tag_goal': dict(title='AprilTag 16 at the goal', do=['Attach AprilTag 16 at the goal, at camera height.', 'When you make the map, stop straight in front of the tag, 1 m from the camera to the tag.'], yes='Tag in position', pic='map'),
+    'tag_unknown': dict(title='Position of AprilTag 0 unknown', do=[], yes='Measure now', no='Skip', pic='dock'),
+    'tag_far': dict(title='Distance from the camera to AprilTag 16', do=['Hold the tag straight in front of the camera.', 'Measure from the lens to the tag.'], unit='m', pic='tag'),
+    'tag_still': dict(title='Hold the tag still, 5 seconds', do=['Hold it at the measured distance until the result appears.'], yes='Start measurement', pic='usb'),
+
+    'hand_drive': dict(title='Manual driving', do=['Hold a direction button to drive. Release it to stop.'], end='Finish', pic='drive'),
+    'stop_far': dict(title='Stopping distance', do=['Measure from the point where you released the button to the same point on the robot.', 'Leave empty if not measured.'], unit='cm', pic='far_front'),
     'drive_ok': dict(title='Was the behaviour normal?', do=[], yes='Yes', no='No', pic='drive'),
     'straight': dict(title='Did the robot drive straight?', do=[], yes='Yes', no='No', pic='dir_forward'),
     'next_anyway': dict(title='{test}: not passed', do=[], yes='Next test', no='Stop', pic='map'),
@@ -118,12 +181,12 @@ STEPS = {       # the phases of a delivery, the first that fits counts. 'keys' =
     'Drive to ward': dict(title='Driving to the goal', do=['Walk beside the robot, 1 m away.']),
     'Approach, 0.2 m/s': dict(title='Approaching', do=[]),
     'Raise tray': dict(title='Goal reached', do=[], send='u', keys=[('u', 'Tray is up')]),
-    'Badge': dict(title='Collection at the goal', do=['Measure the distance to the mark.', 'Remove the item.'], tap='Return', send='b', keys=[('b', 'Card shown')]),
+    'Badge': dict(title='Collection at the goal', do=['Measure from the mark to the same point on the robot.', 'Remove the item.'], mast=['Measure from the mark to the same point on the robot.', 'Show the card to the robot.'], note='goal_off', tap='Return', send='b', keys=[('b', 'Card shown')]),
     'Pick up': dict(title='Collection', do=['Open the lid, remove the item, close the lid.'], send='oc', keys=[('o', 'Lid is open'), ('c', 'Lid is closed')]),
     'Close the lid': dict(title='Close the lid', do=[], send='c', keys=[('c', 'Lid is closed')]),
     'Return': dict(title='Returning', do=['Keep everybody 1 m away from the start position.']),
-    'Fault: .*needs help': dict(title='Sensor fault: {what}', do=['Check the cable of this sensor.'], tap='Continue', send='b', keys=[('b', 'Continue')]),
-    'Fault: ': dict(title='Stopped: {what}', do=['If the robot does not return, use "Manual driving".']),
+    'Fault: .*needs help': dict(title='Sensor fault: {what}', do=['{safe}', 'Check the cable of this sensor.', '{on}'], tap='Continue', send='b', keys=[('b', 'Continue')]),
+    'Fault: ': dict(title='Fault: {what}', do=['If the robot does not return, use "Manual driving".']),
     'Stop: ': dict(title='Waiting: {what}', do=[]),
     'Way blocked': dict(title='Path blocked, waiting 10 s', do=[]),
     'Blocked: wait 60 s': dict(title='Path blocked, waiting 60 s', do=[]),
@@ -137,15 +200,15 @@ MENU = dict(title='ExcelBot 2026C', about=['A student-built robot that brings me
 STAGES = ['Start', 'Goal', 'Back at start']       # the three stops of the line on the demo page
 DEMO = [        # the demo page: step of the robot, stage (None = stays), what the audience reads, at most four words. The first that fits counts
     ('Load', 0, 'Waiting for item'), ('Lower tray', None, 'Lowering tray'), ('Drive to ward', 1, 'Driving to {stop}'), ('Approach', None, 'Approaching'),
-    ('Raise tray', 2, 'Goal reached'), ('Badge', 2, 'Waiting for collection'), ('Pick up', 2, 'Waiting for collection'), ('Close the lid', None, 'Close the lid'),
+    ('Raise tray', 2, 'Location reached'), ('Badge', 2, 'Waiting for collection'), ('Pick up', 2, 'Waiting for collection'), ('Close the lid', None, 'Close the lid'),
     ('Return', 3, 'Returning to start'), ('Fault: lift', None, 'Lift fault'), ('Fault', None, 'Needs help'), ('Stop: ', None, 'Waiting for sensor'), ('Way blocked', None, 'Path blocked, waiting'), ('Blocked', None, 'Path blocked'),
     ('Try again', None, 'Trying again'), ('Cannot reach', None, 'Return path blocked'), ('Delivered', 4, 'Delivery complete'), ('Not delivered', 4, 'Returned with item'), ('Stopped', None, 'Stopped')]
 SIGN = {0: 'Loading', 1: 'To goal', 2: 'At goal', 3: 'Returning', 4: 'Delivered', 'person': 'Giving way', 'wait': 'Waiting', 'home': 'Returned', 'bad': 'Stopped'}       # the phone on the robot, at most two words
-STOPPED = 'The motors still have power: press the red button before you touch the robot. Drive it back with "Manual driving" in the robot tests.'
+STOPPED = 'Motor power is still on. Press the red button before you touch the robot. Drive it back with "Manual driving" in "Robot tests".'
 STATS = {       # the drop-down at the end of the demo
     'done': 'Delivered and returned', 'total': 'Total time', 'way': 'Time to the location', 'speed': 'Top speed', 'near': 'Closest obstacle to the robot centre',
-    'goal': 'Distance from the exact location, by its own map', 'home': 'Distance from the exact start, by its own map', 'tag': 'AprilTag seen at the location', 'tag0': 'AprilTag used at the start',
-    'pauses': 'Pauses by the operator', 'gave': 'Times it gave way', 'load': 'Pi load', 'max': 'at most '}
+    'goal': 'Distance from the exact location, by its own map', 'home': 'Distance from the exact start, by its own map', 'tag': 'AprilTag seen at the location', 'tag0': 'AprilTag used at the start position',
+    'pauses': 'Pauses by the operator', 'gave': 'Times it gave way', 'load': 'Pi processor load', 'max': 'at most '}
 GIVES_WAY = {'wait': 'Waiting', 'slow': 'Slowing down', 'move left': 'Moving left', 'move right': 'Moving right', 'make way': 'Reversing'}       # what decide.py does, below PERSON
 PERSON = 'Giving way'       # instead, while decide.py makes way
 
@@ -153,44 +216,47 @@ HINTS = {       # shown for a few seconds
     'further': 'Turn the yellow wheel one full turn without a pause.',
     'back': 'Reverse limit reached. Drive forward or turn.',
     'blocked': 'Obstacle too close. Drive in another direction.',
-    'carried': 'Robot was lifted or turned. Stop and repeat "Make map".'}
+    'carried': 'Robot was lifted or turned by hand. Stop and repeat "Make map".'}
 
 DONE = {'PASS': 'Passed', 'LOOK': 'Passed with remarks', 'FAIL': 'Not passed', 'STOPPED': 'Stopped'}
 
-AGAIN = ['Return the robot to the start position and repeat the test.']
+AGAIN = ['If the robot is not at the start position, drive it there with "Manual driving".', 'Repeat the test.']
 FAILED = {      # after "Not passed": what to do, per test
     'load': ['Place the robot exactly at the start position. Then load the map again.', 'If furniture was moved, repeat "Make map".'],
     'start': ['Repeat the test.', 'If it fails again, check the USB cable of the wheel ESP32.'],
     'order': ['Repeat the test. Turn only the yellow wheel, forward.', 'If it fails again, two motor cables are swapped.'],
-    'directions': ['Check the motor and sensor cable of the wheel that differed.'],
-    'link': ['Do NOT drive on the floor.'],
-    'kill': ['Do NOT drive on the floor. Repeat "Connection loss" first.'],
+    'directions': ['Turn off the motor power.', 'Check the motor and sensor cable of the wheel that differed.', 'Repeat the test.'],
+    'link': ['Do NOT drive on the floor.', 'Check the software of the wheel ESP32, then repeat the test.'],
+    'kill': ['Do NOT drive on the floor.', 'Repeat "Connection loss", then this test.'],
     'moves': ['Seen from above, the rollers must form an X.', 'Repeat the test.'],
-    'lidar': ['Repeat the test. Hold the box still. Keep everybody else 1 m away.', 'Scan rate too low: check the lidar USB cable.', 'Wrong side again: the lidar is mounted facing the wrong way. Do NOT drive.'],
+    'lidar': ['Hold the box still. Keep everybody else 1 m away. Repeat the test.', 'Scan rate too low: check the lidar USB cable.', 'Wrong side again: the lidar is mounted facing the wrong way. Do NOT drive.'],
     'map': ['Repeat the test. Drive more slowly past the walls. Do not lift the robot.'],
     'lift': ['Check that the tray presses the top and bottom limit switches.'],
     'empty': AGAIN, 'box': ['Leave 1 m free beside the box.'] + AGAIN,
-    'people': ['Keep everybody 1 m away during the return.'], 'nobadge': AGAIN, 'blocked': ['Block the path completely and repeat the test.']}
+    'people': AGAIN + ['Keep everybody 1 m away while the robot returns.'], 'nobadge': AGAIN, 'blocked': AGAIN + ['Block the path completely after the robot has started, not before.']}
 
 REPEAT = 'Repeat the test.'
 PROBLEMS = [    # a part of the message of the program: what it means, what to do. The first that fits counts
+    ('no wheel speeds any more', 'No wheel speed data', ['Press the red button.', 'Check the USB cable of the wheel ESP32.', REPEAT]),
+    ('look at the lift', 'Lift problem', ['Press the red button.', 'Check the tray and the lift cables.', REPEAT]),
+    ('map did not pass', 'Map not passed', ['Repeat "Make map".']),
     ('swapped', 'USB cables swapped', ['Swap the lidar cable and the lift cable at the Pi.', 'Do not move the cable of the wheel ESP32.']),
     ('Nothing arrives from:.*scan', 'No lidar data', ['Check that the lidar spins. If not, check its USB cable.', REPEAT]),
     ('Nothing arrives from', 'No data from the robot software', [REPEAT, 'If it fails again, check the USB cable of the wheel ESP32.']),
     ('No readable data|port of the ESP32', 'No data from the wheel ESP32', ['Check its USB cable at the Pi and at the ESP32.', REPEAT]),
-    ('wheel does not turn', 'Wheel does not turn correctly', ['Check the motor power and the battery.', 'Turn the wheel by hand. Check that it moves freely.']),
+    ('wheel does not turn', 'Wheel does not turn correctly', ['Check the motor power and the battery.', 'Turn off the motor power. Then turn the wheel by hand: it must move freely.']),
     ('wheel races', 'Wheel too fast', ['Turn off the motor power.', 'Check the sensor cable of this wheel. Then repeat "Wheel identification".']),
     ('No saved map', 'No saved map', ['Run "Make map" first.']),
     ('No map in this ROS', 'No map available', ['Run "Make map" first.']),
     ('not on its dock', 'Robot not at the start position', ['Return the robot with "Manual driving".', 'If the robot was lifted, repeat "Make map".']),
     ('No way home', 'No path back to the start position', ['Move the start position. Required: 42 cm from the robot centre to the wall.', 'Repeat "Make map".']),
-    ('Not on the floor yet', 'Tests with raised wheels not complete', ['Complete these tests first.']),
+    ('Not on the floor yet', 'Safety tests first', ['Complete "Wheel identification", "Wheel directions" and "Connection loss" first.']),
     ('Button stays PRESSED', 'Drive command still active', ['Keep the motor power off.', REPEAT]),
     ('come to rest', 'Wheel still moving', ['Check that the motor power is off.', 'Release the wheels and repeat the test.']),
     ('where the robot is', 'Position on the map lost', ['Repeat "Make map". Do not lift the robot.']),
     ('no map after', 'The map did not start', ['Check that the lidar spins. If not, check its USB cable.', REPEAT]),
-    ('panel.py|deliver.py', 'Delivery software did not start', [REPEAT, 'If it fails again, restart the Pi and repeat "Make map".']),
+    ('panel.py|deliver.py', 'Delivery software did not start', [REPEAT, 'If it fails again, switch the Pi off and on. Then repeat "Make map".']),
     ('No webcam', 'Webcam not found', ['Check its USB cable at the Pi.', REPEAT]),
-    ('still runs|from another window', 'Robot software already running', ['Close the other window, or restart the Pi.']),
+    ('still runs|from another window', 'Robot software already running', ['Close the other window, or switch the Pi off and on.']),
     ('Stopped, nothing moved|Nothing changed', 'Test cancelled', []),
     ('Ctrl', 'Test stopped by the operator', [])]

@@ -44,3 +44,15 @@ It only looks. Nothing in it can move the robot. It costs the Pi computing time:
 - RViz over Wi-Fi: map, lidar, route and robot came through from the Pi for 30 s (pretend robot). A whole run not tried.
 - Load of the Pi with the page open: see "Pi load" in the statistics. Last night without the page 52 to 61 %.
 - Webcam and AprilTags: a location with another tag number than 16.
+
+## Order of the tests (since 1 Jan, late evening)
+
+The page suggests the next test itself, from top to bottom. What has passed stays passed until "Reset all tests", which is for a change of wheels, motors, cables or ESP32 software.
+
+1. **Safety:** among them the red button. Before any demo.
+2. **Accuracy:** 1 m forward and sideways, three runs each, one full turn. The page asks for the tape values.
+3. **Map and deliveries:** "Load map" when the room is the same, else "Make map".
+4. **AprilTags and demo.**
+
+"Optional" has driving by hand, with the buttons or the keyboard. A loaded map stays. Six more tests run only in a terminal: `hand`, `slow`, `square`, `still`, `power`, `early`.
+

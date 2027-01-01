@@ -42,7 +42,7 @@ let key = location.hash.slice(1) || localStorage.key_ || ''; localStorage.key_ =
 let now = {}, all = {tests: [], has: {}}, picked = null, room = {}, roomN = -1, drawn = '', wasTest, lastOk = 0
 async function get(path, body) {
   const r = await fetch(path, {method: body ? 'POST' : 'GET', headers: {'X-Key': key}, body: body && JSON.stringify(body), signal: AbortSignal.timeout(body?.answer ? 500 : 4000)})
-  if (r.status == 403) { key = localStorage.key_ = prompt('Enter the six-digit code printed by ~/t') || ''; throw 'key' }
+  if (r.status == 403) { key = localStorage.key_ = prompt('Enter the six-digit code from the Pi terminal') || ''; throw 'key' }
   return r.json()
 }
 const post = b => get('/do', b).catch(() => 0), answer = a => { now.card = null; draw(); return post({answer: a}) }
@@ -76,37 +76,39 @@ function draw() {
   else if (!all.asked && !picked) setup(); else intro()
 }
 function mapNeeded() {
-  const name = now.test || picked || all.tests.find(q => !q.done && !q.skip && q.part != 'Additional tests')?.name, t = all.tests.find(q => q.name == name)
-  return !!t && !['Preparation', 'Wheels raised'].includes(t.part) && !(!now.test && !all.asked) && !!(room.png || now.live?.dots?.length)
+  const name = now.test || picked || all.tests.find(q => !q.done && !q.skip && !q.extra)?.name, t = all.tests.find(q => q.name == name)
+  return !!t && t.part != 'Safety' && !(!now.test && !all.asked) && !!(room.png || now.live?.dots?.length)
 }
 function page(c, ...keys) {
-  const pic = pictures(c.pic || '', c); $('#card').classList.toggle('trip', c.kind == 'step' || !!c.tap)
+  const pic = pictures(c.pic || '', c); $('#card').classList.toggle('trip', c.kind == 'step' ? !c.note : !!c.tap)
   const soft = $('#card h2')?.textContent != c.title && !/bad|red/.test(c.cls || '')
   $('#card').innerHTML = (pic ? `<div id="pic">${pic}</div>` : '') + `<h2>${esc(c.title)}</h2>` + (c.do?.length ? `<ol>${c.do.map(q => `<li>${esc(q)}</li>`).join('')}</ol>` : '') + (c.look ? `<p class="look">${esc(c.look)}</p>` : '') + (c.more || '') + '<div id="keys"></div>'
   $('#keys').append(...keys); if (soft) $('#card').animate([{opacity: .2}, {opacity: 1}], {duration: 200, easing: 'ease-out'})
 }
+let noted = {}        // a number typed while the robot waits at the goal. It stands in the field when it is asked at the end
 function card(c) {
   const k = c.kind
   if (c.id == 'done') {
     const v = c.fill.verdict, good = v == 'PASS' || v == 'LOOK'
-    page({title: {PASS: 'Passed', LOOK: 'Passed with remarks', FAIL: 'Not passed'}[v] || v, do: v == 'FAIL' ? c.fill.help : [], more: `<div class="big" style="order:-1;color:var(--${good ? 'green' : 'red'})">${good ? '✓' : '✕'}</div><details ${v == 'PASS' ? '' : 'open'}><summary>Measured values</summary>${esc(c.fill.numbers)}</details><input id="in" placeholder="Add remark">`}, button(good ? 'Next' : 'Go on', () => answer($('#in').value), 'go'))
+    page({title: {PASS: 'Passed', LOOK: 'Passed with remarks', FAIL: 'Not passed'}[v] || v, do: v == 'FAIL' ? c.fill.help : [], more: `<div class="big" style="order:-1;color:var(--${good ? 'green' : 'red'})">${good ? '✓' : '✕'}</div><details ${v == 'PASS' ? '' : 'open'}><summary>Measured values</summary>${esc(c.fill.numbers)}</details><input id="in" placeholder="Add remark">`}, button(good ? 'Next' : 'Continue', () => answer($('#in').value), 'go'))
   } else if (c.buttons) page(c, ...c.buttons.map(([a, text], i) => button(text, () => answer(a), i ? '' : 'go')))
   else if (k == 'ok') page(c, button(c.yes || 'OK', () => answer(''), 'go'))
   else if (k == 'yes') page(c, button(c.yes || 'Yes', () => answer('y'), 'go'), button(c.no || 'No', () => answer('n')))
   else if (k == 'number' || k == 'text' && !c.tap) {
-    page({...c, more: `<input id="in" inputmode="text" placeholder="${esc(c.unit || '')}">`}, button('Save', () => answer($('#in').value.trim()), 'go')); $('#in').focus(); $('#in').onkeydown = e => e.key == 'Enter' && answer($('#in').value.trim())
+    page({...c, more: `<input id="in" inputmode="text" placeholder="${esc(c.unit || '')}">`}, button('Save', () => { delete noted[c.id]; answer($('#in').value.trim()) }, 'go')); $('#in').value = noted[c.id] || ''; $('#in').focus(); $('#in').onkeydown = e => { if (e.key == 'Enter') $('#keys button').click() }
   } else if (k == 'text') page(c, button(c.yes, () => answer(''), 'go'))
   else if (k == 'step') {
     const keys = c.tap ? [button(c.tap, e => { e.target.disabled = true; post({answer: 'go'}) }, 'go')] : (c.keys || []).map(([a, text], i) => button(text, e => { e.target.disabled = true; e.target.nextSibling && (e.target.nextSibling.disabled = false); post({answer: a}) }, 'go'))
-    keys.slice(1).forEach(b => b.disabled = true); page({pic: 'trip', ...c}, ...keys)
+    keys.slice(1).forEach(b => b.disabled = true); page({pic: c.note ? 'measure_mark' : 'trip', ...c, more: c.note ? `<label>Distance from the mark <input id="in" placeholder="cm"></label>` : ''}, ...keys)
+    if (c.note) { $('#in').value = noted[c.note] || ''; $('#in').oninput = e => noted[c.note] = e.target.value.trim() }
   } else if (k == 'drive') { page(c, button(c.end || 'Finished', () => answer('end'), 'go')); $('#keys').before(pad(c.lift), keysText.cloneNode(true)) }
   else page(c)
 }
 function intro() {
-  const t = all.tests.find(q => q.name == picked) || all.tests.find(q => !q.done && !q.skip && q.part != 'Additional tests')
+  const t = all.tests.find(q => q.name == picked) || all.tests.find(q => !q.done && !q.skip && !q.extra)
   if (!t) return page({title: 'All tests complete', do: ['To repeat a test, select it in the list.', 'To finish, select "Switch off the Pi" at the end of the list.'], pic: 'trip'})
-  page({title: t.title, do: t.need, pic: t.pic, more: (t.said ? `<details ${t.failed ? 'open' : ''}><summary>${t.done ? 'Passed' : 'Previous result'}</summary>${esc(t.said)}</details>` : '')},
-    button(t.done ? 'Run again' : 'Run', () => { now.test = t.name; draw(); post({start: t.name}) }, t.done ? '' : 'go'), ...(t.done ? [] : [button('Skip', async () => { await post({skip: t.name}); all = await get('/tests'); picked = null; draw() })]))
+  page({title: t.title, do: t.need, look: t.measure && 'To measure: ' + t.measure[0].toLowerCase() + t.measure.slice(1), pic: t.pic, more: (t.said ? `<details ${t.failed ? 'open' : ''}><summary>${t.done ? 'Passed' : 'Previous result'}</summary>${esc(t.said)}</details>` : '')},
+    button(t.done ? 'Run again' : 'Run', () => { noted = {}; now.test = t.name; draw(); post({start: t.name}) }, t.done ? '' : 'go'), ...(t.done ? [] : [button('Skip', async () => { await post({skip: t.name}); all = await get('/tests'); picked = null; draw() })]))
 }
 function setup() {
   const things = [['button', 'Red button', ''], ['mast', 'Mast with tray and lid', ''], ['lift', 'Lift motor and two limit switches', ''], ['camera', 'Webcam', '']]
@@ -115,7 +117,7 @@ function setup() {
 }
 const open_ = {}; let shown          // which groups of the list are open, and for which test that was last decided
 function list() {
-  const l = $('#list'), at = l.scrollTop, next = now.test || picked || all.tests.find(q => !q.done && !q.skip && q.part != 'Additional tests')?.name; let part; l.innerHTML = ''
+  const l = $('#list'), at = l.scrollTop, next = now.test || picked || all.tests.find(q => !q.done && !q.skip && !q.extra)?.name; let part; l.innerHTML = ''
   for (const t of all.tests) {
     if (t.part != part) {
       part = t.part; const mine = all.tests.filter(q => q.part == part), name = part
@@ -127,7 +129,7 @@ function list() {
     b.innerHTML = `<span class="dot">${t.done ? '✓' : t.failed ? '!' : ''}</span>${esc(t.title)}`; b.title = t.why; l.append(b)
   }
   shown = next; l.insertAdjacentHTML('beforeend', '<hr>'); const line = document.createElement('div')
-  l.append(button('Connected hardware', () => { all.asked = false; drawn = ''; draw() }, 't'), button('Switch off the Pi', async () => { if (now.test || !confirm('Switch off the Pi? The map will be deleted.')) return; await post({poweroff: 1}); line.textContent = 'Switching off. When the green light stops, disconnect the battery.'; await sleep(1500); try { const n = await get('/now'); if (n.last != 'off') line.textContent = n.last } catch (e) { } }, 't'), line); l.scrollTop = at
+  l.append(button('Connected hardware', () => { all.asked = false; drawn = ''; draw() }, 't'), button('Switch off the Pi', async () => { if (now.test || !confirm('Switch off the Pi? The map will be deleted.')) return; await post({poweroff: 1}); line.textContent = 'Switching off. When the green light is off, disconnect the battery.'; await sleep(1500); try { const n = await get('/now'); if (n.last != 'off') line.textContent = n.last } catch (e) { } }, 't'), line); l.scrollTop = at
 }
 // ---------- drive: hold = go. Ten times a second, and one message at a time: nothing piles up in a bad Wi-Fi ----------
 let held = null
@@ -171,6 +173,9 @@ function pictures(name, c) {
   const box = (x, y) => `<rect x="${x - 17}" y="${y - 17}" width="34" height="34" rx="4" fill="#e6c79a" stroke="#b85c00" stroke-width="2"/>`, star = (x, y) => `<text x="${x}" y="${y + 13}" font-size="40" fill="#b85c00" text-anchor="middle">★</text>`, wall = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#50585d"/>`
   const trip = more => `<rect x="25" y="150" width="54" height="54" rx="6" fill="none" stroke="#0b7439" stroke-width="3" stroke-dasharray="8 5"/>` + robot({x: -108, y: 57, s: .26}) + `<path d="M85,170 C150,160 150,60 235,58" fill="none" stroke="#1457b8" stroke-width="4" stroke-dasharray="9 8"><animate attributeName="stroke-dashoffset" from="34" to="0" dur="1s" repeatCount="indefinite"/></path>` + star(265, 55) + word(52, 226, 'start') + word(265, 90, 'goal') + (more || '')
   const outline = `<rect x="96" y="56" width="128" height="128" rx="8" fill="none" stroke="#0b7439" stroke-width="3" stroke-dasharray="9 6"/>`
+  const tight = `<rect x="93" y="63" width="134" height="114" rx="6" fill="none" stroke="#0b7439" stroke-width="3" stroke-dasharray="9 6"/>`        // the tape, as large as the robot at s = .9
+  const dim = (x1, y1, x2, y2, t, tx = 0, ty = 0) => { const l = Math.hypot(x2 - x1, y2 - y1), nx = (y1 - y2) / l * 9, ny = (x2 - x1) / l * 9; return `<path d="M${x1},${y1} L${x2},${y2} M${x1 - nx},${y1 - ny} L${x1 + nx},${y1 + ny} M${x2 - nx},${y2 - ny} L${x2 + nx},${y2 + ny}" stroke="#b85c00" stroke-width="4" fill="none"/>` + word((x1 + x2) / 2 + tx, (y1 + y2) / 2 + ty, t, '#b85c00', 20) }       // from where to where, with the unit
+  const mark = (x1, y1, x2, y2) => `<path d="M${x1},${y1} L${x2},${y2}" stroke="#0b7439" stroke-width="3" stroke-dasharray="7 5"/>`
   const all = {
     order: () => robot({mark: 'all'}), wheel: n => robot({mark: +n, way: [0, 1, 2, 3].map(i => 0)}).replace(/<g transform="translate\(-?30 0\)">.*?<\/g><\/g>/g, '') + word(160, 226, 'yellow: wheel to turn, blue tip: front'),
     dir: n => robot({way: turns[n]}) + ({forward: arrow('M160,36 V12'), backward: arrow('M160,196 V220'), slide: arrow('M42,120 H14'), turn: arrow('M235,40 A100,100 0 0 0 150,18')}[n] || ''),
@@ -180,11 +185,15 @@ function pictures(name, c) {
     box: side => robot({s: .62, y: 32}) + (side == 'front' ? box(160, 32) + `<path d="M160,52 V98" stroke="#b85c00" stroke-width="3" stroke-dasharray="5 4"/>` + word(205, 80, '50 cm', '#b85c00') : box(38, 152) + `<path d="M58,152 H104" stroke="#b85c00" stroke-width="3" stroke-dasharray="5 4"/>` + word(80, 140, '50 cm', '#b85c00')),
     lidar: () => `<g transform="translate(160 112)"><g class="spin"><path d="M0,0 L-28,-100 A104,104 0 0 1 28,-100 Z" fill="#cc141433"/></g></g>` + robot({s: .7, y: 16}),
     dock: () => wall(40, 14, 240, 12) + outline + robot({s: .9}) + `<path d="M60,30 V52" stroke="#b85c00" stroke-width="4"/>` + word(64, 72, '25 cm', '#b85c00') + word(160, 212, 'tape'),
-    measure: side => outline + (side == 'front' ? robot({s: .9, y: -24}) + `<path d="M250,56 V32" stroke="#b85c00" stroke-width="6"/>` + word(282, 50, 'cm?', '#b85c00', 18) : robot({s: .9, x: -24}) + `<path d="M96,206 H72" stroke="#b85c00" stroke-width="6"/>` + word(84, 230, 'cm?', '#b85c00', 18)),
+    measure: side => tight + (side == 'front' ? robot({s: .9, y: -32}) + mark(227, 63, 268, 63) + mark(227, 31, 268, 31) + dim(258, 63, 258, 31, 'cm', 34, 7) : side == 'left' ? robot({s: .9, x: -34}) + mark(93, 177, 93, 214) + mark(59, 177, 59, 214) + dim(93, 204, 59, 204, 'cm', 0, 30) : robot({s: .9, x: -36, y: -26, o: .9}) + dim(93, 63, 57, 37, 'cm', -32, 26)),
+    far: side => side == 'side' ? mark(290, 40, 290, 200) + robot({s: .5, x: -95}) + robot({s: .5, x: 93, o: .25}) + dim(290, 214, 102, 214, 'm', 0, -10) + word(262, 32, 'start mark', '#0b7439') : mark(60, 218, 250, 218) + robot({s: .5, y: -52}) + robot({s: .5, y: 69, o: .25}) + dim(225, 218, 225, 99, c?.unit || 'm', 28, 7) + mark(190, 99, 240, 99) + word(82, 210, 'start mark', '#0b7439'),
+    off: side => side == 'side' ? mark(20, 120, 300, 120) + robot({s: .5, x: -60, y: -34}) + robot({s: .5, x: 105, o: .25}) + dim(160, 120, 160, 86, 'cm', 30, 7) + mark(100, 86, 175, 86) : mark(160, 10, 160, 230) + robot({s: .5, x: -40, y: -50}) + robot({s: .5, y: 65, o: .25}) + dim(160, 124, 120, 124, 'cm', 0, 30) + mark(120, 70, 120, 138),
+    angle: () => `<g transform="rotate(-14 93 177)">${robot({s: .9})}</g>` + mark(93, 14, 93, 225) + `<path d="M93,177 L53,17" stroke="#b85c00" stroke-width="3" stroke-dasharray="7 5"/><path d="M93,26 A151,151 0 0 0 56,30" fill="none" stroke="#b85c00" stroke-width="5"/>` + word(34, 44, 'angle', '#b85c00', 18) + word(118, 222, 'tape', '#0b7439'),
+    tag: () => robot({s: .6, x: -70, y: 10}) + `<rect x="250" y="106" width="10" height="48" fill="#15181a"/>` + word(255, 178, 'tag', '#15181a', 16) + dim(122, 60, 250, 60, 'm', 0, -12) + mark(122, 60, 122, 90) + mark(250, 60, 250, 104),
     map: () => `<path d="M30,30 H290 V200 H190 V130 H150 V200 H30 Z" fill="#15181a12" stroke="#15181a" stroke-width="6"/>` + robot({s: .27, x: -98, y: 42}) + arrow('M62,140 C62,50 110,58 170,62 S245,70 245,120') + star(245, 160),
     trip: kind => trip({box: box(160, 112), people: `<g class="pulse"><circle cx="160" cy="84" r="11" fill="#a3277f"/><path d="M146,128 Q160,90 174,128 Z" fill="#a3277f"/></g>`}[kind]),
     usb: () => `<rect x="110" y="16" width="100" height="70" rx="10" fill="#dce7f6" stroke="#0b7439" stroke-width="2"/>` + word(160, 58, 'Pi', '#15181a', 22) + [['wheels', 60, '#1457b8'], ['lidar', 160, '#cc1414'], ['lift', 260, '#b85c00']].map(([t, x, col], i) => `<path d="M${130 + 30 * i},86 C${130 + 30 * i},130 ${x},110 ${x},150" fill="none" stroke="${col}" stroke-width="5"/><rect x="${x - 38}" y="150" width="76" height="42" rx="8" fill="#dce7f6" stroke="${col}" stroke-width="2"/>` + word(x, 177, t, '#15181a', 16)).join(''),
-    lift: () => `<path d="M110,20 V210 M210,20 V210" stroke="#50585d" stroke-width="7"/><g class="up"><rect x="96" y="100" width="128" height="18" rx="5" fill="#1457b8"/></g>` + word(262, 36, 'top', '#b85c00') + word(262, 208, 'bottom', '#b85c00'),
+    lift: kind => kind == 'way' ? `<path d="M110,20 V210 M210,20 V210" stroke="#50585d" stroke-width="7"/><rect x="96" y="30" width="128" height="16" rx="5" fill="#1457b8"/><rect x="96" y="184" width="128" height="16" rx="5" fill="#1457b8" opacity=".3"/>` + dim(246, 192, 246, 38, 'cm', 30, 7) : kind == 'drop' ? `<path d="M110,20 V210 M210,20 V210" stroke="#50585d" stroke-width="7"/><rect x="96" y="70" width="128" height="16" rx="5" fill="#1457b8" opacity=".3"/><rect x="96" y="118" width="128" height="16" rx="5" fill="#1457b8"/>` + dim(246, 78, 246, 126, 'cm', 30, 7) : `<path d="M110,20 V210 M210,20 V210" stroke="#50585d" stroke-width="7"/><g class="up"><rect x="96" y="100" width="128" height="18" rx="5" fill="#1457b8"/></g>` + word(262, 36, 'top', '#b85c00') + word(262, 208, 'bottom', '#b85c00'),
     power: () => `<path d="M70,180 A90,90 0 0 1 250,180" fill="none" stroke="#c3c9cc" stroke-width="20"/><path d="M130,97 A90,90 0 0 1 190,97" fill="none" stroke="#0b7439" stroke-width="20"/><path d="M160,180 L168,104" stroke="#15181a" stroke-width="6" stroke-linecap="round"/>` + word(160, 212, '5 V', '#15181a', 20),
     drive: () => robot({way: [1, 1, 1, 1]}), problem: () => `<path d="M160,24 L262,200 H58 Z" fill="#ffd21f" stroke="#b85c00" stroke-width="7" stroke-linejoin="round"/>` + word(160, 172, '!', '#b85c00', 92)}
   const [what, part] = name.split('_'); if (!all[what]) return ''

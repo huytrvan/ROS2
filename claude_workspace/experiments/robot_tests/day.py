@@ -989,7 +989,7 @@ def power(where='air'):
             if lift_:
                 lift_.close()
         r.stop_helpers()
-        low, high = ask('Lowest voltage on the multimeter. Leave empty if not measured.', 'number'), ask('Highest voltage', 'number')
+        low, high = ask('volts_low', 'number'), ask('volts_high', 'number')
         rows = [float(q['volts_5v']) for q in csv.DictReader(open(f'{r.folder}/pi.csv')) if q['volts_5v']]
         values = rows + [v for v in (low, high) if v is not None]
         ok = volts_ok(values)
@@ -1015,7 +1015,7 @@ def one_metre(name, count):
     slow, speed, way = name == 'slow', 0.1 if name == 'slow' else 0.3, 0.3 if name == 'slow' else 1.0
     roll = speed**2 + 0.1 * speed         # so far it still rolls after the stop: v^2 / (2 x 0.5), and a bit. From the second run on: as measured in the run before
     for n in range(count):
-        ready('Motor power OFF. ' + ('First 30 cm, slowly. 1 m free in front' if slow else f'Push the robot back if it needs room, then mark on the floor at the robot. It drives 1 m to the {"LEFT" if name == "side" else "FRONT"}, 2 m free there'))      # before Run: pushing it back must not be recorded
+        ready('slow_start') if slow else ready('metre_start', side='to the left' if name == 'side' else 'in front')      # before Run: pushing it back must not be recorded
         with Run(name, str(n + 1), ros=True, drive=True) as r:
             b.need('odom', 'wheels')
             hand_on_switch('floor', pic='dir_forward')      # every run: driving with the button pressed stores power, and the robot jumps at the release
@@ -1030,8 +1030,8 @@ def one_metre(name, count):
                 ok = ask('straight', 'yes')
                 r.result('PASS' if ok else 'FAIL', f'{distance(b, start):.2f} m')
                 continue
-            tape = ask('Red button PRESSED? Then measure the straight line from the start mark to the same point of the robot, in metres (example: 0.98)', 'number')
-            drift = ask('Distance off to the side, in cm (left or front = +)', 'number')
+            tape = ask('metre_far', 'number', pic='side' if name == 'side' else 'front')
+            drift = ask('metre_off', 'number', pic='side' if name == 'side' else 'front', way='Forward +, backward -.' if name == 'side' else 'Left +, right -.')
             word, bad = judge(r.csv(), *(['--tape', str(tape)] if tape is not None else []))
             word = 'FAIL' if abs(drift or 0) > 5 else word if tape is not None or word == 'FAIL' else 'LOOK'
             if word == 'PASS' and abs(tape - way) > 0.05:
@@ -1047,7 +1047,7 @@ def moves():
         b, wrong, text = robot(), [], []
         b.need('odom', 'imu', 'ekf', 'wheels')
         for name, x, y, turn, pic in (('forward', 0.1, 0, 0, 'dir_forward'), ('slide', 0, 0.1, 0, 'dir_slide'), ('turn', 0, 0, 0.3, 'dir_turn')):
-            hand_on_switch({'forward': 'It drives 30 cm forward, slowly. 1 m free.', 'slide': 'It slides 30 cm to its LEFT, slowly. 1 m free.', 'turn': 'It turns a quarter to the LEFT, slowly. 1 m free.'}[name], pic=pic)
+            hand_on_switch(words.WHERE[name], pic=pic)
             p, way = b.last['odom'].pose.pose.position, follow(b, {})
             start = p.x, p.y
             b.drive(x, y, turn, lambda: abs(follow(b, way)['odom']) > 87 if turn else distance(b, start) > 0.28, 9)
@@ -1080,11 +1080,11 @@ def hand():
     with Run('hand', ros=True) as r:
         b = robot()
         b.need('ekf', 'imu', 'odom')
-        ready('Motor power OFF. Mark which way the robot looks')
+        ready('gyro_mark')
         way, done = follow(b, {}), threading.Event()
         t = threading.Thread(target=lambda: [follow(b, way) for _ in iter(lambda: done.wait(0.02), True)], daemon=True)
         t.start()
-        ready('LIFT it, turn it a quarter to the LEFT (90 deg), put it down')
+        ready('gyro_turn')
         done.set()
         t.join()
         ok = 70 < way['imu'] < 110 and 70 < way['ekf'] < 110
@@ -1094,7 +1094,7 @@ def hand():
 def turn():
     floor_allowed()
     ros_on('drive')
-    ready('Motor power OFF. Tape along one side of the robot. It turns once to the LEFT')
+    ready('turn_start')
     with Run('turn', ros=True, drive=True) as r:
         b = robot()
         b.need('ekf', 'imu', 'odom')
@@ -1105,7 +1105,7 @@ def turn():
             follow(b, way)
             time.sleep(0.02)
         r.stop_helpers()
-        off = ask('Red button PRESSED? Then measure the Angle to the tape, in degrees (+ = too far, - = not far enough)', 'number')
+        off = ask('turn_off', 'number')
         word, bad = judge(r.csv())
         text = f'wheels {way["odom"]:.0f}, gyro {way["imu"]:.0f}, EKF {way["ekf"]:.0f} deg'
         if off is not None:
@@ -1122,12 +1122,12 @@ def square():
     b = robot()
     for n in range(10):
         side = 'RIGHT' if n % 2 else 'LEFT'
-        if n and not n % 2 and not ask(f'{n // 2} of 5 pairs complete. One more pair', 'yes'):
+        if n and not n % 2 and not ask('square_more', 'yes', n=n // 2):
             break
         with Run('square', f'{n + 1}_{side.lower()}', ros=True, drive=True) as r:
             b.need('odom', 'ekf', 'wheels', 'imu')
-            ready('Motor power OFF. Tape the outline of the robot on the floor. It drives a square of 2 m and comes back into the outline')
-            hand_on_switch(f'robot on the FLOOR, 3 m free in front and to the {side}, hands away')
+            ready('square_start', side=side.lower())
+            hand_on_switch('square', f'3 m in front and to the {side.lower()}')
             start = {k: (b.last[k].pose.pose.position.x, b.last[k].pose.pose.position.y, b.yaw(k)) for k in ('odom', 'ekf')}
             way, side_ = follow(b, {}), -1 if n % 2 else 1
             for i in range(4):
@@ -1139,8 +1139,8 @@ def square():
                 time.sleep(0.7)
                 follow(b, way)
             r.stop_helpers()
-            front = ask('Red button PRESSED? Then measure the distance of the robot in FRONT of its outline, in cm (behind = -)', 'number')
-            left = ask('Distance to the LEFT of the outline, in cm (right = -)', 'number')
+            front = ask('square_front', 'number')
+            left = ask('dock_left', 'number')
             if front is None or left is None:
                 r.result('LOOK', 'not measured')
                 continue
@@ -1160,8 +1160,8 @@ def estop():
         b.need('wheels', 'odom')
         while len(rolled) < 5 and tries < 8:
             x, tries, cut, fast = -0.3 if tries % 2 else 0.3, tries + 1, None, False
-            hand_on_switch(f'stop {len(rolled) + 1} of 5, robot on the FLOOR, 2 m free in front and behind')
-            ready(f'It drives {"BACK" if x < 0 else "FORWARD"}. Press the red button about 2 s after it starts, take the hand off. It stays pressed')
+            hand_on_switch('square', '2 m in front and behind')
+            ready('estop_go', n=len(rolled) + 1, way='backward' if x < 0 else 'forward')
             want, begin = abs(x) / 0.0485, time.monotonic()
             speed = lambda: statistics.mean(map(abs, b.wheels()))
             try:
@@ -1185,13 +1185,13 @@ def estop():
                 say('   does not count: the wheels never got fast enough. LED on? Press the button later')
                 continue
             if cut is None:
-                if ask('The robot was not stopped by the button. Was the button pressed', 'yes'):
+                if ask('estop_missed', 'yes'):
                     return r.result('FAIL', f'stop {len(rolled) + 1}: button pressed, motors stayed on. KCD4 OFF, repair, do not drive')
                 continue
             wait(lambda: speed() < 0.1, 5)
             time.sleep(1)
             rolled.append(round(100 * distance(b, cut)))
-            if not ask(f'Stopping distance {rolled[-1]} cm. Is the LED off and the robot standing still', 'yes'):
+            if not ask('estop_still', 'yes', cm=rolled[-1]):
                 return r.result('FAIL', f'stop {len(rolled)}: LED on or robot not still')
         r.result('PASS' if len(rolled) == 5 else 'FAIL', f'{len(rolled)} of 5 stops at 0.3 m/s, motors off every time. Rolled on {rolled} cm after the wheels had slowed down')
 
@@ -1201,7 +1201,7 @@ def still():
     with Run('still', ros=True) as r:
         b = robot()
         b.need('ekf', 'imu')
-        ready('Motor power OFF, robot on the floor. Nobody touches it for 2 minutes')
+        ready('still_start')
         first, last, z, x, y = (b.yaw('ekf'), b.yaw('imu')), 0, [], [], []
         seconds = float(os.environ.get('STILL_SECONDS', 120))
         end = time.monotonic() + seconds
@@ -1303,13 +1303,14 @@ def keyboard(speed=0.2, name='hand_drive'):
 def drive(speed=0.2):
     """Only the keyboard, recorded: for the tests by hand (stopping distance)."""
     floor_allowed()
-    ros_on('drive')
+    ros_on('full' if alive(state().get('group')) and state().get('mode') == 'full' else 'drive')      # a loaded map stays: the robot can be driven back to its start without "Load map"
     with Run('drive', f'{speed}', ros=True, drive=True) as r:
         robot().need('wheels')
         hand_on_switch('floor', '3 m' if speed > 0.2 else '2 m', 'drive')
         keyboard(speed)
         time.sleep(2)
-        r.result('PASS' if ask('drive_ok', 'yes') else 'LOOK', f'top speed {robot().top:.2f} m/s. The results are on the sheet')
+        far, good = ask('stop_far', 'number'), ask('drive_ok', 'yes')
+        r.result('PASS' if good else 'LOOK', f'top speed {robot().top:.2f} m/s' + ('' if far is None else f', stopping distance {far} cm by tape'))
 
 
 KEYS = {'i': (1, 0, 0), ',': (-1, 0, 0), 'J': (0, 1, 0), 'L': (0, -1, 0), 'j': (0, 0, 1), 'l': (0, 0, -1)}
@@ -1425,7 +1426,7 @@ def map_():
         say(f'   goal: {goal[0]:.2f} {goal[1]:.2f} {goal[2]:.0f}')
         tell(goal=goal)
         if has('button'):
-            ready('Motor power OFF. Mark the place of the robot on the floor.')
+            ready('goal_mark')
         after = (0, 0)
         while True:
             hand_on_switch('home', pic='dock')         # every time: a key with the button pressed stores power
@@ -1572,23 +1573,23 @@ def lift():
     if not lift_port():
         return say('No /dev/esp_lift: left out. Without it the tray moves by hand, a person types u and d.')
     with Run('lift') as r:
-        ready('Motor power OFF, press the red button now: a finger goes into the lift. Leave out a switch that the tray is pressing already')
+        ready('lift_start')
         l = Lift()
         try:
             bad = []
             for where, word in (('TOP', 'raised'), ('BOTTOM', 'lowered')):
-                if ask(f'Is it possible to press the {where} switch by hand', 'yes'):
+                if ask('lift_finger', 'yes', where=where.lower()):
                     l.port.reset_input_buffer()
-                    say(f'>> Press it now (20 s)')
+                    show('lift_press', where=where.lower())
                     if l.hear(word, 20) is None:
                         bad.append(f'{where} switch says nothing')
                     say('   works' if not bad or where not in bad[-1] else '   NOTHING HEARD')
                 else:
-                    say(f'!! The {where} switch is not tested: red button at once if the tray reaches that end and still pushes.')
+                    ready('lift_untested', where=where.capitalize())
             if bad:
                 return r.result('FAIL', ', '.join(bad) + '. Motor not started')
-            times, load = [], ask('Place 1 kg in the tray. The motor power is off. Load in kg', 'number')
-            hand_on_switch('hands away from the tray')
+            times, load = [], ask('lift_load', 'number')
+            hand_on_switch('tray')
             if l.go(b'r', 'lowered') is None:
                 return r.result('FAIL', 'does not reach the bottom switch in 12 s, motor off')
             for i in range(3):
@@ -1599,7 +1600,7 @@ def lift():
                         return r.result('FAIL', f'no "{word}" after 12 s, motor off. Trips before: {times}')
                     say(f'   {word} after {t:.2f} s')
                     times.append(round(t, 2))
-            way = ask('Total travel of the tray, in cm', 'number')
+            way = ask('lift_way', 'number')
             r.result('PASS', f'up {times[0::2]} s, down {times[1::2]} s with {load} kg, {way} cm. LIFT_MAX_MS = {math.ceil(max(times) * 12) * 100}')
         finally:
             l.close()
@@ -1610,34 +1611,34 @@ def tray():
     if not lift_ok():
         return say('No /dev/esp_lift, or `lift` has not passed: left out. Move the tray to the top by hand for the tests on the sheet.\nSHEET: ' + SHEET['tray'])
     with Run('tray') as r:
-        ready('Motor power OFF: press the red button. Opening the cable can restart the lift ESP32')
+        ready('lift_connect')
         l = Lift()
         try:
-            hand_on_switch('robot parked, 1 kg in the tray, hands away from the tray')
+            hand_on_switch('tray_first')
             if l.go(b'r', 'lowered') is None:
                 return r.result('FAIL', 'does not reach the bottom switch in 12 s, motor off')
             done, tries = 0, 0
             while done < 5 and tries < 8:
                 letter, word = ((b'f', 'raised'), (b'r', 'lowered'))[tries % 2]
                 tries += 1
-                ready(f'Stop {done + 1} of 5. The tray goes {"UP. Press the red button about halfway" if letter == b"f" else "DOWN. Press the red button soon after it starts"}, it stays pressed. Then wait up to 12 s')
+                ready('tray_go', n=done + 1, way='up' if letter == b'f' else 'down', when='halfway' if letter == b'f' else 'soon after it starts')
                 if l.go(letter, word) is not None:
-                    if ask('The tray reached the end. Was the button pressed before that', 'yes'):
+                    if ask('tray_end', 'yes'):
                         return r.result('FAIL', 'button pressed, the lift went on. KCD4 OFF, repair')
                     say('   does not count, once more')
-                elif ask('Did the tray stop immediately', 'yes'):
+                elif ask('tray_stop', 'yes'):
                     done += 1
                 else:
                     return r.result('FAIL', f'stop {done + 1}: the tray did not stop at once')
-                hand_on_switch('hands away from the tray')
-            sank = ask('Largest distance the tray sank after a stop, in cm (0 = none)', 'number')
+                hand_on_switch('tray')
+            sank = ask('tray_sank', 'number')
             if l.go(b'f', 'raised') is None:
                 return r.result('FAIL', 'does not reach the top switch in 12 s, motor off')
-            ready('PRESS THE RED BUTTON. The tray stays up. Table "Tray up" on the sheet: the lock and the cards')
+            ready('tray_up')
             l.port.write(b'u')
-            ready('The lock is OPEN now. Do the rest of the table. At the end: tote with 1 kg back in, lid closed')
+            ready('tray_open')
             l.port.write(b'l')
-            hand_on_switch('hands and strings away from the tray, it goes down now')
+            hand_on_switch('tray_down')
             down = l.go(b'r', 'lowered')
             r.result('PASS' if down is not None and done == 5 else 'FAIL', f'{done} of 5 stops while lifting, sank {sank} cm' + ('. It did not come down' if down is None else ''))
         finally:
@@ -1689,7 +1690,7 @@ def delivery(name):
         if name == 'box':
             ready('box_put')
         if name == 'early':
-            ready('The tray rises while the robot still drives, 1 m before the goal. Nobody between the robot and the goal, all hands away from the tray until it stands')
+            ready('early_go')
         people = ask('people_many', 'number') if name == 'people' else 0
         port = [lift_ok()] if lift_ok() else []
         if lift_port() and not port:
@@ -1698,7 +1699,7 @@ def delivery(name):
         b.steps.clear()
         b.top = b.top_up = 0.0
         if port:
-            ready('Motor power OFF: press the red button. Opening the cable can restart the lift ESP32')
+            ready('lift_connect')
         # Both in their own session: Ctrl+C goes to deliver.py only, through us
         out = dict(stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True, env={**os.environ, 'PYTHONUNBUFFERED': '1', 'RAISE_AT': '1.0' if name == 'early' else '0'})
         panel = None
@@ -1741,7 +1742,13 @@ def delivery(name):
                         what = dict(next((w for n, w in words.STEPS.items() if re.match(n, step[1])), {'title': step[1], 'do': []}))
                         what['title'] = what['title'].format(what=step[1].split(': ')[-1])
                         if DEMO and step[1] == 'Badge':
+                            what.pop('note', None)
                             what['do'] = what['do'][1:]      # nothing is measured in front of an audience
+                        if name == 'nobadge' and step[1] == 'Badge':
+                            what.update(do=words.CARDS['nobadge_how']['do'], keys=[], note=None)       # nobody takes the item in this test
+                        elif has('mast') and what.get('mast'):
+                            what['do'] = what['mast'][1 if DEMO else 0:]
+                        what['do'] = [q.format(**words.STOP['button' if has('button') else 'plug']) for q in what['do']]
                         alone = has('mast')     # without the mast there is no tray and no lid: one tap plays all of it
                         keys = [k for k in what.get('keys', []) if not (port and k[0] in 'ud')]
                         tap = what.get('tap') if not alone and not (name == 'nobadge' and step[1] == 'Badge') else None
@@ -1843,7 +1850,8 @@ def delivery(name):
             verdict = 'LOOK'                    # promised: 10 cm at the door, and 10 deliveries in 30 minutes
             numbers.append('promised: at most 10 cm, and 180 s with loading')
         stats(r, name, b, steps, last == wanted, took, goal, near, tag, docked)
-        r.result(verdict, ', '.join(numbers) + (', distances by tape: not asked, ' if DEMO else f', {tape} cm by tape, back at the dock {home} cm, {people} people, ') + f'touched: {said[touched]}, helped: {said[helped]}')
+        cm = lambda q: 'not measured' if q is None else f'{q} cm'
+        r.result(verdict, ', '.join(numbers) + (', distances by tape: not asked, ' if DEMO else f', at the goal {cm(tape)} by tape, back at the dock {cm(home)}, {people} people, ') + f'touched: {said[touched]}, helped: {said[helped]}')
 
 
 def stats(r, name, b, steps, done, took, goal, near, tag, docked):
@@ -1873,9 +1881,9 @@ def early():
     if not lift_ok() or not passed('tray'):
         return say('`early` left out: it needs the lift ESP32 on USB, and `lift` and `tray` passed today.')
     for i in range(3):
-        if not ask(f'Optional test: early lift, delivery {i + 1} of 3. Start', 'yes'):
+        if not ask('early_more', 'yes', n=i + 1):
             return
-        ready('Robot back on its dock, nose out, load of 1 kg ready')
+        ready('early_start')
         delivery('early')
         if not passed('early'):
             return say('`early` did not pass: no more of these today.')
@@ -1886,7 +1894,7 @@ def more():
     while True:
         mine = [q['verdict'] for q in results() if q['test'] in ('box', 'people') and q['time'] > today() and q['verdict'] != 'STOPPED']
         say(f'{len(mine)} deliveries with a box or people today: {mine.count("PASS")} PASS, {mine.count("LOOK")} LOOK (arrived, but more than 10 cm off or later than 3 min), {mine.count("FAIL")} FAIL. Promised: 9 of 10 PASS')
-        if len(mine) >= 10 or not ask('One more delivery with people', 'yes'):
+        if len(mine) >= 10 or not ask('people_more', 'yes', n=len(mine)):
             return
         delivery('people')
 
@@ -1974,21 +1982,20 @@ def demo():
     found = 'No webcam found'
     while not webcam() and not DEMO and ask('no_webcam', 'yes', found=found):     # yes = look again, no = go on without it. To give up: "Menu", STOP or Ctrl+C
         found = 'Still no webcam found'
-    place = 'Motor power OFF. Robot exactly in the outline of its DOCK, nose out. AprilTag 0 hangs 1.5 to 2 m in front of it, at most 40 cm to the side, as high as the camera, not in its way'
     if not alive(state().get('group')) or state().get('mode') != 'full' or not state().get('goal'):
         if DEMO:
             raise SystemExit('No map in this ROS. First: ~/t map')
         spot = None
         if webcam():
-            ready(place)
+            ready('tag_dock')
             spot = learn_dock_tag()
-            ready('AprilTag 16 hangs at the goal, as high as the camera. In the map: park straight in front of it, 1 m from the camera to the tag')
+            ready('tag_goal')
         map_()
         if not passed('map'):
             raise SystemExit('The map did not pass. ~/t demo once more')
         save_state(dock_tag=spot)
-    elif webcam() and not DEMO and not state().get('dock_tag') and ask('The position of AprilTag 0 is not known. Measure now', 'yes'):
-        ready(place)
+    elif webcam() and not DEMO and not state().get('dock_tag') and ask('tag_unknown', 'yes'):
+        ready('tag_dock')
         save_state(dock_tag=learn_dock_tag())
     delivery('demo')
 
@@ -2006,8 +2013,8 @@ def camera():
         time.sleep(10)
         rate = b.count['image'] / 10
         say(f'   {rate:.1f} pictures per second')
-        tape = ask('Hold tag 16 straight in front of the camera. Distance from the lens to the tag, in metres', 'number')
-        ready('Keep it still')
+        tape = ask('tag_far', 'number')
+        ready('tag_still')
         seen, end = [], time.monotonic() + 5
         frame = b.last['image'].header.frame_id
         while time.monotonic() < end:

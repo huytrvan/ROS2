@@ -945,3 +945,25 @@ Tools: `experiments/replay/replay.py` (real recording) and `experiments/delivery
 **Fix:** `load()` in `day.py` asks for up to 15 s and takes the first answer of at least 70 %. Without any answer it says "nothing could be compared". Same Pi, same place after it: 100 %.
 **Not shown yet:** the same on the real robot.
 
+## F104: three wrong instructions on the test page (1 Jan 2027, found while checking all words), fixed
+
+Found by reading every text against the code, with Gemini (reviews 65 to 67). Never met on the robot.
+
+1. **`lift`, limit switches:** "Press it now (20 s)" was only printed, the page showed "Running". Nobody would have pressed the switch, and the test would have failed after 20 s. Now it is a card (`lift_press`). The same for "this switch is not tested" (`lift_untested`).
+2. **`nobadge`, no collection:** at the goal the page said "Remove the item". In this test nobody may touch the robot. Now it says so.
+3. **Sensor fault during a delivery:** the card said only "check the cable", with the motor power on. Now: power off, check, power on again BEFORE "Continue". The order matters: a drive command with the power off is stored, and the robot jumps later.
+
+Checked with the pretend robot, not on the real lift.
+
+## F105: no measurement could be typed on the test page (1 Jan 2027, in the page since 19:39, commit `509b47a`), fixed
+
+- **Seen:** Huy missed the measurements. Typing into a field with the real keyboard left it empty.
+- **Cause:** `onkeydown = e => e.key == 'Enter' && ...` returns `false` for every other key, and a handler that returns `false` tells the browser to ignore the key. My earlier checks sent the answers over HTTP and never typed, so they could not see it.
+- **Fix:** the handler returns nothing. Checked with real key presses: `drive` saved "stopping distance 12.5 cm by tape", `empty` kept "3.5" from the goal to the end.
+- **Results of last night are not touched:** they were typed in the terminal.
+- **Rule:** a page is checked by typing and clicking, not only over HTTP.
+
+## F106: "Manual driving" threw a loaded map away (1 Jan 2027), fixed
+
+The page says "drive it back with Manual driving" when the robot is not at its start. That test started ROS again without the map, so "Load map" was needed afterwards. Now a running map stays, as in "Make map". Checked with the pretend robot: 0.73 m away, `empty` refuses, driven back by keyboard, `empty` runs. Assumption: the giving way of `decide.py` may also slow down driving by hand. For a stopping distance test, start without a map.
+

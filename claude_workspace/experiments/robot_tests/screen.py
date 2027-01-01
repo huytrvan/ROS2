@@ -117,13 +117,15 @@ def tests():
     has, skip, rows = s.get('has', {}), s.get('skip', []), day.results()
     alive = day.alive(s.get('group')) and s.get('goal')
     out = []
-    for part, names in words.PLAN:
+    saved, driven = bool(day.glob.glob(f'{day.MAPS}/*/room.posegraph')), day.passed('empty') or day.passed('box')
+    plan = [(part, [n for n in names if n != 'moves' or not driven] + (['moves'] if driven and part == 'After wheel change' else [])) for part, names in words.PLAN]
+    for part, names in plan:
         for n in names:
             if has.get(words.NEEDS.get(n), True):
                 mine = [q for q in rows if q['test'] == n and q['time'] > day.today()]
-                done = s.get('checked') == BOOT if n == 'check' else day.passed(n) and (n != 'map' or bool(alive))      # the map is gone after a restart
+                done = s.get('checked') == BOOT if n == 'check' else bool(alive) if n == 'load' else day.passed(n) and (n != 'map' or bool(alive) or saved)      # the map is gone after a restart, the saved one is not
                 title, why, pic, need = words.TESTS[n]
-                out.append(dict(name=n, part=part, title=title, why=why, pic=pic, need=need, done=done, skip=n in skip, failed=bool(mine) and mine[-1]['verdict'] == 'FAIL', said=mine[-1]['numbers'] if mine else ''))
+                out.append(dict(name=n, part=part, extra=part in words.EXTRA, title=title, why=why, pic=pic, need=need, measure=words.MEASURE.get(n, ''), done=done, skip=n in skip, failed=bool(mine) and mine[-1]['verdict'] == 'FAIL', said=mine[-1]['numbers'] if mine else ''))
     return dict(tests=out, has=has, asked=s.get('boot') == BOOT, goal=s.get('goal') if alive else None)
 
 
@@ -158,7 +160,7 @@ def set_stops(new, chosen):
 def menu():
     """The first page: the four jobs, what their state is, and whether they can be done now"""
     t, s, saved = tests(), stops()['stops'], sorted(day.glob.glob(f'{day.MAPS}/*/room.posegraph'))
-    main = [q for q in t['tests'] if q['part'] != 'Additional tests']
+    main = [q for q in t['tests'] if not q['extra']]
     unsafe = [words.TESTS[n][0] for n in day.SAFE if not day.passed(n)]
     made = os.path.basename(os.path.dirname(saved[-1])) if saved else ''
     made = time.strftime('%-d %b %H:%M', time.strptime(made, '%Y-%m-%d_%H%M')) if made else ''
