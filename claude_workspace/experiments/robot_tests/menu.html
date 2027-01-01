@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ExcelBot 2026C</title>
+<style>
+/* The first page: one line for each job, in the order of use. Words: words.py, MENU */
+:root{color-scheme:light;--ink:#15181a;--soft:#50585d;--thin:#c3c9cc;--blue:#1457b8;--red:#cc1414;--sign:Bahnschrift,"DIN Alternate","Roboto Condensed","Ubuntu Condensed",Ubuntu,"Arial Narrow",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;margin:0}body{background:#fff;color:var(--ink);font:24px/1.4 Ubuntu,Roboto,"Segoe UI",Arial,sans-serif;min-height:100dvh;padding:clamp(24px,7vh,80px) 20px}main{max-width:860px;margin:auto}
+/* the explanation: mouse over the title, a tap on a phone, or the Tab key. It lies above the lines, so nothing moves */
+header{position:relative;margin-bottom:clamp(20px,4vh,40px)}header h1{width:fit-content;cursor:help;text-decoration:underline dashed #868f94 2px;text-underline-offset:.28em;outline-offset:6px}#about{font-size:22px;position:absolute;top:calc(100% + 14px);left:0;max-width:min(30em,100%);background:var(--ink);color:#fff;padding:14px 18px;z-index:2;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}h1:hover+#about,h1:focus+#about{opacity:1;visibility:visible}
+h1{font:600 clamp(34px,4vw,56px)/1.1 var(--sign)}a{display:grid;grid-template-columns:48px 1fr auto;gap:4px 20px;align-items:center;color:inherit;text-decoration:none;padding:22px 8px;border-top:2px solid var(--ink)}a:last-of-type{border-bottom:1px solid var(--thin)}a{transition:background-color .15s}a:hover{background:#eef1f2}a:focus-visible{outline:4px solid var(--blue);outline-offset:2px}
+b{font:600 29px/1.1 var(--sign)}.next{background:var(--ink);color:#fff;padding:34px 20px}.next:hover{background:#2b3135}.next span{color:#fff}.next b{font-size:42px}a:not(.next){border-top:1px solid var(--thin);padding-left:20px;padding-right:20px}span{font-size:22px;color:var(--soft);text-align:right;white-space:pre}svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.no{color:#a9b1b5;pointer-events:none}.no span{color:var(--soft)}#note{color:var(--red);font-weight:700;margin-bottom:20px}#note:empty{display:none}
+@media(max-width:560px){a{grid-template-columns:36px 1fr auto;gap:8px}b{white-space:nowrap}a,a:not(.next),a.next{padding:16px 12px}span{font-size:15px}b,.next b{font-size:24px}svg{width:34px;height:34px}}
+@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
+</style></head><body><main><header><h1 tabindex="0" aria-describedby="about"></h1><p id="about" role="tooltip"></p></header><p id="note"></p><nav></nav></main>
+<script>
+let drawn = ''
+let key = location.hash.slice(1) || localStorage.key_ || ''; localStorage.key_ = key
+const ICON = {tests: 'M4,12 L9,17 L20,6', map: 'M3,6 L9,3 L15,6 L21,3 V18 L15,21 L9,18 L3,21 Z M9,3 V18 M15,6 V21', stops: 'M6,22 V3 M6,4 H20 L16,8.5 L20,13 H6', demo: 'M7,4 L19,12 L7,20 Z'}
+async function get(path) { const r = await fetch(path, {headers: {'X-Key': key}, signal: AbortSignal.timeout(3000)}); if (r.status == 403) { key = localStorage.key_ = prompt('Enter the six-digit code printed by ~/t') || ''; throw 'key' } return r.json() }
+function draw(m, fresh = true) {
+    if (JSON.stringify(m) == drawn) return; drawn = JSON.stringify(m); if (fresh) sessionStorage.menu = drawn; document.querySelector('h1').textContent = m.title; document.querySelector('#about').textContent = m.about; document.querySelector('#note').textContent = ''
+    document.querySelector('nav').replaceChildren(...m.lines.map(q => { const a = document.createElement('a'); a.innerHTML = `<svg viewBox="0 0 24 24"><path d="${ICON[q.id]}"/></svg><b></b><span></span>`; a.children[1].textContent = q.name; a.children[2].textContent = q.now + (q.ok ? '  ›' : ''); if (q.id == m.next) a.className = 'next'; if (q.ok) a.href = q.to + '#' + key; else { a.className = 'no'; a.setAttribute('aria-disabled', 'true') } return a }))
+}
+async function show() {
+  try { draw(await get('/menu')); document.querySelector('#note').textContent = '' } catch (e) { document.querySelector('#note').textContent = 'No connection to the robot. Trying again.'; quiet(false) }
+}
+const quiet = ok => { if (sessionStorage.menu) { const m = JSON.parse(sessionStorage.menu); draw({...m, next: '', lines: m.lines.map(q => ({...q, now: '', ok}))}, false) } }         // only the names: a state counts only when the robot has just said it
+quiet(true)
+show(); setInterval(show, 3000)
+</script></body></html>

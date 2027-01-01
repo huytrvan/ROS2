@@ -13,3 +13,7 @@ In `people` a pretend person walks across the way at 0.8 m/s and stops when the 
 `try_day.py` starts `day.py` with `SCREEN=1`, as `screen.py` does, and answers the cards by their name in `words.py`. So every run also tests the path of the page. New: `HAS='{"mast":false,"lift":false}'` = what is on the robot, `FAULT=diamond` = the person sees a wrong slide.
 
 `bash page.sh OUT_DIR` opens the page itself with a pretend robot, for changing words or pictures without the robot.
+
+## Loading a saved map: how sure is the page that the robot is at its start? (`FIT` in `day.py`)
+
+Share of lidar points on a wall of the map, pretend robot, 1 Jan 2027: at the start 100 %, 10 cm and 5 deg off 100 %, 1 m and 30 deg off 42 %. Limit 70 %. Rests on one assumption: the real room looks like its map, no moved furniture. `echo "place X Y DEG" > OUT_DIR/do` puts the pretend robot anywhere.

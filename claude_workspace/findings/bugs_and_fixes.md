@@ -919,3 +919,29 @@ Somebody stepped in front while the tray rose (`FAULT=at_door`): waited, went on
 - **New address after a restart** (`.44`, then `.123`): the name `pi.mshome.net` always works with the hotspot of Windows.
 - Sources: Intel Community threads 110519 and 114135, flaviof.com "five wrong theories about a raspberry pi wifi problem" (power saving off made it faster but did not end the drops, a watchdog did help).
 **30 Dec, 19:05, first real drop:** the watchdog saw four missing answers from 19:04:55, connected again at 19:05:07, "not connected yet" at 19:05:28, then silent, so the connection was back. About 40 s. Whether anybody touched the laptop then is not known. The cause of the drop is still not proven.
+
+## F102: it hesitates beside things that do not walk (1 Jan 2027), cause measured, change proposed, NOT in the robot yet
+**Huy:** in the films of 1 Jan the robot is hesitant around obstacles and people.
+**Cause, from the recordings:** `decide.py` took the speed of a thing from two points 0.5 s apart. One hidden leg, or the clothes rack from another angle, moves the middle by 30 cm = 0.6 m/s "walking". In a laundry room with one real person, `box` had 161 different "persons" after the first 10 s. Nav2 itself wanted to drive all the time. Never seen in simulation: the rooms there have smooth boxes and no clothes rack.
+
+| Version of `speed()` | `box`, real recording: held back of 44.1 s, switches | `empty`, of 32.1 s | 400 meetings (used to choose): touched, smallest gap, not through |
+|---|---|---|---|
+| two points (now) | 7.3 s, 24 | 1.9 s, 8 | 0, 3.8 cm, 84 |
+| mean of two halves | person rule 1.0 s, 2 | person rule 0 s, 0 | 0, 4.3 cm, 61 |
+| the same, and only things on floor that was free before | person rule 1.0 s, 2 | person rule 0 s, 0 | **3 touched**, 37 (rejected) |
+| median of steps over 3 pictures | 2.3 s, 2 | 1.0 s, 0 | **1 touched**, 64 (rejected) |
+| **median of steps over 2 pictures (proposed)** | **2.3 s, 2** | **1.4 s, 2** | 0, 1.1 cm (robot stood), 74 |
+
+**600 new meetings, not used to choose:** now 2 touched, 122 not through, mean 23.4 s. Proposed: 1 touched, 96 not through, mean 22.8 s. 1 against 2 is luck, so: not worse as far as this shows, not "safer".
+**Whole delivery with the pretend robot and somebody who walks across (`people`), proposed version:** PASS, 83 s, 0.29 m or more from everything, one "stand still" per meeting and then "go on". One run.
+**Price:** notices somebody who starts to walk at 1 m/s after 0.55 s instead of 0.17 s.
+**Not shown:** driving time (the replay cannot), people with a walker or a wheelchair, the real robot. Two real recordings only.
+**Left over:** 2.3 s in `box` and 1.0 s in `empty` come from `guard()`, the distance keeper. Not touched: it is the part that protects people.
+Tools: `experiments/replay/replay.py` (real recording) and `experiments/delivery/try_decide.py` with `LEGS=1` (people). Steps: `instructions/hesitation_steps_for_huy.md`. Gemini 45 (would not average, wants a mask of the map) and 47 (claims must be smaller).
+
+## F103: "Load map" says 0 % although the robot stands right (1 Jan 2027, pretend robot on the Pi), fixed
+**Seen:** with the robot exactly at its start, the page refused the map: "0 % of the lidar points lie on a wall".
+**Cause, from reading `load()`:** it asked once, 3 s after loading. On the busy Pi there was no place on the map yet for the newest lidar picture, so `fit()` had no answer, and no answer was written as 0 %.
+**Fix:** `load()` in `day.py` asks for up to 15 s and takes the first answer of at least 70 %. Without any answer it says "nothing could be compared". Same Pi, same place after it: 100 %.
+**Not shown yet:** the same on the real robot.
+

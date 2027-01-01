@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ExcelBot 2026C, demo</title>
+<style>
+/* The demo for an audience: one state in large letters, the map, STOP. Colours and lettering as in screen.html. Words: words.py, DEMO */
+:root{color-scheme:light;--paper:#fff;--desk:#dfe3e5;--ink:#15181a;--thin:#c3c9cc;--soft:#50585d;--blue:#1457b8;--green:#0b7439;--red:#cc1414;--mark:#ffd21f;--wait:#c77f00;--u:clamp(7px,1vh,12px);--in:8px;--row:16px;--group:clamp(20px,3.6vh,40px);--back:#a3277f;--sign:Bahnschrift,"DIN Alternate","Roboto Condensed","Ubuntu Condensed",Ubuntu,"Arial Narrow",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;margin:0}body{background:var(--paper);color:var(--ink);font:23px/1.4 Ubuntu,Roboto,"Segoe UI",Arial,sans-serif;height:100dvh;display:grid;grid:1fr/minmax(360px,36%) 1fr}
+#side{display:flex;flex-direction:column;gap:var(--group);padding:var(--group) 2.2vw var(--group) 1.2vw;border-right:2px solid var(--ink);border-left:1.6vw solid transparent;overflow:auto;transition:border-color .2s}.bad #side{transition:none}
+h1{font:600 clamp(38px,min(4.6vw,7.5vh),92px)/1.05 var(--sign);text-wrap:balance}.wait #side{border-left-color:var(--wait)}.bad #side{border-left-color:var(--red)}.bad h1{color:var(--red)}
+#now{font:clamp(24px,2.1vw,42px)/1.1 var(--sign);margin-top:calc(var(--in) - var(--group));min-height:1.1em}#do{font-size:21px;color:var(--soft);margin-top:calc(var(--row) - var(--group))}#tests{color:var(--ink);font-size:20px;text-decoration:none;justify-self:start;align-self:flex-start;padding:10px 16px 10px 0;margin:-10px 0 calc(var(--row) - var(--group) - 10px)}#tests:hover{text-decoration:underline}#do:empty{display:none}
+#line{width:100%;height:clamp(172px,30vh,460px);flex:none}.run #line{height:clamp(172px,37vh,520px)}#line:not([hidden]){height:auto;aspect-ratio:430/282;max-height:42vh}#line text{font-family:var(--sign);font-variant-numeric:tabular-nums}
+/* four levels of text, each clearly smaller: title, what it does now, rows and buttons, details (18 to 20 px) */
+/* the sign: the phone on the robot, /demo?sign */
+.sign{overflow:hidden;display:grid;grid:1fr/1fr;background:var(--soft);color:#fff}.sign #side{border:0;display:grid;place-content:center;text-align:center}.sign #side>:not(h1),.sign #map{display:none!important}.sign h1,.sign.wait h1,.sign.bad h1{line-height:.95;margin:0;background:none;box-shadow:none;color:inherit!important;min-height:0}.sign.s1{background:var(--blue)}.sign.s3{background:var(--back)}.sign.s4{background:var(--green)}.sign.wait{background:var(--mark);color:var(--ink)}.sign.bad{background:var(--red);color:#fff}
+#stops{display:grid;gap:var(--row)}#stops:empty{display:none}#stops button{display:flex;gap:16px;align-items:center;border:1px solid #7b858a;min-height:64px;padding:12px 16px;text-align:left;font-weight:400}#stops button::before{content:'';width:22px;height:22px;border:2px solid var(--ink);border-radius:50%;flex:none}#stops .on{font-weight:700;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}#stops .on::before{background:radial-gradient(var(--ink) 45%,#fff 52%)}#stops span{margin-left:auto;color:var(--soft);font:20px Ubuntu,Arial,sans-serif}#keys .red{color:var(--red);border:1px solid #7b858a;font-weight:400}#stops label{font-size:20px;display:grid;gap:var(--in)}
+#keys{display:grid;gap:var(--row)}#keys:empty{display:none}#keys.two{grid-template-columns:1fr 1fr}#keys.two button{padding:14px 6px;font-size:clamp(20px,1.6vw,30px)}button{font:700 clamp(23px,1.7vw,32px) var(--sign);color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:3px;padding:16px 22px;cursor:pointer;touch-action:manipulation}button{transition:background-color .15s,opacity .15s}button:disabled,button:disabled:hover{background:#eceff0;border-color:#eceff0;color:#98a1a6;cursor:default}button:focus-visible,input:focus-visible{outline:4px solid var(--blue);outline-offset:2px}.go{background:var(--green);border-color:var(--green);color:#fff}input{font:inherit;padding:12px;border:2px solid var(--ink);width:100%}
+#foot{position:sticky;bottom:calc(-1*var(--group));background:var(--paper);padding:var(--row) 0 var(--group);margin:auto 0 calc(-1*var(--group));z-index:1;display:flex;gap:18px;align-items:center}#clock{font:600 clamp(22px,1.8vw,36px) var(--sign);font-variant-numeric:tabular-nums;white-space:pre}#stats{font-size:20px}#stats summary{cursor:pointer;padding:10px 0 10px 22px;font-family:var(--sign);list-style:none;position:relative}#stats summary::-webkit-details-marker{display:none}#stats summary::before{content:'';position:absolute;left:0;top:50%;border:7px solid transparent;border-left:11px solid var(--ink);border-right:0;transform:translateY(-50%);transition:transform .15s}#stats[open] summary::before{transform:translate(1.5px,-50%) rotate(90deg)}#stats summary:focus-visible{outline:4px solid var(--blue)}#stats table{width:100%;border-collapse:collapse}#stats td{border-top:1px solid var(--thin);padding:10px 0;vertical-align:top}#stats td+td{text-align:right;white-space:nowrap;padding-left:16px;font-variant-numeric:tabular-nums}#stats small{display:block;font-size:18px;color:var(--soft)}#stats .no{color:var(--red);font-weight:700}
+#stop{background:var(--red);border-color:var(--red);color:#fff;font-size:34px;padding:calc(1.6*var(--u)) 20px;flex:1}[hidden]{display:none!important}
+#map{position:relative;background:var(--desk);min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%}.old canvas,.old #line,.old #clock{opacity:.35}
+#alarm{position:fixed;inset:0;background:var(--red);color:#fff;display:grid;place-content:center;gap:30px;text-align:center;font:700 clamp(38px,8vw,110px)/1.1 var(--sign);z-index:9;padding:20px}
+@media(max-width:800px){.wait{border-top:8px solid var(--wait)}.bad{border-top:8px solid var(--red)}#foot{margin:0!important}body{display:flex;flex-direction:column;font-size:18px;height:auto;min-height:100dvh}h1,#tests,#now,#do,#line,#stops,#keys,#foot{flex:none}#tests{order:0;margin:6px 16px 0}#side{border:0;padding:16px;gap:12px;overflow:visible;display:contents}h1{order:0;margin:8px 16px 8px;min-height:0;font-size:36px}#now,#do{order:1;margin:0 16px 8px}#do{margin-top:8px}#line,#stops{order:2;margin:16px 16px 8px;width:auto;align-self:stretch}#line{height:200px}#keys{order:3;margin:16px 16px 24px}#map{order:4;flex:1 0 42vh}#stats{order:3;flex:none;margin:0 16px 16px}#foot{order:5;padding:10px 16px;position:sticky;bottom:0;background:var(--paper);border-top:2px solid var(--ink);z-index:2}}
+@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
+</style></head><body>
+<section id="side"><a id="tests">‹ Menu</a><h1 aria-live="polite"></h1><p id="now"></p><p id="do"></p><svg id="line"></svg><div id="stops"></div><div id="keys"></div><details id="stats" hidden><summary>Statistics</summary><table></table></details><div id="foot"><span id="clock"></span><button id="stop" hidden>STOP</button></div></section>
+<section id="map"><canvas></canvas></section>
+<div id="alarm" hidden><b></b><button onclick="post({ok:1})">Motor power is off</button></div>
+<script>
+const $ = q => document.querySelector(q), sleep = ms => new Promise(r => setTimeout(r, ms))
+let key = location.hash.slice(1) || localStorage.key_ || ''; localStorage.key_ = key; $('#tests').href = '/#' + key
+const SIGN = location.search == '?sign', EDIT = location.search == '?stops', COLOUR = ['#15181a', '#1457b8', '#15181a', '#a3277f', '#a3277f'], clock = s => `${s / 60 | 0}:${String((s | 0) % 60).padStart(2, '0')}`
+const SLOW_M = 1.5, FAST = .4, SLOW = .13       // for the arrival time. The last 1.5 m are slow (deliver.py: APPROACH). Average speeds in m/s measured with the pretend robot, stops included
+let trip = {way: [], time: []}, tripAt = 0
+let gave = [0, '']        // when it last gave way, and how
+let choose = false, add = null, view = null        // choosing a stop. A new one: {at: [x, y, degrees], name, tag}. view: metres on the map from a tap
+let stopLost = 0          // when STOP was pressed and did not arrive
+let now = {}, info = {stages: [], missing: [], stops: [], stop: 0}, room = {}, roomN = -1, wall = null, wasTest, lastOk = 0, drawn = ''
+async function get(path, body) {
+  const r = await fetch(path, {method: body ? 'POST' : 'GET', headers: {'X-Key': key}, body: body && JSON.stringify(body), signal: AbortSignal.timeout(2000)})
+  if (r.status == 403) { key = localStorage.key_ = prompt('Enter the six-digit code printed by ~/t') || ''; throw 'key' }
+  return r.json()
+}
+const post = b => get('/do', b).catch(() => 0), answer = a => post({answer: a})
+const button = (text, todo, cls = '') => { const b = document.createElement('button'); b.textContent = text; b.className = cls; b.onclick = () => { if (todo() === false) return; b.disabled = true; if (b.nextSibling) b.nextSibling.disabled = false; setTimeout(() => { drawn = '' }, 1500) }; return b }
+async function loop() {
+  for (;;) {
+    try {
+      now = await get('/now'); lastOk = Date.now(); glide(now.live?.at)
+      if (now.test !== wasTest || !now.test && Math.random() < .1) { info = await get('/words'); if (now.test && now.test !== wasTest) { trip = {way: [], time: []}; stopLost = 0 } wasTest = now.test }
+      if (now.map_n != roomN) { room = await get('/map'); wall = null; if (room.png) await walls(); roomN = now.map_n }
+      if (now.phase && !SIGN && Date.now() - tripAt > (now.test ? 900 : 5000)) { trip = await get('/trip'); tripAt = Date.now() }
+    } catch (e) { }
+    show(); paint(); await sleep(now.test ? 200 : 600)
+  }
+}
+// between two messages (200 ms) the robot moves on evenly. A jump of the map is shown as a jump
+let way = null
+function pose() { if (!way) return null; const k = Math.min(1, (performance.now() - way.t) / 260), turn = ((way.to[2] - way.from[2]) % 360 + 540) % 360 - 180; return [way.from[0] + k * (way.to[0] - way.from[0]), way.from[1] + k * (way.to[1] - way.from[1]), way.from[2] + k * turn] }
+function glide(at) { if (!at) { way = null; return } const p = pose(); if (way && at.every((v, i) => v == way.to[i])) return; way = {from: p && Math.hypot(at[0] - p[0], at[1] - p[1]) < .4 ? p : at, to: at, t: performance.now()} }
+let even = 0; (function frame() { if (way && ++even % 2 && performance.now() - way.t < 300) paint(); requestAnimationFrame(frame) })()
+const fade = (...q) => { for (const e of q) e.animate([{opacity: .2}, {opacity: 1}], {duration: 200, easing: 'ease-out'}) }
+// ---------- the state: what, and one button when a person must act ----------
+function show() {
+  const c = now.card, lost = lastOk && Date.now() - lastOk > 2000, old = now.test && now.live && now.time - now.live_at > 2, moving = [1, 3].includes(now.phase?.[0])
+  let title, text = '', cls = '', keys = [], list = []
+  if (stopLost && now.test) [title, text, cls] = ['STOP not received', 'Press the red button on the robot.', 'bad']
+  else if (!lastOk) title = performance.now() > 1000 ? 'Connecting' : ''
+  else if (lost) [title, text, cls] = ['Connection lost', now.test ? 'The robot is still running. To stop it, press the red button.' : '', 'bad']
+  else if (old) [title, cls] = ['No robot data', 'bad']
+  else if (c?.kind == 'step') {
+    const hold = now.live?.hold != null
+    const says = now.live?.says; if (says) gave = [Date.now(), says.replace('Person comes: ', '')]; const giving = Date.now() - gave[0] < 1500       // shown for 1.5 s at least, else nobody can read it
+    title = hold ? 'Paused' : giving && moving && !/^(Way|Block|Fault|Stop|Cannot)/.test(c.text) ? info.person : (now.phase?.[1] || c.title).replace('{stop}', stopName())
+    keys = c.tap ? [[c.tap, 'go']] : (c.keys || []).map(([a, t]) => [t, a])
+    cls = /^(Fault|Stop)/.test(c.text) ? 'bad' : hold || title == info.person || /block|obstruct/i.test(title) ? 'wait' : ''
+    if (moving && cls != 'bad' && (hold || now.live?.route?.length > 1)) keys = [hold ? ['Continue', 'continue'] : ['Pause', 'pause']]
+    if (now.phase?.[0] == 1 && cls != 'bad') keys.push(['Return to start', () => post({stop: 1})])
+    if (keys.length && !moving || cls == 'bad') text = c.do?.join(' ') || ''
+  } else if (c) {
+    title = c.title; text = [...(c.do || []), c.look].filter(Boolean).join(' ')
+    keys = c.buttons ? c.buttons.map(([a, t]) => [t, a]) : c.kind == 'yes' ? [[c.yes || 'Yes', 'y'], [c.no || 'No', 'n']] : c.kind == 'ok' ? [[c.yes || 'OK', '']] : []
+    if (['number', 'text'].includes(c.kind)) keys = [['Save', null]]
+    if (c.kind == 'drive') text = 'Go to "Robot tests" to continue.'
+  } else if (now.test) title = now.test == 'demo' ? 'Preparing' : 'Test in progress'
+  else if (now.problem && now.phase?.[1] == 'Stopped') { title = 'Run ended'; text = info.stopped; cls = 'bad'; keys = [['Close', () => { now.phase = null; post({ok: 1}) }]] }
+  else if (now.problem) { title = now.problem.title; text = now.problem.do.join(' '); cls = 'bad'; keys = [['Close', () => post({ok: 1})]] }
+  else if (info.missing.length && !(info.saved && info.missing.length == 1 && !info.stops.length)) { title = 'Not ready'; text = 'Required tests: ' + info.missing.join(', ') + '.' }
+  else if (info.missing.length) { title = 'No map loaded'; keys = [['Load map', () => post({start: 'load', demo: 1})]] }
+  else if (add) {
+    title = !add.at ? 'Tap the position on the map' : add.at.length < 3 ? 'Tap the direction the robot faces' : 'Name the location'; text = add.at?.length == 2 ? 'Aim at the AprilTag if there is one.' : add.note || ''
+    keys = [...(add.at?.length == 3 ? [['Save location', saveStop]] : []), ['Cancel', () => { add = null; drawn = ''; show() }]]
+  }
+  else if (EDIT) {
+    title = 'Locations'; list = info.stops
+    keys = [['Add location', () => { add = {}; drawn = ''; show() }], ...(info.stops.length > 1 && info.stops[info.stop] ? [['Remove ' + info.stops[info.stop].name, () => confirm(`Remove ${info.stops[info.stop].name}?`) && keep(info.stops.filter((_, i) => i != info.stop), 0), 'red']] : [])]
+  }
+  else if (info.stops.length && (choose || !now.phase)) {
+    title = info.stops.length > 1 ? 'Choose a location' : 'Ready'; list = info.stops
+    keys = [[`Run to ${info.stops[info.stop].name}`, () => { choose = false; post({start: 'demo', demo: 1}) }]]
+  }
+  else { title = now.phase?.[1] || 'Ready'; keys = [['Run again', () => post({start: 'demo', demo: 1})], ...(info.stops.length ? [['Change location', () => { choose = true; drawn = ''; show() }]] : [])] }
+  if (SIGN) {
+    if (lost || old) [title, cls] = ['', '']       // never an old state on the robot
+    else title = cls == 'bad' ? info.sign?.bad : cls == 'wait' ? info.sign?.[title == info.person ? 'person' : 'wait'] : /^Returned/.test(now.phase?.[1]) ? info.sign?.home : now.phase ? info.sign?.[now.phase[0]] : 'Ready'
+    text = ''; keys = []
+  }
+  document.body.className = [now.test ? 'run' : '', cls, lost || old ? 'old' : '', SIGN ? 'sign s' + (title && now.phase?.[0]) : ''].join(' ')
+  const v = now.live?.v, pace = v ? Math.hypot(v[0], v[1]) : 0; const says = c?.kind == 'step' && moving && cls != 'bad'; $('#now').hidden = !says; $('#now').textContent = title == info.person ? info.gives?.[gave[1]] || '' : title == 'Paused' ? '' : 'Autonomous, ' + (pace >= .05 ? pace.toFixed(1) + ' m/s' : Math.abs(v?.[2] || 0) > .05 ? 'turning' : 'standing')
+  $('#map').style.cursor = add ? 'crosshair' : ''
+  $('#stop').hidden = !now.test; $('#tests').hidden = !!now.test; $('#alarm').hidden = !now.alarm; $('#alarm b').textContent = now.alarm || ''
+  const s = now.began ? (now.test ? now.time : now.phase?.[2] ?? now.time) - now.began : 0, T = trip.time; $('#clock').textContent = now.began && now.test ? `${clock(s)}   ${(now.live?.gone ?? T[T.length - 1]?.[1] ?? 0).toFixed(1)} m` : ''
+  $('#foot').hidden = !now.test && !$('#clock').textContent
+  metro(cls); stats(!now.test && !EDIT && !choose && now.phase && now.stats)
+  $('#line').toggleAttribute('hidden', EDIT || choose || !now.phase && !now.test); if (now.test) choose = false, add = null
+  const sign = JSON.stringify([list, info.stop, title, text, cls, keys.map(k => k[0]), now.phase?.[0], c, info.stages]); if (sign == drawn || add?.at?.length == 3 && $('#name')) return; drawn = sign         // never over what somebody types
+  if ($('h1').textContent != title && cls != 'bad') fade($('h1'), $('#stops'), $('#keys')); $('h1').textContent = title;      // faults and STOP: at once
+  $('h1').style.fontSize = SIGN ? `min(${(160 / Math.max(4, ...title.split(' ').map(w => w.length))).toFixed(1)}vw, ${title.includes(' ') ? 44 : 80}vh)` : ''; $('#do').textContent = text
+  $('#stops').replaceChildren(...list.map((q, i) => { const b = button(q.name, () => keep(null, i), i == info.stop ? 'on' : ''), t = document.createElement('span'); t.textContent = q.tag ? 'Tag ' + q.tag : ''; b.append(t); return b }))
+  if (add?.at?.length == 3) $('#stops').innerHTML = '<label>Name<input id="name" maxlength="14"></label><label>AprilTag number, if there is one<input id="tag" inputmode="numeric"></label>'
+  const box = document.createElement('input'); $('#keys').replaceChildren(...(keys[0]?.[1] === null ? [box] : []), ...keys.map(([t, a, look], i) => button(t, typeof a == 'function' ? a : () => answer(a ?? box.value.trim()), look || (i || /Pause|Return|Cancel|Close/.test(t) ? '' : 'go'))))
+  $('#keys').className = keys.length == 2 && (moving && now.test || !now.test && !EDIT && now.phase) ? 'two' : ''
+  if (c?.kind == 'step' && !moving) [...$('#keys').children].slice(1).forEach(b => b.disabled = true)         // one after the other
+}
+// the line with three stops, as in a metro: where it is between them, when it was there, when it comes
+function left() {        // metres of the route that are still ahead. No route (it turns into the dock): null
+  const r = now.live?.route, at = now.live?.at; if (!at || !(r?.length > 1)) return null
+  const d = r.map(p => Math.hypot(p[0] - at[0], p[1] - at[1])), n = d.indexOf(Math.min(...d)); let m = d[n]; for (let i = n + 1; i < r.length; i++) m += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); return m
+}
+const ICON = ['M3,8 L12,3 L21,8 V17 L12,22 L3,17 Z M3,8 L12,13 L21,8 M12,13 V22', 'M6,22 V3 M6,4 H20 L16,8.5 L20,13 H6', 'M2,12 L12,3 L22,12 M5,10 V21 H19 V10']       // box, flag, house: on the line and on the map, 24 x 24
+const stopName = () => info.stops[info.stop]?.name || info.stages[1] || '', esc = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`)
+const soon = s => s < 60 ? s + ' s' : clock(s)
+function metro(cls) {
+  const T = trip.time, s = now.phase?.[0] ?? -1, W = 430, y = [32, 140, 248], leg = k => { const q = T.filter(r => r[2] == k); return q.length ? q : null }, part = (k, m) => { const q = leg(k), gone = q ? (now.test && now.live ? now.live.gone : q[q.length - 1][1]) - q[0][1] : 0; return gone / Math.max(gone + m, .1) }
+  const rest = now.test ? left() : null, far = [1, 3].map(k => { const q = leg(k); return q ? ((s == k ? now.live?.gone : null) ?? T.find(r => r[2] > k)?.[1] ?? q[q.length - 1][1]) - q[0][1] : null })
+  const at = s < 1 ? y[0] : s == 1 ? y[0] + 108 * part(1, rest ?? 9) : s == 2 ? y[1] : s == 3 ? y[1] + 108 * (rest == null ? .95 : part(3, rest)) : y[2]
+  const eta = (s == 1 || s == 3) && rest != null && !cls ? Math.max(5, 5 * Math.ceil((Math.max(0, rest - SLOW_M) / FAST + Math.min(rest, SLOW_M) / SLOW) / 5)) : null
+  const reached = T.some(r => r[2] == 2), when = k => { const q = T.find(r => r[2] >= k); return q ? clock(q[0]) : '' }, times = [s >= 1 ? when(1) : '', s >= 2 ? reached ? when(2) : 'skipped' : s == 1 && eta ? `in ${soon(eta)}` : '', s >= 4 ? clock(now.phase[2] - now.began) : s == 3 && eta ? `in ${soon(eta)}` : '']
+  const pause = /^Way/.test(now.card?.text) ? 10 : /^Blocked/.test(now.card?.text) ? 60 : 0; if (pause && (s == 1 || s == 3)) times[(s + 1) / 2] = `retry in ${Math.max(0, Math.ceil(pause - now.time + now.phase[2]))} s`
+  if (now.live?.hold != null && (s == 1 || s == 3)) times[(s + 1) / 2] = `${Math.max(0, Math.ceil(30 - now.live.hold))} s left`       // Nav2 waits 30 s without movement
+  const bar = (a, b, col) => `<path d="M32,${a} V${b}" stroke="${col}" stroke-width="12"/>`
+  $('#line').setAttribute('viewBox', `0 0 ${W} 282`); $('#line').setAttribute('preserveAspectRatio', 'xMinYMid meet')
+  $('#line').innerHTML = bar(y[0], y[2], '#868f94') + (s >= 1 ? bar(y[0], Math.min(at, y[1]), COLOUR[1]) : '') + (s >= 3 ? bar(y[1], at, COLOUR[3]) : '')
+    + y.map((v, i) => `<circle cx="32" cy="${v}" r="25" fill="${s >= 2 * i && (i != 1 || reached) ? '#15181a' : '#fff'}" stroke="${s >= 2 * i ? '#15181a' : '#6f797e'}" stroke-width="4"/><path transform="translate(18 ${v - 14.5}) scale(1.17)" d="${ICON[i]}" fill="none" stroke="${s >= 2 * i && (i != 1 || reached) ? '#fff' : '#50585d'}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="74" y="${v + 9}" font-size="27" font-weight="600" fill="${s >= 2 * i || s == 2 * i - 1 ? '#15181a' : '#50585d'}">${esc(i == 1 ? stopName() : info.stages[i] || '')}</text><text x="${W - 4}" y="${v + 9}" text-anchor="end" ${/^in|left$|^retry/.test(times[i]) ? 'font-size="27" font-weight="700"' : 'font-size="27"'} fill="#15181a">${times[i]}</text>`).join('')
+    + far.map((m, i) => m == null ? '' : `<text x="74" y="${y[i] + 62}" font-size="22" font-weight="600" fill="${COLOUR[2 * i + 1]}">${m.toFixed(1)} m</text>`).join('')
+    + (s == 1 || s == 3 ? `<rect x="20" y="${Math.min(Math.max(at, y[(s - 1) / 2] + 38), y[(s + 1) / 2] - 38) - 12}" width="24" height="24" rx="5" fill="#15181a" stroke="#fff" stroke-width="2"/>` : '')
+}
+// ---------- the drop-down at the end: value, limit, kept or not ----------
+let counted = ''
+function stats(rows) {
+  $('#stats').hidden = !rows; if (!rows) return
+  const T = trip.time, gave = T.filter((q, i) => q[3] && !T[i - 1]?.[3]).length, all = [...rows, [info.stats?.gave, String(gave), null, null]], text = JSON.stringify(all); if (text == counted) return; counted = text
+  $('#stats table').innerHTML = all.map(([name, value, limit, ok]) => `<tr><td>${esc(name || '')}${/\d/.test(limit || '') ? `<small>${esc(info.stats?.max + limit)}</small>` : ''}</td><td class="${ok === false ? 'no' : ''}">${esc(value)}${ok == null ? '' : ok ? ' ✓' : ' ✗'}</td></tr>`).join('')
+}
+// ---------- the stops ----------
+async function keep(stops, chosen) { await post({stops, chosen}); info = await get('/words').catch(() => info); drawn = ''; show() }
+function saveStop() {
+  const name = $('#name').value.trim(), tag = $('#tag').value.trim(); if (!name || info.stops.some(q => q.name == name)) { $('#name').focus(); $('#name').placeholder = 'Enter a new name'; $('#name').value = ''; return false }
+  if (tag && (!/^\d+$/.test(tag) || tag == 0 || info.stops.some(q => q.tag == tag))) { $('#tag').value = ''; $('#tag').placeholder = tag == 0 ? 'Tag 0 is for the start only' : 'Number already used or not valid'; $('#tag').focus(); return false }
+  const stops = [...info.stops, {name, tag, at: add.at}]; add = null; keep(stops, stops.length - 1)
+}
+$('#map').onclick = e => {
+  if (now.test || !view || !wall || add?.at?.length == 3) return; const [x, y] = view(e.offsetX * devicePixelRatio, e.offsetY * devicePixelRatio)
+  if (!add) { const i = info.stops.findIndex(q => Math.hypot(q.at[0] - x, q.at[1] - y) < .4); if (i >= 0) { choose = true; keep(null, i) } return }
+  if (!add.at) { if (free(x, y, .42)) add = {at: [x, y]}; else add = {note: 'Too close to a wall. Required: 42 cm.'} }
+  else if (add.at.length == 2) add.at.push(Math.atan2(y - add.at[1], x - add.at[0]) * 180 / Math.PI)
+  drawn = ''; show(); paint()
+}
+$('#stop').onclick = async () => { const ok = await get('/do', {stop: now.card?.kind == 'step' ? 2 : 1}).catch(() => 0); stopLost = ok ? 0 : Date.now() }
+onkeydown = e => { if (e.key == ' ' && now.test && !SIGN && e.target.tagName != 'INPUT') { e.preventDefault(); $('#stop').click() } }
+// ---------- the map: walls, where it wants to go, where it has been, and what stands or walks there that is not on the map ----------
+async function walls() {
+  const im = new Image(); im.src = 'data:image/png;base64,' + room.png; await im.decode()
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); wall = {im, d: g.getImageData(0, 0, c.width, c.height).data}
+}
+function free(x, y, gap) {        // true = the map is white here, and no wall within `gap` metres
+  const w = wall.im.width, h = wall.im.height, r = Math.ceil(gap * w / room.w), i = (x - room.x) / room.w * w | 0, j = h - 1 - ((y - room.y) / room.h * h | 0)
+  for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const k = 4 * ((j + b) * w + i + a); if (i + a < 0 || i + a >= w || j + b < 0 || j + b >= h || wall.d[k + 3] == 0 || wall.d[k] < 128) return false }
+  return true
+}
+function paint() {
+  const c = $('canvas'), W = c.width = c.clientWidth * devicePixelRatio, H = c.height = c.clientHeight * devicePixelRatio, g = c.getContext('2d'); if (!wall) return
+  const z = Math.min(W / (room.w + .6), (H - 100 * devicePixelRatio) / (room.h + .1)), X = x => W / 2 + (x - room.x - room.w / 2) * z, Y = y => H / 2 - (y - room.y - room.h / 2) * z, at = pose(), goal = info.stops[info.stop]?.at || now.goal, q = Math.max(.02 * z, 2)
+  const line = (p, col, wide, dash = []) => { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.strokeStyle = col; g.lineWidth = wide * q; g.setLineDash(dash.map(d => d * q)); g.stroke(); g.setLineDash([]) }
+  const name = (t, x, y) => { g.font = `600 ${Math.max(.2 * z, 20 * devicePixelRatio)}px Ubuntu,Arial,sans-serif`; g.textAlign = 'center'; g.lineWidth = .06 * z; g.strokeStyle = '#fff'; g.strokeText(t, X(x), Y(y)); g.fillStyle = '#15181a'; g.fillText(t, X(x), Y(y)) }
+  view = (px, py) => [(px - W / 2) / z + room.x + room.w / 2, (H / 2 - py) / z + room.y + room.h / 2]
+  g.lineJoin = g.lineCap = 'round'; g.imageSmoothingEnabled = false; g.drawImage(wall.im, X(room.x), Y(room.y + room.h), room.w * z, room.h * z)
+  if (!EDIT && !choose && (now.phase || now.test)) for (const s of [1, 3]) {        // the way out and the way back, with an arrowhead every 2 m. Out is broad, back is thin: both stay visible on the same way
+    const p = trip.way.filter(r => r[2] == s); if (p.length < 2) continue; if (s == 3) line(p, '#fff', 5); line(p, s == 1 ? '#4f83cc' : COLOUR[3], s == 1 ? 7 : 2.5)
+    for (let i = 1, d = 1; i < p.length; i++) { d += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (d < 2 || i < 3) continue; d = 0
+      const a = Math.atan2(p[i][1] - p[i - 3][1], p[i][0] - p[i - 3][0]), t = w => [p[i][0] + Math.cos(a + w) * .16, p[i][1] + Math.sin(a + w) * .16]; line([t(2.5), p[i], t(-2.5)], COLOUR[s], 3) }
+  }
+  if (now.test && at && [1, 3].includes(now.phase?.[0]) && now.live.route?.length > 1) {        // only what is still ahead
+    const r = now.live.route, d = r.map(p => Math.hypot(p[0] - at[0], p[1] - at[1])), n = d.indexOf(Math.min(...d)); line([at, ...r.slice(n + 1)], COLOUR[now.phase[0]], 2.5, [1, 8])
+  }
+  const sign = (i, x, y, col = '#15181a') => { const r = Math.max(.26 * z, 15 * devicePixelRatio); g.beginPath(); g.arc(X(x), Y(y), r, 0, 7); g.fillStyle = col; g.fill(); g.save(); g.translate(X(x) - .6 * r, Y(y) - .62 * r); g.scale(r / 20, r / 20); g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.stroke(new Path2D(ICON[i])); g.restore() }
+  sign(now.phase?.[0] >= 3 ? 2 : 0, 0, 0)
+  const side = at => EDIT && Math.sin((at[2] || 0) * Math.PI / 180) > .3 ? -.5 : .4       // the name is not on the line that shows where it faces
+  if (!now.test) for (const [i, q] of info.stops.entries()) if (i != info.stop) { sign(1, q.at[0], q.at[1], '#6f797e'); name(q.name, q.at[0], q.at[1] + side(q.at)) }
+  if (goal) { sign(1, goal[0], goal[1]); name(stopName(), goal[0], goal[1] + side(goal)) }
+  if (EDIT && !now.test) for (const q of info.stops) { const a = q.at[2] * Math.PI / 180; line([.34, .7].map(d => [q.at[0] + Math.cos(a) * d, q.at[1] + Math.sin(a) * d]), '#15181a', 3); line([2.6, 0, -2.6].map(t => [q.at[0] + Math.cos(a) * .7 - (t && .17 * Math.cos(a + t / 4)), q.at[1] + Math.sin(a) * .7 - (t && .17 * Math.sin(a + t / 4))]), '#15181a', 3) }       // where it faces there, with an arrowhead
+  if (add?.at) { sign(1, add.at[0], add.at[1], '#1457b8'); if (add.at.length == 3) { const a = add.at[2] * Math.PI / 180, p = d => [add.at[0] + Math.cos(a) * d, add.at[1] + Math.sin(a) * d]; line([p(.3), p(.8)], '#1457b8', 3) } }
+  name('Start', 0, -.5)
+  const mx = X(room.x + room.w) - z, my = Math.min(Y(room.y) + 44 * devicePixelRatio, H - 14 * devicePixelRatio); g.strokeStyle = g.fillStyle = '#15181a'; g.lineWidth = 2 * devicePixelRatio; g.beginPath(); const u = devicePixelRatio; g.moveTo(mx, my - 6 * u); g.lineTo(mx, my); g.lineTo(mx + z, my); g.lineTo(mx + z, my - 6 * u); g.stroke(); g.textAlign = 'right'; g.fillText('1 m', mx - 8 * u, my + 6 * u)       // to compare the map with the room
+  if (at && now.test) {
+    const a = at[2] * Math.PI / 180; g.fillStyle = '#cc1414'
+    const red = (now.live.seen || []).filter(([u, v]) => free(u, v, .2)), far = p => Math.hypot(p[0] - at[0], p[1] - at[1]), first = red.slice().sort((p, q) => far(p) - far(q))[0]
+    for (const [u, v] of red) { g.beginPath(); g.arc(X(u), Y(v), .07 * z, 0, 7); g.fill() }
+    if (first && red.filter(p => Math.hypot(p[0] - first[0], p[1] - first[1]) < .5).length > 3) name('Obstacle', first[0], first[1] - .5)
+    if (now.test) {        // pale: the 0.35 m that decide.py keeps between the robot and somebody who walks (GAP_WALKING). True size. Things and walls may be closer
+      g.save(); g.translate(X(at[0]), Y(at[1])); g.rotate(-a); g.beginPath(); g.roundRect(-.57 * z, -.55 * z, 1.14 * z, 1.1 * z, .35 * z); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#edf0f1'; g.fill(); g.strokeStyle = '#a3acb1'; g.lineWidth = 2.5 * devicePixelRatio; g.setLineDash([10 * devicePixelRatio, 8 * devicePixelRatio]); g.stroke(); g.restore()
+    }
+    g.save(); g.translate(X(at[0]), Y(at[1])); g.rotate(-a); const big = Math.max(1.25, 17 * devicePixelRatio / (.22 * z)); g.scale(big, big); g.fillStyle = '#15181a'; g.strokeStyle = '#fff'; g.lineWidth = .05 * z; g.strokeRect(-.22 * z, -.2 * z, .44 * z, .4 * z); g.fillRect(-.22 * z, -.2 * z, .44 * z, .4 * z); g.beginPath(); g.moveTo(.05 * z, -.11 * z); g.lineTo(.16 * z, 0); g.lineTo(.05 * z, .11 * z); g.strokeStyle = '#fff'; g.lineWidth = .05 * z; g.stroke()
+    const v = now.live.v, pace = v ? Math.hypot(v[0], v[1]) : 0       // the arrow: where it moves, which for mecanum wheels is not always where it looks
+    if (pace > .05) { const w = Math.atan2(-v[1], v[0]), l = .35 + .8 * pace; g.rotate(w); g.beginPath(); g.moveTo(.3 * z, 0); g.lineTo((.3 + l) * z, 0); g.moveTo((.3 + l - .14) * z, -.14 * z); g.lineTo((.3 + l) * z, 0); g.lineTo((.3 + l - .14) * z, .14 * z); for (const [q, w] of [['#fff', .13], ['#c77f00', .07]]) { g.strokeStyle = q; g.lineWidth = w * z; g.stroke() } }
+    g.restore()
+  }
+}
+loop()
+</script></body></html>

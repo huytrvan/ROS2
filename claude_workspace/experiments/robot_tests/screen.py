@@ -2,37 +2,41 @@
 """The tests as a web page, for a phone or a laptop. ~/t starts it and prints the address.
 
     words.py      every sentence      <- change words here
-    screen.html   the page, pictures  <- change the look here
+    menu.html     the first page: one line for each job
+    screen.html   the page of the tests, pictures, at /robot      <- change the look here
+    demo.html     the page for the demo, at /demo. /demo?stops = name the stops, /demo?sign = a phone on the robot
     day.py        the tests           <- change a test here
     screen.py     this file: runs `day.py NAME`, shows its cards on the page, hands the answers back
 
 day.py prints a line that starts with @ for everything the page must show. An answer is one line to its keyboard.
 STOP on the page is Ctrl+C. That also works when a test hangs, because every test is its own program."""
-import json, os, re, signal, socket, subprocess, sys, threading, time
+import json, math, os, re, signal, socket, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import day, words
 
 PORT = int(os.environ.get('SCREEN_PORT', 8080))
 BOOT = open('/proc/sys/kernel/random/boot_id').read().strip()
-now = dict(test=None, card=None, live=None, map_n=0, goal=None, hint=None, alarm=None, problem=None, last='')     # what the page shows now
+now = dict(test=None, card=None, live=None, live_at=0, since=0, began=None, phase=None, stopping=False, map_n=0, goal=None, hint=None, alarm=None, problem=None, last='')     # what the page shows now
 log, room, child = [], {}, None
+trip = dict(way=[], time=[])        # a delivery: [x, y, stage] every 5 cm, and [seconds, metres, stage, gives way] every half second
 lock = threading.Lock()
 
 
-def start(name):
-    """Runs one test. Only one at a time"""
+def start(name, demo=False):
+    """Runs one test. Only one at a time. demo: for the page /demo, without questions about the result"""
     global child
     with lock:
         if child and child.poll() is None or name not in (*words.TESTS, 'off'):
             return
-        now.update(test=name, card=None, live=None, hint=None, alarm=None, problem=None, last='')
+        now.update(test=name, since=time.time(), began=None, phase=None, stats=None, stopping=False, card=None, live=None, hint=None, alarm=None, problem=None, last='')
         log.clear()
+        trip.update(way=[], time=[])
         if name in ('map', 'start', 'lidar'):
             now.update(map_n=now['map_n'] + 1, goal=None)
             room.clear()
         child = subprocess.Popen([sys.executable, '-u', f'{day.HERE}/day.py', name], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace',
-                                 start_new_session=True, env={**os.environ, 'SCREEN': '1'})
+                                 start_new_session=True, env={**os.environ, 'SCREEN': 'demo' if demo else '1'})
     threading.Thread(target=listen, args=(child, name), daemon=True).start()
 
 
@@ -51,13 +55,34 @@ def listen(p, name):
             now['hint'] = [time.time(), what['hint']]
         else:
             now.update(what)
+            follow(what)
     failed, said = p.wait() != 0, ' '.join(log[-4:])
     if failed:
-        title, do = next(((t, d) for part, t, d in words.PROBLEMS if re.search(part, said)), ('The test stopped', [now['last']]))
+        title, do = next(((t, d) for part, t, d in words.PROBLEMS if re.search(part, said)), ('Test stopped', [now['last']]))
         now['problem'] = dict(title=title, do=do, test=name)
     elif name == 'check':
         day.save_state(checked=BOOT)
     now.update(test=None, card=None, live=None)
+    if room:
+        with open(f'{day.RESULTS}/room.json', 'w') as f:       # the picture of the map, for this page after a restart of screen.py
+            json.dump(room, f)
+
+
+def follow(what):
+    """For the demo page: the stage of the delivery, and the trip so far"""
+    live, card = what.get('live') or {}, what.get('card') or {}
+    if card.get('kind') == 'step' and not (now['stopping'] and not card['text'].startswith('Stopped')):      # a STOP is two Ctrl+C: between them it wants to go home
+        now['began'] = now['began'] or time.time()
+        stage, text = next(((s, t) for step, s, t in words.DEMO if card['text'].startswith(step)), (None, card['title']))
+        now['phase'] = [now['phase'][0] if stage is None and now['phase'] else stage or 0, text, time.time()]
+    if live:
+        now['live_at'] = time.time()
+    if live.get('at') and now['phase']:
+        t, stage, (x, y) = time.time() - now['began'], now['phase'][0], live['at'][:2]
+        if not trip['way'] or math.dist((x, y), trip['way'][-1][:2]) > 0.05:
+            trip['way'].append([round(x, 2), round(y, 2), stage])
+        if not trip['time'] or t - trip['time'][-1][0] >= 0.5 or stage != trip['time'][-1][2]:
+            trip['time'].append([round(t, 1), live['gone'], stage, bool(live.get('says'))])
 
 
 def answer(text):
@@ -72,6 +97,7 @@ def answer(text):
 
 def stop(times):
     """1 = Ctrl+C: the test ends, a delivery drives home. 2 = a delivery stops where it is"""
+    now['stopping'] = times == 2
     for _ in range(times):
         if child and child.poll() is None:
             child.send_signal(signal.SIGINT)
@@ -99,6 +125,45 @@ def setup(has, changed):
     day.save_state(has=has, boot=BOOT, skip=[], **({'since': time.strftime('%Y-%m-%d %H:%M:%S')} if changed else {'since': day.today()}))
 
 
+def stops():
+    """The named stops of the loaded map, and which one is the goal"""
+    s = day.state()
+    if not (s.get('map') and day.alive(s.get('group')) and os.path.exists(f'{s["map"]}/stops.json')):
+        return dict(stops=[], stop=0)
+    return dict(stops=json.load(open(f'{s["map"]}/stops.json')), stop=s.get('stop') or 0)
+
+
+def set_stops(new, chosen):
+    """new: the whole list, or None = as it is. Saved with the map. The chosen one becomes the goal of the next delivery"""
+    old = stops()
+    if child and child.poll() is None or not old['stops']:
+        return
+    if new is not None:
+        new = [dict(name=str(q['name']).strip()[:18] or 'Stop', at=[round(float(v), 2) for v in q['at']][:3], tag=int(q['tag']) if str(q.get('tag') or '').isdigit() else None) for q in new][:8]
+        with open(f'{day.state()["map"]}/stops.json', 'w') as f:
+            json.dump(new, f)
+    new = new or old['stops']
+    i = min(max(int(chosen), 0), len(new) - 1)
+    day.save_state(goal=new[i]['at'], tag=new[i]['tag'], stop=i)
+    now['goal'] = new[i]['at']
+
+
+def menu():
+    """The first page: the four jobs, what their state is, and whether they can be done now"""
+    t, s, saved = tests(), stops()['stops'], sorted(day.glob.glob(f'{day.MAPS}/*/room.posegraph'))
+    main = [q for q in t['tests'] if q['part'] != 'Additional tests']
+    unsafe = [words.TESTS[n][0] for n in day.SAFE if not day.passed(n)]
+    made = os.path.basename(os.path.dirname(saved[-1])) if saved else ''
+    made = time.strftime('%-d %b %H:%M', time.strptime(made, '%Y-%m-%d_%H%M')) if made else ''
+    some = f'{len(s)} location' + 's' * (len(s) != 1) if s else 'Map not loaded' if made else 'No map'
+    line = lambda id, to, now, ok=True: dict(id=id, name=words.MENU[id], to=to, now=now, ok=ok)
+    return dict(title=words.MENU['title'], about=words.MENU['about'], next='tests' if unsafe else 'map' if not made else 'demo', lines=[
+        line('tests', '/robot', f'{sum(q["done"] for q in main)} of {len(main)} passed'),
+        line('map', '/robot?map', 'Safety tests first' if unsafe else f'Saved {made}' if made else 'No map', not unsafe),
+        line('stops', '/demo?stops', some, bool(made)),
+        line('demo', '/demo', 'Running' if now['test'] == 'demo' else 'Safety tests first' if unsafe else 'Ready' if s else some, bool(made) and not unsafe)])
+
+
 def key():
     """Six digits, made once. Without them nobody in the same Wi-Fi can move the robot"""
     path = f'{day.RESULTS}/screen_key'
@@ -123,11 +188,12 @@ class Page(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path.split('?')[0] == '/':
-            return self.send(open(f'{day.HERE}/screen.html', 'rb').read(), 'text/html; charset=utf-8')
+        page = {'/': 'menu.html', '/robot': 'screen.html', '/demo': 'demo.html'}.get(self.path.split('?')[0])
+        if page:
+            return self.send(open(f'{day.HERE}/{page}', 'rb').read(), 'text/html; charset=utf-8')
         if self.headers.get('X-Key') != KEY:
             return self.send({}, code=403)
-        what = {'/now': lambda: {**now, 'time': time.time()}, '/tests': tests, '/map': lambda: room, '/log': lambda: log[-200:]}.get(self.path)
+        what = {'/now': lambda: {**now, 'time': time.time()}, '/tests': tests, '/map': lambda: room, '/trip': lambda: trip, '/menu': menu, '/words': lambda: dict(stages=words.STAGES, person=words.PERSON, gives=words.GIVES_WAY, stats=words.STATS, **stops(), saved=len(day.glob.glob(f'{day.MAPS}/*/room.posegraph')), sign=words.SIGN, stopped=words.STOPPED, missing=[words.TESTS[n][0] for n in day.SAFE if not day.passed(n)] + ([] if tests()['goal'] else [words.TESTS['map'][0]])), '/log': lambda: log[-200:]}.get(self.path)
         self.send(what() if what else {}, code=200 if what else 404)
 
     def do_POST(self):
@@ -135,17 +201,19 @@ class Page(BaseHTTPRequestHandler):
             return self.send({}, code=403)
         q = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or '{}')
         if 'start' in q:
-            start(q['start'])
+            start(q['start'], bool(q.get('demo')))
         elif 'answer' in q:
             answer(str(q['answer'])[:200])
         elif 'stop' in q:
             threading.Thread(target=stop, args=(2 if q['stop'] == 2 else 1,), daemon=True).start()
+        elif 'chosen' in q:
+            set_stops(q.get('stops'), q['chosen'])
         elif 'skip' in q:
             day.save_state(skip=sorted({*day.state().get('skip', []), q['skip']}))
         elif 'has' in q:
             setup({k: bool(v) for k, v in q['has'].items()}, bool(q.get('changed')))
         elif 'ok' in q:
-            now.update(alarm=None, problem=None)
+            now.update(alarm=None, problem=None, phase=now['phase'] if not now['stopping'] else None)
         elif 'poweroff' in q and not (child and child.poll() is None):
             day.subprocess.run([sys.executable, f'{day.HERE}/day.py', 'off'], input='y\n', text=True, capture_output=True, timeout=60)
             now['last'] = 'off' if subprocess.run(['sudo', '-n', 'poweroff'], capture_output=True).returncode == 0 else 'Type in a terminal:  sudo poweroff'
@@ -170,4 +238,7 @@ if __name__ == '__main__':
         print('\n'.join(f'     http://{a}:{PORT}/#{KEY}' for a in addresses()) + '\n\n  You can close this terminal.\n')
     else:
         signal.signal(signal.SIGINT, signal.default_int_handler)        # started in the background, Ctrl+C can be switched off, also for every test: STOP would do nothing
+        if tests()['goal'] and os.path.exists(f'{day.RESULTS}/room.json'):
+            room.update(json.load(open(f'{day.RESULTS}/room.json')))
+            now.update(map_n=1, goal=tests()['goal'])
         ThreadingHTTPServer(('0.0.0.0', PORT), Page).serve_forever()

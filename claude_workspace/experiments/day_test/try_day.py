@@ -42,7 +42,7 @@ near = [9.]                                             # smallest distance of t
 def clearance():
     x, y, a = pose(); c, n = math.cos(a), math.sin(a); u = np.linspace(-1, 1, 9); e = [(.195 * k, .205 * m) for k in (-1, 1) for m in u] + [(.195 * k, .205 * m) for m in (-1, 1) for k in u]
     return min(math.hypot(max(x1 - px, 0, px - x2), max(y1 - py, 0, py - y2)) for name, (x1, y1, x2, y2) in [(0, b) for b in BOX] + [q for q in extra.copy().items() if q[0] != 'held'] for px, py in [(x + c * i - n * j, y + n * i + c * j) for i, j in e])
-def put_at_dock(): shift[2] = -true[2]; c, n = math.cos(shift[2]), math.sin(shift[2]); shift[0], shift[1] = -(c * true[0] - n * true[1]), -(n * true[0] + c * true[1])
+def put_at_dock(x=0., y=0., a=0.): shift[2] = a - true[2]; c, n = math.cos(shift[2]), math.sin(shift[2]); shift[0], shift[1] = x - (c * true[0] - n * true[1]), y - (n * true[0] + c * true[1])
 def way_ok(a, goal):                                     # did it really go that far in the right direction?
     dx, dy = pose()[0] - a[0], pose()[1] - a[1]; y = a[2] + shift[2]; front, left = math.cos(y) * dx + math.sin(y) * dy, math.cos(y) * dy - math.sin(y) * dx; f, l = (left, front) if test == 'side' or 'moves_way' in q else (front, left)
     ok = abs(f - goal) < .08 and abs(l) < .08; ok or print(f'   WRONG: {test} went {front:.2f} m to the front, {left:.2f} m to the left'); return ok
@@ -162,6 +162,8 @@ if WORDS == ['world']:
         elif w[:1] == ['hold']: held(w[1])
         elif w[:1] == ['free']: extra.clear()
         elif w[:1] == ['dock']: put_at_dock()
+        elif w[:1] == ['place']: put_at_dock(float(w[1]), float(w[2]), math.radians(float(w[3])))      # x y degrees
+        elif w[:1] == ['person']: extra.update(person=(2.75, -.95, 3.05, -.65))      # walks across the way, until `free`
         elif w[:1] == ['box']: extra['box'] = (2.0, .5, 2.4, .9)
         elif w[:1] == ['where']: print('at', *(f'{v:.2f}' for v in pose()), 'nearest', f'{near[0]:.2f}', flush=True)
     os._exit(0)

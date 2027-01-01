@@ -1,0 +1,42 @@
+# One page for the tests and the demo
+
+State: 1 Jan 2027, 22:35. Installed on the Pi, tried only with the pretend robot.
+
+Start it on the Pi, then open the address it prints (phone or laptop):
+
+```bash
+~/t
+```
+
+## Order on the robot
+
+1. **Robot tests.** What is missing is not ticked. Red button within reach.
+2. **Make map.** Robot at its start, side 25 cm from the wall. The map and the goal are saved.
+3. **Locations.** "Add location": tap the position, tap where the robot faces, then name and AprilTag number. Tag 0 is the start.
+4. **Demo.** Choose a location, "Run to ...". Page on the projector.
+
+After the Pi was switched off: put the robot at its start and load the saved map. Less than 70 % of the lidar points on the walls = the robot is not at its start, the page refuses.
+
+Phone on the robot as a sign: open the demo page and put `?sign` after `/demo`.
+
+The dashed ring around the robot is the 0.35 m it keeps to somebody who walks. It is not an area where it is safe to stand.
+
+At the end: "Statistics" opens all values of the run with their limits.
+
+## RViz beside it
+
+On the laptop with Ubuntu, in its own terminal, after the robot software has started:
+
+```bash
+bash ~/Downloads/ROS2/claude_workspace/experiments/robot_tests/rviz.sh
+```
+
+It only looks. Nothing in it can move the robot. It costs the Pi computing time: try it in a test run first, and close it when the robot hesitates or says "path blocked" without a reason.
+
+## Check on the real robot, not known yet
+
+- Arrival time on the metro line: speeds come from the pretend robot.
+- The limit of 70 % when loading a map: real walls are less clean.
+- RViz over Wi-Fi: map, lidar, route and robot came through from the Pi for 30 s (pretend robot). A whole run not tried.
+- Load of the Pi with the page open: see "Pi load" in the statistics. Last night without the page 52 to 61 %.
+- Webcam and AprilTags: a location with another tag number than 16.
