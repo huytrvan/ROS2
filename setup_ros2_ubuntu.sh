@@ -28,6 +28,7 @@
 #     UPGRADE=1          nosudo only: also update the packages already in the environment
 #     SKIP_SELF_UPDATE=1 run this copy even if GitHub has a newer one (normally it pulls and restarts,
 #                        or stops if your uncommitted edits block the pull)
+# At the end it asks whether to set up "ssh pi" for the robot (setup_ssh.sh, apt only). No = nothing changes.
 # Undo: apt:    sudo apt remove 'ros-jazzy-*'
 #       nosudo: delete $ROS2_HOME
 #       both:   delete the "ros2 lessons" block at the end of ~/.bashrc
@@ -616,4 +617,16 @@ Next (open a NEW terminal so ~/.bashrc is read):
   Real robot:       udev names for the ESP32 and lidar (lesson 9) need the real devices and sudo:
                     lsusb, then /etc/udev/rules.d/99-serial-aliases.rules
 EOF
+
+# ---------------------------------------------------------------- ssh to the robot (optional)
+# Asked last: everything above can run without you. Needs sudo (Tailscale), so not on the school PC.
+# Straight to the terminal, past tee: the login name and the sign-in link do not belong in the log.
+SSH_SETUP="$(dirname "$CHECK")/setup_ssh.sh"
+if [[ $ROLE == pc && $MODE == apt && -f $SSH_SETUP ]] && ! grep -qsxE 'Host +pi' "$HOME/.ssh/config" && { : < /dev/tty; } 2>/dev/null; then
+  answer=
+  read -rp $'\nSet up "ssh pi" too, to log in to the robot from this computer? [y/N] ' answer < /dev/tty 2> /dev/tty || true
+  if [[ $answer == [yY]* ]]; then
+    bash "$SSH_SETUP" < /dev/tty > /dev/tty 2>&1 || warn "The ssh setup did not finish. Run it again: bash $SSH_SETUP"
+  else echo "Later: bash $SSH_SETUP"; fi
+fi
 (( check_ok ))
