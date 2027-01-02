@@ -26,7 +26,7 @@ NEEDS = {'lift': 'lift', 'tray': 'button', 'early': 'lift', 'estop': 'button', '
 
 RAISED, AT_START, TAPE = 'Raise the robot. All four wheels must be clear of the floor.', 'Place the robot at the start position.', 'Prepare tape and a tape measure.'
 TESTS = {       # name: title, purpose, picture, preparation
-    'check': ('System check', 'Checks cables, devices and software.', 'usb', ['Connect the wheel ESP32 and the lidar.', 'Keep the wheels raised while connecting the battery.']),
+    'check': ('System check', 'Checks cables, devices and software.', 'usb', ['Connect all USB cables at the Pi.', 'Keep the wheels raised while connecting the battery.']),
     'start': ('Robot software start', 'Checks communication with the wheel ESP32.', 'air', [RAISED]),
     'order': ('Wheel identification', 'Checks which cable goes to each wheel.', 'order', [RAISED]),
     'directions': ('Wheel directions', 'Checks the direction of each wheel.', 'dir_forward', [RAISED]),

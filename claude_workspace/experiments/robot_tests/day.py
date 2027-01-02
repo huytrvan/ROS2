@@ -858,7 +858,7 @@ def check():
     os.chmod(home, 0o755)
     print(f'~/t is ready. Results: {RESULTS}, code: {commit()}')
     have = subprocess.run(['ros2', 'pkg', 'list'], capture_output=True, text=True).stdout.split()
-    for p in ('rmitbot_bringup', 'rosbag2_storage_mcap', 'teleop_twist_keyboard', 'nav2_map_server', 'slam_toolbox', 'rplidar_ros', 'laser_filters'):
+    for p in ('rmitbot_bringup', 'rosbag2_storage_mcap', 'teleop_twist_keyboard', 'nav2_map_server', 'slam_toolbox', 'rplidar_ros', 'laser_filters', *(('usb_cam', 'apriltag_ros') if has('camera') else ())):
         line(p in have, p, f'The program {p} is missing. Type in a terminal: bash ~/ROS2/setup_pi.sh full')
     lidar_at = [d for d in ('/dev/rplidar', '/dev/esp_lift') if is_lidar(d)] if not alive(state().get('group')) else []
     line(lidar_at != ['/dev/esp_lift'], 'lidar in its own USB socket', 'The lidar and the lift cable are swapped. Change the two over at the Pi.')
@@ -866,6 +866,8 @@ def check():
                       ('/dev/esp_lift', 'The ESP32 of the lift is not found. Push its USB cable in. No lift today? Say so under "What is on the robot".')):
         if dev != '/dev/esp_lift' or has('lift'):
             line(os.path.exists(dev), dev, step)
+    if has('camera'):
+        line(bool(webcam()), f'webcam {webcam() or ""}'.strip(), 'The webcam is not found. Push its USB cable in, at the Pi. No webcam today? Say so under "What is on the robot".')
     gb = shutil.disk_usage(RESULTS).free / 1e9
     line(gb > 3, f'{gb:.0f} GB free', 'The memory card is almost full. Copy the folder results to the laptop, then make room.')
     clock = subprocess.run(['timedatectl', 'show', '-p', 'NTPSynchronized', '--value'], capture_output=True, text=True).stdout.strip()
