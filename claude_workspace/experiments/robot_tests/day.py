@@ -13,6 +13,7 @@ Repaired? The same command again: it goes on there. ROS starts and stops by itse
     ~/t demo     A to Z: map (only when there is none), load, drive, AprilTag at the goal, card, hand over, back into the dock. Again = the next delivery
     ~/t drive    only the keyboard, for the tests by hand: stopping distance. ~/t drive 0.5 = faster
     ~/t keys     wheels AND lift with one keyboard, 0.1 m/s. Before order, directions and link have passed: only with the wheels in the AIR
+    ~/t face     face and voice on a monitor at the Pi (face.py).  ~/t face try = every state, ~/t face off = end
     ~/t check    programs, USB names, space, clock.      ~/t off    stop ROS"""
 import base64, contextlib, csv, glob, json, math, os, re, select, shutil, signal, statistics, struct, subprocess, sys, threading, time, zlib
 
@@ -2081,6 +2082,8 @@ def robot():
 
 
 def main():
+    if sys.argv[1:2] == ['face']:
+        os.execv(sys.executable, [sys.executable, f'{HERE}/face.py', *sys.argv[2:]])
     word = sys.argv[1] if len(sys.argv) == 2 else '' if len(sys.argv) == 1 else '?'
     if sys.argv[1:] in (['drive', '0.3'], ['drive', '0.4'], ['drive', '0.5']):
         word = 'fast'
