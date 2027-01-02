@@ -40,11 +40,20 @@ run = None                              # the test that is running
 
 
 # ---------- write everything down ----------
+one_writer = threading.RLock()
+
+
+def put(text):
+    """Several threads write here. Without the lock long lines (map, webcam) get mixed: 1201 of 6000 in a test (F108)"""
+    with one_writer:
+        sys.stdout.write(text)
+        sys.stdout.flush()
+
+
 def say(text='', end='\n'):
     if 'TURN THE SWITCH OFF' in text:
         tell(alarm=words.STOP['cut'])
-    sys.stdout.write(text + end)        # in one piece: several threads write here
-    sys.stdout.flush()
+    put(text + end)
     if run:
         run.log.write(time.strftime('%H:%M:%S ') + text + '\n')
 
@@ -52,8 +61,7 @@ def say(text='', end='\n'):
 def tell(**what):
     """One line for screen.py: what the page shows"""
     if SCREEN:
-        sys.stdout.write('@' + json.dumps(what) + '\n')
-        sys.stdout.flush()
+        put('@' + json.dumps(what) + '\n')
 
 
 def has(thing):
@@ -507,7 +515,7 @@ class Robot:
         rclpy.init(signal_handler_options=rclpy.signals.SignalHandlerOptions.NO)       # Ctrl+C is ours
         self.rclpy, self.Twist, self.node = rclpy, TwistStamped, rclpy.create_node('day')
         self.last, self.when, self.count, self.steps, self.top, self.top_up, self.up = {}, {}, {}, [], 0.0, 0.0, False
-        self.pauses = 0
+        self.pauses, self.photos, self.wanted, self.eyes = 0, {}, threading.Event(), {}       # photos: path and whether it is saved. eyes: what camera_watch listens to, once per program
         self.hold = None            # pause, since when: 0 m/s on the topic of the keyboard, which twist_mux prefers to Nav2. Nav2 waits at most 30 s, then it gives up this way (nav2_params.yaml)
         self.node.create_timer(0.1, lambda: self.hold and self.send(0, 0, 0))
         self.gone, self.gone_at = 0.0, None         # metres driven since the start of a delivery, and where that was last counted
@@ -559,6 +567,54 @@ class Robot:
         from sensor_msgs.msg import Image
         from rclpy.qos import qos_profile_sensor_data
         self.node.create_subscription(Image, '/image_raw', lambda m: self.new('image', m), qos_profile_sensor_data)
+
+    def camera_watch(self, end, live=False):
+        """Until `end`: saves the photos that photo() asks for. live: also a small picture for the demo page, at most 2.5 per second, with a frame around each AprilTag, never saved.
+        The camera sends 30 pictures per second. The listening thread only keeps the newest one, still packed: it also hears the lidar and the place of the robot, so the work is done in a thread of its own"""
+        import cv2
+        import numpy
+        from apriltag_msgs.msg import AprilTagDetectionArray
+        from rclpy.qos import qos_profile_sensor_data
+        from rclpy.serialization import deserialize_message
+        from sensor_msgs.msg import Image
+        eyes = self.eyes
+        self.photos.clear()             # a photo that the last run could not take must not be taken now
+        eyes.update(newest=None, tags=(0.0, []))
+        if 'pictures' not in eyes:
+            eyes['pictures'] = self.node.create_subscription(Image, '/image_raw', lambda data: eyes.update(newest=data), qos_profile_sensor_data, raw=True)
+        if live and 'found' not in eyes:
+            eyes['found'] = self.node.create_subscription(AprilTagDetectionArray, '/detections', lambda m: eyes.update(tags=(time.monotonic(), m.detections)), qos_profile_sensor_data)
+
+        def work():
+            while not end.is_set():
+                self.wanted.wait(0.4)
+                self.wanted.clear()
+                data, eyes['newest'] = eyes['newest'], None
+                m = deserialize_message(data, Image) if data else None
+                if not m or not m.height:       # no camera yet. The pretend robot sends empty pictures
+                    continue
+                a = numpy.frombuffer(m.data, numpy.uint8).reshape(m.height, m.step)[:, :3 * m.width].reshape(m.height, m.width, 3)
+                a = cv2.cvtColor(a, cv2.COLOR_RGB2BGR) if m.encoding == 'rgb8' else a.copy()
+                for path in [p for p, done in list(self.photos.items()) if not done]:
+                    self.photos[path] = cv2.imwrite(path, a)
+                    if self.photos[path]:
+                        say(f'   Photo saved: {os.path.basename(path)}')
+                if live and not end.is_set():
+                    at, found = eyes['tags']
+                    found = found if time.monotonic() - at < 0.5 else []
+                    for q in found:
+                        cv2.polylines(a, [numpy.array([[round(c.x), round(c.y)] for c in q.corners], numpy.int32)], True, (60, 200, 60), 6)
+                    small = cv2.resize(a, (320, 320 * m.height // m.width), interpolation=cv2.INTER_AREA)
+                    tell(camera=dict(jpg=base64.b64encode(cv2.imencode('.jpg', small, [cv2.IMWRITE_JPEG_QUALITY, 70])[1]).decode(), tags=[q.id for q in found]))
+        threading.Thread(target=work, daemon=True).start()
+
+    def photo(self, folder, name):
+        """One picture of the webcam as photo_NAME.jpg, once per run, taken by camera_watch. No video: that costs the Pi more and films people"""
+        path = f'{folder}/photo_{name}.jpg'
+        if path not in self.photos:
+            self.photos[path] = False
+            self.wanted.set()
+        return path
 
     def fresh(self, *names, age=0.5):
         return all(time.monotonic() - self.when.get(n, -99) < age for n in names)
@@ -1777,6 +1833,7 @@ def delivery(name):
                             say('!! panel.py has ended, see above. Ctrl+C = go home')
                     if name == 'demo' and not tag_looker and webcam() and b.steps and b.steps[-1][1] in ('Raise tray', 'Badge'):
                         camera_on(r)
+                        b.camera_watch(r.ended, live=SCREEN)
                         tag_looker = threading.Thread(target=follow_tags, args=(r, b, state().get('dock_tag'), tag, docked, tag_end), daemon=True)
                         tag_looker.start()
                     if not told and b.steps and b.steps[-1][1] == 'Badge':
@@ -1924,6 +1981,7 @@ def learn_dock_tag():
     with Run('dock_tag') as r:
         b, seen = robot(), []
         camera_on(r)
+        b.camera_watch(r.ended)
         def look():
             q = b.look(CAMERA_FRAME, DOCK_TAG, 0.3)
             if q:
@@ -1931,6 +1989,8 @@ def learn_dock_tag():
             return len(seen) >= 40
         wait(look, 30)
         if len(seen) < 40:
+            path = b.photo(r.folder, 'dock_tag_not_seen')
+            wait(lambda: b.photos[path], 2)
             r.result('LOOK', f'AprilTag 0 not seen well from the dock: it will drive into the dock by the map alone. Why: camera_0.txt (webcam) and camera_1.txt (tags) in {r.folder}')
             return None
         spot = [statistics.median(v) for v in zip(*seen)]
@@ -1950,10 +2010,12 @@ def follow_tags(r, b, spot, found, docked, end):
         q = b.look(CAMERA_FRAME, WARD_TAG, 1.0) if at_ward and not found else None
         if q:
             found.append(math.hypot(*q[:3]))
+            b.photo(r.folder, 'goal_tag_seen')
             say(f'>> AprilTag {state().get("tag") or 16} seen, {found[0]:.2f} m from the camera: the right door')
         if not at_ward and not found and not told:
             told = True
             say('!! AprilTag 16 was NOT seen')
+            b.photo(r.folder, 'goal_tag_not_seen')
         q, m = b.look(CAMERA_FRAME, DOCK_TAG, 0.3), b.look('map', 'base_footprint', 2)
         if at_ward or not spot or not q or not m or math.hypot(m[0], m[1]) > 1.5 or abs(math.remainder(m[3], 2 * math.pi)) > 0.35 or wrong >= 5:      # turned by more than 20 deg: the camera is not in the middle of the robot, that counts then
             continue
@@ -1966,15 +2028,20 @@ def follow_tags(r, b, spot, found, docked, end):
         if math.hypot(x - m[0], y - m[1]) > 0.2:        # not more: 5 deg of error in the heading of the map are 17 cm at 2 m, and the tag would pull the robot that far to the side
             wrong += 1
             if wrong == 5:              # five pictures: from now on without the tag, else it jumps between two places
+                b.photo(r.folder, 'dock_tag_ignored')
                 say(f'!! AprilTag 0 says {x:.2f} {y:.2f}, the map says {m[0]:.2f} {m[1]:.2f}: has somebody moved the tag? Ignored, the map counts')
             continue
         wrong = 0
         docked[:] = [(x, y, m[0], m[1])]
+        b.photo(r.folder, 'dock_tag_used')
         dx, dy = float(away) - x, -y
         t = TransformStamped()
         t.header.stamp, t.header.frame_id, t.child_frame_id = stamp, 'base_footprint', name      # the time of the picture: deliver.py ignores an old one
         t.transform.translation.x, t.transform.translation.y, t.transform.rotation.w = c * dx + n * dy, c * dy - n * dx, 1.0
         b.tag_out.sendTransform(t)
+    if spot and not docked and wrong < 5 and b.steps[-1][1] in ('Delivered', 'Not delivered'):        # back in the dock, and the tag did not help: why?
+        path = b.photo(r.folder, 'dock_tag_not_seen')
+        wait(lambda: b.photos[path], 2)
 
 
 def demo():
@@ -2008,6 +2075,7 @@ def camera():
         b = robot()
         b.watch_pictures()
         camera_on(r)
+        b.camera_watch(r.ended)
         if not wait(lambda: b.fresh('image', age=2), 30):
             return r.result('FAIL', 'no picture in 30 s, see camera_0.txt')
         b.count['image'] = 0
@@ -2016,6 +2084,7 @@ def camera():
         say(f'   {rate:.1f} pictures per second')
         tape = ask('tag_far', 'number')
         ready('tag_still')
+        b.photo(r.folder, 'tag_distance')
         seen, end = [], time.monotonic() + 5
         frame = b.last['image'].header.frame_id
         while time.monotonic() < end:

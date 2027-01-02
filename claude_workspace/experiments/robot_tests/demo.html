@@ -17,13 +17,14 @@ h1{font:600 clamp(2.375rem,min(4.6vw,7.5vh),5.75rem)/1.05 var(--sign);text-wrap:
 #keys{display:grid;gap:var(--row)}#keys:empty{display:none}#keys.two{grid-template-columns:1fr 1fr}#keys.two button{padding:.875rem .375rem;font-size:clamp(1.25rem,1.6vw,1.875rem)}button{font:700 clamp(1.4375rem,1.7vw,2rem) var(--sign);color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:.1875rem;padding:1rem 1.375rem;cursor:pointer;touch-action:manipulation}button{transition:background-color .15s,opacity .15s}button:disabled,button:disabled:hover{background:#eceff0;border-color:#eceff0;color:#98a1a6;cursor:default}button:focus-visible,input:focus-visible{outline:.25rem solid var(--blue);outline-offset:2px}.go{background:var(--green);border-color:var(--green);color:#fff}input{font:inherit;padding:.75rem;border:2px solid var(--ink);width:100%}
 #foot{position:sticky;bottom:calc(-1*var(--group));background:var(--paper);padding:var(--row) 0 var(--group);margin:auto 0 calc(-1*var(--group));z-index:1;display:flex;gap:1.125rem;align-items:center}#clock{font:600 clamp(1.375rem,1.8vw,2.25rem) var(--sign);font-variant-numeric:tabular-nums;white-space:pre}#stats{font-size:1.25rem}#stats summary{cursor:pointer;padding:.625rem 0 .625rem 1.375rem;font-family:var(--sign);list-style:none;position:relative}#stats summary::-webkit-details-marker{display:none}#stats summary::before{content:'';position:absolute;left:0;top:50%;border:.4375rem solid transparent;border-left:.6875rem solid var(--ink);border-right:0;transform:translateY(-50%);transition:transform .15s}#stats[open] summary::before{transform:translate(1.5px,-50%) rotate(90deg)}#stats summary:focus-visible{outline:.25rem solid var(--blue)}#stats table{width:100%;border-collapse:collapse}#stats td{border-top:1px solid var(--thin);padding:.625rem 0;vertical-align:top}#stats td+td{text-align:right;white-space:nowrap;padding-left:1rem;font-variant-numeric:tabular-nums}#stats small{display:block;font-size:1.125rem;color:var(--soft)}#stats .no{color:var(--red);font-weight:700}
 #stop{background:var(--red);border-color:var(--red);color:#fff;font-size:2.125rem;padding:calc(1.6*var(--u)) 1.25rem;flex:1}[hidden]{display:none!important}
+#cam{position:absolute;right:1rem;bottom:1rem;width:clamp(9rem,32%,24rem);background:var(--paper);border:2px solid var(--ink);z-index:1;pointer-events:none}#cam.left{right:auto;left:1rem}#cam.top{bottom:auto;top:1rem}#cam img{display:block;width:100%}#cam figcaption{font:600 1.25rem/1.3 var(--sign);padding:.25rem .625rem}.sign #cam{display:none}
 #map{position:relative;background:var(--desk);min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%}.old canvas,.old #line,.old #clock{opacity:.35}
 #alarm{position:fixed;inset:0;background:var(--red);color:#fff;display:grid;place-content:center;gap:1.875rem;text-align:center;font:700 clamp(2.375rem,8vw,6.875rem)/1.1 var(--sign);z-index:9;padding:1.25rem}
 @media(max-width:800px){.wait{border-top:.5rem solid var(--wait)}.bad{border-top:.5rem solid var(--red)}#foot{margin:0!important}body{display:flex;flex-direction:column;font-size:1.125rem;height:auto;min-height:100dvh}h1,#tests,#now,#do,#line,#stops,#keys,#foot{flex:none}#tests{order:0;margin:.375rem 1rem 0}#side{border:0;padding:1rem;gap:.75rem;overflow:visible;display:contents}h1{order:0;margin:.5rem 1rem .5rem;min-height:0;font-size:2.25rem}#now,#do{order:1;margin:0 1rem .5rem}#do{margin-top:.5rem}#line,#stops{order:2;margin:1rem 1rem .5rem;width:auto;align-self:stretch}#line{height:12.5rem}#keys{order:3;margin:1rem 1rem 1.5rem}#map{order:4;flex:1 0 42vh}#stats{order:3;flex:none;margin:0 1rem 1rem}#foot{order:5;padding:.625rem 1rem;position:sticky;bottom:0;background:var(--paper);border-top:2px solid var(--ink);z-index:2}}
 @view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
 </style></head><body>
 <section id="side"><a id="tests">‹ Menu</a><h1 aria-live="polite"></h1><p id="now"></p><p id="do"></p><svg id="line"></svg><div id="stops"></div><div id="keys"></div><details id="stats" hidden><summary>Statistics</summary><table></table></details><div id="foot"><span id="clock"></span><button id="stop" hidden>STOP</button></div></section>
-<section id="map"><canvas></canvas></section>
+<section id="map"><canvas></canvas><figure id="cam" hidden><img alt="Webcam of the robot"><figcaption></figcaption></figure></section>
 <div id="alarm" hidden><b></b><button onclick="post({ok:1})">Motor power is off</button></div>
 <script>
 const $ = q => document.querySelector(q), sleep = ms => new Promise(r => setTimeout(r, ms))
@@ -50,8 +51,20 @@ async function loop() {
       if (now.map_n != roomN) { room = await get('/map'); wall = null; if (room.png) await walls(); roomN = now.map_n }
       if (now.phase && !SIGN && Date.now() - tripAt > (now.test ? 900 : 5000)) { trip = await get('/trip'); tripAt = Date.now() }
     } catch (e) { }
-    show(); paint(); await sleep(now.test ? 200 : 600)
+    webcam(); show(); paint(); await sleep(now.test ? 200 : 600)
   }
+}
+// the webcam while the robot uses it, 2.5 pictures per second. Live only, nothing is saved here
+let camN = 0, camBusy = false
+const camOn = () => !SIGN && now.test && now.time - (now.camera_at || 0) < 2 && Date.now() - lastOk < 2000
+async function webcam() {        // never waited for: the map and STOP come first
+  const im = $('#cam img'); if (!camOn()) { $('#cam').hidden = true; if (im.src) { URL.revokeObjectURL(im.src); im.removeAttribute('src') } return }
+  if (camBusy || now.camera_n == camN) return; camBusy = true
+  try {
+    const n = now.camera_n, tags = now.camera_tags || [], r = await fetch('/camera', {headers: {'X-Key': key}, signal: AbortSignal.timeout(1500)}), b = r.ok && await r.blob(); if (!b || !camOn()) return
+    const old = im.src; camN = n; im.src = URL.createObjectURL(b); if (old) URL.revokeObjectURL(old)
+    $('#cam figcaption').textContent = tags.length ? 'AprilTag ' + tags.join(', ') : 'Webcam'; $('#cam').hidden = false
+  } catch (e) { } finally { camBusy = false }
 }
 // between two messages (200 ms) the robot moves on evenly. A jump of the map is shown as a jump
 let way = null
@@ -177,6 +190,18 @@ function free(x, y, gap) {        // true = the map is white here, and no wall w
   for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const k = 4 * ((j + b) * w + i + a); if (i + a < 0 || i + a >= w || j + b < 0 || j + b >= h || wall.d[k + 3] == 0 || wall.d[k] < 128) return false }
   return true
 }
+function seenAt(x, y) { const i = (x - room.x) / room.w * wall.im.width | 0, j = (1 - (y - room.y) / room.h) * wall.im.height | 0; return x > room.x && y > room.y && i < wall.im.width && j >= 0 && wall.d[4 * (j * wall.im.width + i) + 3] > 0 ? 1 : 0 }
+// the webcam picture: in the corner where it covers least of the map, the start and the goal. It stays there, and moves only when the robot would come under it
+let place = ''
+function corner(c, X, Y, at, goal) {
+  const cam = $('#cam'); if (cam.hidden) return
+  const k = devicePixelRatio, w = cam.offsetWidth, h = cam.offsetHeight, W = c.clientWidth, H = c.clientHeight, pad = 16, key = [roomN, W, H, w, h, goal].join()
+  const box = {'': [W - w - pad, H - h - pad], top: [W - w - pad, pad], left: [pad, H - h - pad], 'left top': [pad, pad]}
+  const under = (b, p, m) => p && X(p[0]) / k > b[0] - m && X(p[0]) / k < b[0] + w + m && Y(p[1]) / k > b[1] - m && Y(p[1]) / k < b[1] + h + m
+  if (place == key && !under(box[cam.className], at, 40)) return; place = key
+  const covered = b => { let n = (under(b, [0, 0], 30) + under(b, goal, 30)) * 60 + under(b, at, 40) * 1000; for (let i = .5; i < 12; i++) for (let j = .5; j < 10; j++) { const q = view((b[0] + w * i / 12) * k, (b[1] + h * j / 10) * k); n += seenAt(q[0], q[1]) } return n }
+  cam.className = Object.keys(box).map(q => [covered(box[q]), q]).reduce((p, q) => q[0] < p[0] ? q : p)[1]
+}
 function paint() {
   const c = $('canvas'), W = c.width = c.clientWidth * devicePixelRatio, H = c.height = c.clientHeight * devicePixelRatio, g = c.getContext('2d'); if (!wall) return
   const R = devicePixelRatio * parseFloat(getComputedStyle(document.documentElement).fontSize) / 16        // signs and names grow with the text of the page
@@ -184,6 +209,7 @@ function paint() {
   const line = (p, col, wide, dash = []) => { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.strokeStyle = col; g.lineWidth = wide * q; g.setLineDash(dash.map(d => d * q)); g.stroke(); g.setLineDash([]) }
   const name = (t, x, y) => { g.font = `600 ${Math.max(.2 * z, 20 * R)}px Ubuntu,Arial,sans-serif`; g.textAlign = 'center'; g.lineWidth = .06 * z; g.strokeStyle = '#fff'; g.strokeText(t, X(x), Y(y)); g.fillStyle = '#15181a'; g.fillText(t, X(x), Y(y)) }
   view = (px, py) => [(px - W / 2) / z + room.x + room.w / 2, (H / 2 - py) / z + room.y + room.h / 2]
+  corner(c, X, Y, at, goal)
   g.lineJoin = g.lineCap = 'round'; g.imageSmoothingEnabled = false; g.drawImage(wall.im, X(room.x), Y(room.y + room.h), room.w * z, room.h * z)
   if (!EDIT && !choose && (now.phase || now.test)) for (const s of [1, 3]) {        // the way out and the way back, with an arrowhead every 2 m. Out is broad, back is thin: both stay visible on the same way
     const p = trip.way.filter(r => r[2] == s); if (p.length < 2) continue; if (s == 3) line(p, '#fff', 5); line(p, s == 1 ? '#4f83cc' : COLOUR[3], s == 1 ? 7 : 2.5)

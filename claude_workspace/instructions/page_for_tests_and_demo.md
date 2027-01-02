@@ -56,3 +56,11 @@ The page suggests the next test itself, from top to bottom. What has passed stay
 
 "Optional" has driving by hand, with the buttons or the keyboard. A loaded map stays. Six more tests run only in a terminal: `hand`, `slow`, `square`, `still`, `power`, `early`.
 
+## Photos of the webcam (2 Jan)
+`camera` and `demo` save single photos in the folder of the run (`~/results/.../photo_*.jpg`), no video and nothing in the other tests. The name says what happened: `goal_tag_seen`, `goal_tag_not_seen`, `dock_tag_used`, `dock_tag_ignored`, `dock_tag_not_seen`, `tag_distance`. People can be on them: look before you share one.
+
+**Live picture on the demo page:** from the arrival at the goal until the end of the run, 2.5 pictures per second, with a green frame around each AprilTag. It is not recorded. It sits in the corner where it covers least of the map, and moves only when the robot would come under it. The phone on the robot does not show it. No webcam: no picture, the rest of the demo is the same.
+
+Before the first demo with the webcam on the Pi: run `camera` and read the pictures per second. In the virtual machine on the laptop it was only 4.4.
+
+**Tag number of a location:** typed when the location is added (Demo, "Add location"). To change it later: remove the location and add it again. The first goal of a new map always gets 16. Tag 0 is only for the dock.

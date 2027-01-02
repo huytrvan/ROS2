@@ -974,3 +974,6 @@ The page says "drive it back with Manual driving" when the robot is not at its s
 - **Side of the person:** "keep left / keep right" is only true for somebody who walks towards the robot. `decide.py` does not say that yet, so the page says "I am moving aside". Change for Huy in `instructions/face_and_voice.md`.
 - **Two faces were creepy** (Huy and a friend). Reasons and sources in the same file.
 - **Not seen yet:** smooth motion. This virtual machine draws only 7 to 10 pictures per second (no graphics chip), an empty page 51.
+
+## F108: long messages from two threads could mix (2 Jan 2027), fixed
+`day.py` sends each message to the page as one line, from several threads. Lines longer than the buffer (map, webcam picture) are written in pieces. Test with four threads: 1201 of 6000 lines damaged. One damaged line ended the reader in `screen.py`, so the page would have stood still. Not seen in a real run. Now one lock around every write (0 of 6000 damaged), and `screen.py` skips a damaged line. Found by Gemini, measured by Claude.

@@ -10,14 +10,15 @@
 
 day.py prints a line that starts with @ for everything the page must show. An answer is one line to its keyboard.
 STOP on the page is Ctrl+C. That also works when a test hangs, because every test is its own program."""
-import json, math, os, re, signal, socket, subprocess, sys, threading, time
+import base64, json, math, os, re, signal, socket, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import day, words
 
 PORT = int(os.environ.get('SCREEN_PORT', 8080))
 BOOT = open('/proc/sys/kernel/random/boot_id').read().strip()
-now = dict(test=None, begun=False, leaving=False, card=None, live=None, live_at=0, since=0, began=None, phase=None, stopping=False, map_n=0, goal=None, hint=None, alarm=None, problem=None, last='')     # what the page shows now
+now = dict(test=None, begun=False, leaving=False, card=None, live=None, live_at=0, since=0, began=None, phase=None, stopping=False, map_n=0, goal=None, hint=None, alarm=None, problem=None, last='', camera_n=0, camera_at=0, camera_tags=[])     # what the page shows now
+shot = {}                           # the last picture of the webcam
 log, room, child = [], {}, None
 trip = dict(way=[], time=[])        # a delivery: [x, y, stage] every 5 cm, and [seconds, metres, stage, gives way] every half second
 lock = threading.Lock()
@@ -47,10 +48,16 @@ def listen(p, name):
             log.append(line.rstrip())
             now['last'] = now['last'] if line.startswith('SHEET') else line.strip() or now['last']
             continue
-        what = json.loads(line[1:])
+        try:
+            what = json.loads(line[1:])
+        except ValueError:              # one damaged line must not freeze the page
+            continue
         if 'map' in what:
             room.update(what['map'])
             now['map_n'] += 1
+        elif 'camera' in what:          # live only: the next picture takes the place of this one
+            shot['jpg'] = base64.b64decode(what['camera']['jpg'])
+            now.update(camera_n=now['camera_n'] + 1, camera_at=time.time(), camera_tags=what['camera']['tags'])
         elif 'hint' in what:
             now['hint'] = [time.time(), what['hint']]
         else:
@@ -63,6 +70,7 @@ def listen(p, name):
     elif name == 'check':
         day.save_state(checked=BOOT)
     now.update(test=None, card=None, live=None)
+    shot.clear()
     if room:
         with open(f'{day.RESULTS}/room.json', 'w') as f:       # the picture of the map, for this page after a restart of screen.py
             json.dump(room, f)
@@ -205,6 +213,9 @@ class Page(BaseHTTPRequestHandler):
             return self.send(open(file, 'rb').read(), 'audio/mpeg' if file.endswith('mp3') else 'application/json') if os.path.exists(file) else self.send({}, code=404)
         if self.headers.get('X-Key') != KEY:
             return self.send({}, code=403)
+        if self.path == '/camera':
+            jpg = shot.get('jpg')
+            return self.send(jpg, 'image/jpeg') if jpg else self.send({}, code=404)
         what = {'/now': lambda: {**now, 'time': time.time()}, '/tests': tests, '/map': lambda: room, '/trip': lambda: trip, '/menu': menu, '/words': lambda: dict(stages=words.STAGES, person=words.PERSON, gives=words.GIVES_WAY, stats=words.STATS, **stops(), saved=len(day.glob.glob(f'{day.MAPS}/*/room.posegraph')), sign=words.SIGN, stopped=words.STOPPED, missing=[words.TESTS[n][0] for n in day.SAFE if not day.passed(n)] + ([] if tests()['goal'] else [words.TESTS['map'][0]])), '/log': lambda: log[-200:]}.get(self.path)
         self.send(what() if what else {}, code=200 if what else 404)
 
