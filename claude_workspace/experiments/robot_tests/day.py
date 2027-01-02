@@ -784,7 +784,7 @@ class Robot:
             raise SystemExit('The keyboard program still runs, it would steer too. Close it (Ctrl+C in its window).')
         self.need('wheels', 'sent', seconds=10)
         start = bad = time.monotonic()
-        fault, v = None, self.wheels()
+        fault, v, turned = None, self.wheels(), False
         try:
             while time.monotonic() - start < most and not until():
                 self.send(x, y, turn)
@@ -799,7 +799,8 @@ class Robot:
                     break
                 if all(abs(w) < 1 or q * w > 0.3 * w * w for q, w in zip(v, want)):
                     bad = time.monotonic()
-                elif time.monotonic() - bad > 0.7:      # it would get more and more power
+                    turned = turned or max(map(abs, want)) >= 1
+                elif time.monotonic() - bad > (0.7 if turned else 1.2):      # it would get more and more power. From standing still on the floor a wheel needed up to 0.72 s (F109)
                     fault = 'a wheel does not turn, or turns the wrong way'
                     break
         finally:
@@ -1083,9 +1084,10 @@ def one_metre(name, count):
             if way - roll < seen[-1] and 0 < distance(b, start) - seen[-1] < 0.3:
                 roll = distance(b, start) - seen[-1]
             r.stop_helpers()
+            far = distance(b, start)        # now: while the questions are open, somebody pushes the robot back
             if slow:
                 ok = ask('straight', 'yes')
-                r.result('PASS' if ok else 'FAIL', f'{distance(b, start):.2f} m')
+                r.result('PASS' if ok else 'FAIL', f'{far:.2f} m')
                 continue
             tape = ask('metre_far', 'number', pic='side' if name == 'side' else 'front')
             drift = ask('metre_off', 'number', pic='side' if name == 'side' else 'front', way='Forward +, backward -.' if name == 'side' else 'Left +, right -.')
@@ -1093,7 +1095,7 @@ def one_metre(name, count):
             word = 'FAIL' if abs(drift or 0) > 5 else word if tape is not None or word == 'FAIL' else 'LOOK'
             if word == 'PASS' and abs(tape - way) > 0.05:
                 word, bad = 'LOOK', 'more than 5 cm from 1.00 m'
-            r.result(word, f'wheels {distance(b, start):.3f} m, tape {tape} m, side {drift} cm' + (f'; {bad}' if bad else ''))
+            r.result(word, f'wheels {far:.3f} m, tape {tape} m, side {drift} cm' + (f'; {bad}' if bad else ''))
 
 
 def moves():

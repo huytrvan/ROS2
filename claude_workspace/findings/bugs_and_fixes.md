@@ -977,3 +977,12 @@ The page says "drive it back with Manual driving" when the robot is not at its s
 
 ## F108: long messages from two threads could mix (2 Jan 2027), fixed
 `day.py` sends each message to the page as one line, from several threads. Lines longer than the buffer (map, webcam picture) are written in pieces. Test with four threads: 1201 of 6000 lines damaged. One damaged line ended the reader in `screen.py`, so the page would have stood still. Not seen in a real run. Now one lock around every write (0 of 6000 damaged), and `screen.py` skips a damaged line. Found by Gemini, measured by Claude.
+
+## F109: the test `forward` stopped a wheel that was only slow to start (2 Jan 2027), fixed in `day.py`
+- **Seen:** two runs of `forward`, both STOPPED with "a wheel does not turn, or turns the wrong way". Run 1 after about 0.2 m, run 2 after about 0.7 m (wheels). Each stop ends the whole test, so the next start began with run 1 again.
+- **Run 1, too strict:** on the floor the wheels needed 0.66 to 0.72 s to reach 30 % of the wanted speed (in the air 0.42 s, `kill`, 1 Jan). The limit was 0.7 s. Now 1.2 s until all wheels have turned once, after that 0.7 s as before.
+- **Run 2, a real fault:** the front left wheel fell from 6.6 to 0.2 rad/s within 0.2 s, for 0.8 s. All wheels got slower, the robot turned left. After the stop it came free and reached 17.6 rad/s: the speed control of the ESP32 had stored power. The gyro turned about 64 deg in all.
+- **Also:** the rear left wheel reached 77 % of the wanted speed, on 1 Jan 101 to 107 %.
+- **Checked:** `results/forward_2027-01-02/replay.py` runs the real `drive()` with both recordings: old stops both, new stops only run 2, at the same moment. A wheel that is dead from the start is stopped after 1.3 s instead of 0.8 s. Not run on the robot yet.
+- **Again in `side` at 16:22, same limit:** front left and rear right needed 0.78 s, the other two 0.68 s, all in the right direction. Replayed: old stops, new goes on. The Pi still had the old program.
+- **Found on the way:** the result line of `forward` measured the way after the questions, when somebody had pushed the robot back (0.704 m instead of 1.027 m). The judgement itself uses the recording and was right. Fixed.
