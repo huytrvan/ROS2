@@ -13,7 +13,7 @@
 | What does it see that is not on the map? | Red points, "Obstacle" |
 | What distance does it keep to people? | Dashed ring: 0.35 m to somebody who walks (`GAP_WALKING` in `decide.py`). Walls and things may be closer (0.12 m) |
 | Was the run a success? | "Statistics" at the end: values with their limits |
-| What happens on a lost connection? | "Connection lost", "STOP not received: press the red button on the robot" |
+| What happens on a lost connection? | "Connection lost", "STOP not received: turn the switch on the robot off" |
 
 ## Measured on the real robot
 
@@ -27,7 +27,7 @@
 
 | Question | What gives the proof |
 |---|---|
-| **Does the red button cut the motor power while it drives?** | Test `estop`. Never done on the real robot. Before any demo |
+| **How do you stop it in an emergency?** | Since 2 Jan no red button and no relay: STOP on the page (software), the ESP32 brakes by itself when the link is lost (`link`, `kill` passed), and the main switch cuts the power. The switch has not been tried while it drives |
 | 1 m, three or four times: same error each time? Then is it slip or a wrong constant? | Tests `forward` and `side` |
 | Does it give way to a real person? Show the film | Test `people`, filmed. So far only in simulation |
 | Does the map agree with the real room? | Tape: one room length and the narrowest corridor, against the map |
@@ -58,6 +58,6 @@
 | Pause | Brakes, holds 0 m/s, at most 30 s | on | Yes, "Continue" |
 | Return to start | Gives up the delivery, drives home with the item | on | No, a new run |
 | STOP | Brakes and **ends the run**. The robot stays where it is | on | No. Drive it back by hand |
-| Red button on the robot | Cuts the motor power | **off** | No |
+| Main switch on the robot | Cuts the power. Wheels roll out without brakes, a raised tray may sink: not measured | **off** | No |
 
-STOP on the page needs Wi-Fi and software. In danger only the red button counts.
+STOP on the page needs Wi-Fi and software. In danger only the main switch counts.

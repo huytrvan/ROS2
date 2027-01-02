@@ -10,7 +10,7 @@ Start it on the Pi, then open the address it prints (phone or laptop):
 
 ## Order on the robot
 
-1. **Robot tests.** What is missing is not ticked. Red button within reach.
+1. **Robot tests.** What is missing is not ticked. Main switch within reach (no red button since 2 Jan).
 2. **Make map.** Robot at its start, side 25 cm from the wall. The map and the goal are saved.
 3. **Locations.** "Add location": tap the position, tap where the robot faces, then name and AprilTag number. Tag 0 is the start.
 4. **Demo.** Choose a location, "Run to ...". Page on the projector.
@@ -49,7 +49,7 @@ It only looks. Nothing in it can move the robot. It costs the Pi computing time:
 
 The page suggests the next test itself, from top to bottom. What has passed stays passed until "Reset all tests", which is for a change of wheels, motors, cables or ESP32 software.
 
-1. **Safety:** among them the red button. Before any demo.
+1. **Safety.** Before any demo. `tray` and `estop` needed the red button, they are off the page since 2 Jan.
 2. **Accuracy:** 1 m forward and sideways, three runs each, one full turn. The page asks for the tape values.
 3. **Map and deliveries:** "Load map" when the room is the same, else "Make map".
 4. **AprilTags and demo.**

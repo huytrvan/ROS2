@@ -111,7 +111,7 @@ function intro() {
     button(t.done ? 'Run again' : 'Run', () => { noted = {}; now.test = t.name; draw(); post({start: t.name}) }, t.done ? '' : 'go'), ...(t.done ? [] : [button('Skip', async () => { await post({skip: t.name}); all = await get('/tests'); picked = null; draw() })]))
 }
 function setup() {
-  const things = [['button', 'Red button', ''], ['mast', 'Mast with tray and lid', ''], ['lift', 'Lift motor and two limit switches', ''], ['camera', 'Webcam', '']]
+  const things = [['mast', 'Mast with tray and lid', ''], ['lift', 'Lift motor and two limit switches', ''], ['camera', 'Webcam', '']]
   page({title: 'Connected hardware', do: [], more: '<div>' + things.map(([n, a, b]) => `<label class="sw"><input type="checkbox" id="has_${n}" ${all.has[n] ? 'checked' : ''}><span>${a} <span class="soft">${b}</span></span></label>`).join('') + '</div><p>After changes to wheels, motors, cables or ESP32 software, reset all tests.</p>'},
     ...[['Keep passed tests', 0], ['Reset all tests', 1]].map(([text, changed]) => button(text, async () => { await post({has: Object.fromEntries(things.map(([n]) => [n, $('#has_' + n).checked])), changed}); all = await get('/tests'); draw() }, changed ? '' : 'go')))
 }

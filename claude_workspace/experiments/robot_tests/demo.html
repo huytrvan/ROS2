@@ -63,13 +63,13 @@ const fade = (...q) => { for (const e of q) e.animate([{opacity: .2}, {opacity: 
 function show() {
   const c = now.card, lost = lastOk && Date.now() - lastOk > 2000, old = now.test && now.live && now.time - now.live_at > 2, moving = [1, 3].includes(now.phase?.[0])
   let title, text = '', cls = '', keys = [], list = []
-  if (stopLost && now.test) [title, text, cls] = ['STOP not received', 'Press the red button on the robot.', 'bad']
+  if (stopLost && now.test) [title, text, cls] = ['STOP not received', 'Turn the switch on the robot off.', 'bad']
   else if (!lastOk) title = performance.now() > 1000 ? 'Connecting' : ''
-  else if (lost) [title, text, cls] = ['Connection lost', now.test ? 'The robot is still running. To stop it, press the red button.' : '', 'bad']
+  else if (lost) [title, text, cls] = ['Connection lost', now.test ? 'The robot is still running. To stop it, turn its switch off.' : '', 'bad']
   else if (old) [title, cls] = ['No robot data', 'bad']
   else if (c?.kind == 'step') {
     const hold = now.live?.hold != null
-    const says = now.live?.says; if (says) gave = [Date.now(), says.replace('Person comes: ', '')]; const giving = Date.now() - gave[0] < 1500       // shown for 1.5 s at least, else nobody can read it
+    const says = now.live?.says; if (says) gave = [Date.now(), says.replace('Person comes: ', '').replace(', facing', '')]; const giving = Date.now() - gave[0] < 1500       // shown for 1.5 s at least, else nobody can read it
     title = hold ? 'Paused' : giving && moving && !/^(Way|Block|Fault|Stop|Cannot)/.test(c.text) ? info.person : (now.phase?.[1] || c.title).replace('{stop}', stopName())
     keys = c.tap ? [[c.tap, 'go']] : (c.keys || []).map(([a, t]) => [t, a])
     cls = /^(Fault|Stop)/.test(c.text) ? 'bad' : hold || title == info.person || /block|obstruct/i.test(title) ? 'wait' : ''

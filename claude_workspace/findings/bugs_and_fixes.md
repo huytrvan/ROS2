@@ -967,3 +967,10 @@ Checked with the pretend robot, not on the real lift.
 
 The page says "drive it back with Manual driving" when the robot is not at its start. That test started ROS again without the map, so "Load map" was needed afterwards. Now a running map stays, as in "Make map". Checked with the pretend robot: 0.73 m away, `empty` refuses, driven back by keyboard, `empty` runs. Assumption: the giving way of `decide.py` may also slow down driving by hand. For a stopping distance test, start without a map.
 
+## F107: the face and the voice, faults found while testing (2 Jan 2027), fixed before the first use
+
+- **Talks during STOP:** a STOP runs for a moment through "Return" and "Raise tray", so a tray sentence slipped in, and "I have stopped" came twice. Now a step must last 0.5 s. Checked with a scripted robot: once.
+- **Wrong sentence while it waits:** path free again and a person near at the same moment gave "I am on my way". Now giving way wins.
+- **Side of the person:** "keep left / keep right" is only true for somebody who walks towards the robot. `decide.py` does not say that yet, so the page says "I am moving aside". Change for Huy in `instructions/face_and_voice.md`.
+- **Two faces were creepy** (Huy and a friend). Reasons and sources in the same file.
+- **Not seen yet:** smooth motion. This virtual machine draws only 7 to 10 pictures per second (no graphics chip), an empty page 51.

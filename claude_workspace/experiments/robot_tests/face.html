@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ExcelBot face</title>
+<!-- The face and the voice of the robot, for a monitor on it. It only looks and speaks: nothing here can move the robot.
+     /face        with the robot      /face?try    every state by hand, without a robot      add  back  (/face?back) when the monitor looks backwards
+     How it feels = MOODS. When it speaks = hear(). What it says = VOICE in words.py, recorded by make_voice.py. -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2437; color: #e6f7fa; font: 500 24px/1.25 "Nunito", "Segoe UI Rounded", "Arial Rounded MT Bold", "Segoe UI", Ubuntu, sans-serif; -webkit-user-select: none; user-select: none }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100% }
+  #words { position: fixed; left: 6vw; right: 6vw; bottom: 5vh; text-align: center; font-size: min(4.2vw, 7vh); text-wrap: balance; opacity: 0; transition: opacity .25s }
+  #words.on { opacity: 1 }
+  #tap { position: fixed; left: 50%; top: 5vh; transform: translateX(-50%); border: 0; border-radius: 99px; padding: .6em 1.3em; font: inherit; background: #8884; color: inherit; cursor: pointer }
+  #try { position: fixed; left: 0; right: 0; top: 0; padding: 10px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; transition: opacity .3s }
+  #try button { border: 0; border-radius: 99px; padding: 8px 14px; font: 600 16px/1 inherit; font-family: inherit; background: #8884; color: inherit; cursor: pointer }
+  #try button.on { outline: 2px solid }
+  .idle #try { opacity: 0 } .idle { cursor: none } [hidden] { display: none !important }
+</style></head><body>
+<canvas></canvas><div id="words"></div><div id="try" hidden></div><button id="tap" hidden>Start with sound</button>
+<script>
+const $ = q => document.querySelector(q), TRY = /\btry\b/.test(location.search), BACK = /\bback\b/.test(location.search)
+let key = location.hash.slice(1) || localStorage.key_ || ''; localStorage.key_ = key
+
+// ---------- how it feels. Round eyes, a small smile, light cyan on navy, flat: in the style of a picture Huy chose (2 Jan 2027, after faces that were creepy) ----------
+// eyes: on, arc (half circles, they smile). mouth: smile (filled), line (thin smile), o, flat. tilt: of the head, degrees. sign: instead of a face. look: to the side of the picture, down
+const LIGHT = ['#a4f3fb', '#82eaf5'], YELLOW = ['#ffe98a', '#ffd23e'], RED = ['#ff6b62', '#ff4b41'], GREY = ['#6d8291', '#6d8291'], DARK = '#0b2437'       // colour: middle and edge
+const MOODS = {
+  ready: {}, drive: {}, load: {look: [0, .03]}, collect: {tilt: 2}, person: {tilt: 3}, tray: {mouth: 'flat', look: [0, .04]}, careful: {mouth: 'flat'}, blocked: {mouth: 'o', tilt: -2}, sorry: {mouth: 'flat'},
+  arrive: {eyes: 'arc', mouth: 'line'}, done: {eyes: 'arc', mouth: 'line'},
+  left: {mouth: 'line', look: [.13, 0]}, right: {mouth: 'line', look: [-.13, 0]},        // left and right of the robot. Seen from the front it is the other way round
+  help: {mouth: 'flat', colour: YELLOW}, stopped: {sign: '!', colour: RED}, sleep: {sign: '...', colour: GREY}}      // sleep = no connection: it must not look as if it knew something
+
+// ---------- the voice ----------
+const RANK = {stopped: 4, fault: 4, tray: 3, back: 3, keepright: 2, keepleft: 2, aside: 2, wait: 2}      // a higher one interrupts. All others: 1
+const AGAIN = {load: 45, collect: 30, card: 30, blocked: 25, fault: 40}       // s, said again as long as nobody comes, three times at most. All others: once
+const REST = {wait: 15, aside: 15, keepright: 15, keepleft: 15, back: 8, thanks: 60}        // s, not the same kind again before that: a lidar that changes its mind must not make it chatter
+const STAY = ['load', 'collect', 'card', 'blocked', 'fault', 'stopped']       // these words stand there until something else happens: not everybody hears them
+const SIDES = ['keepright', 'keepleft']
+let audio, lines = {}, step = .05, sounds = {}, last = {}, said = {}, playing = null, next = null, quietAt = -99, talk = 0
+const sec = () => performance.now() / 1000
+async function load() {
+  const all = await (await fetch('/voice/lines.json')).json(); lines = all.lines; step = all.step
+  await Promise.all(Object.values(lines).flat().map(async q => { sounds[q.file] = await audio.decodeAudioData(await (await fetch('/voice/' + q.file)).arrayBuffer()) }))
+}
+function pick(kind) { const n = lines[kind]?.length; if (!n) return null; let i = Math.random() * n | 0; if (i == last[kind] && n > 1) i = (i + 1 + (Math.random() * (n - 1) | 0)) % n; last[kind] = i; return lines[kind][i] }
+function hush() { if (!playing) return; const p = playing; playing = null; quietAt = sec(); p.loud.gain.linearRampToValueAtTime(0, audio.currentTime + .06); p.source.stop(audio.currentTime + .08); $('#words').className = '' }
+function say(kind) {        // asks to speak. The best one waits for its turn: 3 s, while it gives way 1 s, older news is no news
+  const rank = RANK[kind] || 1; if (sec() - (said[kind] ?? -99) < (REST[kind] || 0)) return
+  if (SIDES.includes(kind) && SIDES.some(q => q != kind && sec() - (said[q] ?? -99) < 15)) return hush(), say('aside')       // never "your right" and then "your left" to the same person
+  if (playing && rank > (RANK[playing.kind] || 1)) hush()
+  if (!next || rank >= (RANK[next.kind] || 1)) next = {kind, at: sec()}
+}
+function speak() {
+  if (!next || playing || sec() - quietAt < .35) return
+  const {kind, at} = next; next = null; if (sec() - at > (RANK[kind] == 2 ? 1 : 3)) return
+  const q = pick(kind), sound = q && sounds[q.file]; if (!sound || audio.state != 'running') return
+  const source = audio.createBufferSource(), loud = audio.createGain(); source.buffer = sound; source.connect(loud).connect(audio.destination)
+  const me = playing = {kind, q, source, loud, t: audio.currentTime}; said[kind] = sec(); source.onended = () => { if (playing == me) { playing = null; quietAt = sec(); if (!STAY.includes(kind)) setTimeout(() => { if (!playing) $('#words').className = '' }, 2000) } }
+  source.start(); $('#words').textContent = q.text; $('#words').className = 'on'
+}
+
+// ---------- what the robot does: mood and sentence ----------
+const STEPS = [      // start of the step in deliver.py: mood, what it says. The first that fits counts
+  [/^Load/, 'load', 'load'], [/^(Lower|Raise) tray/, 'tray', 'tray'], [/^Drive to ward/, 'drive', 'go'], [/^Approach/, 'drive'], [/^Badge/, 'arrive', 'card'], [/^Pick up/, 'collect', 'collect'], [/^Close the lid/, 'collect'],
+  [/^Return/, 'drive', 'return'], [/^Fault/, 'help', 'fault'], [/^Stop: /, 'careful'], [/^(Way blocked|Blocked|Cannot reach)/, 'blocked', 'blocked'], [/^Try again/, 'careful'], [/^Delivered/, 'done', 'done'], [/^Not delivered/, 'sorry', 'notdone'], [/^Stopped/, 'stopped', 'stopped']]
+const WAY = {'wait': ['person', 'wait'], 'slow': ['person'], 'move left': ['left', 'aside'], 'move right': ['right', 'aside'], 'make way': ['careful', 'back']}       // decide.py gives way. Sides of the robot
+let mood = 'sleep', was = '', saidAt = 0, times = 0, heard_ = '', heardAt = 0, way = '', wayAt = 0, waySaid = '', gaveAt = 0, waited = 0
+function hear(text, gives, hasCard) {        // text = step of the delivery, it must last half a second: a STOP runs through other steps. gives = what decide.py does for a person
+  const s = STEPS.find(q => q[0].test(text)); let m = s ? s[1] : 'ready', kind = s?.[2]; if (kind == 'card' && !hasCard) kind = 'collect'
+  const driving = /^(Drive to ward|Approach|Return)/.test(text)
+  if (gives && driving) {
+    const facing = gives.endsWith(', facing'), move = gives.replace(', facing', ''), w = WAY[move] || ['person']; m = w[0]; gaveAt = sec()
+    if (gives != way) { way = gives; wayAt = sec() }
+    if (w[1] && waySaid != way && sec() - wayAt > .5) { waySaid = way; say(facing && /left|right/.test(move) ? (move == 'move right' ? 'keepright' : 'keepleft') : w[1]) }       // half a second the same, else it is only a flicker. The robot goes to ITS right: the person has it on the left and keeps to the right
+    if (move == 'wait') waited = waited || sec()
+  } else if (way && sec() - gaveAt > 1.5) { if (driving && waited && gaveAt - waited > 2) say('thanks'); way = waySaid = ''; waited = 0 }
+  else if (way && driving) m = mood
+  mood = m
+  if (text.startsWith('Stopped')) text = 'Stopped'
+  if (text != heard_) { heard_ = text; heardAt = sec() }
+  if (text != was && (sec() - heardAt > .5 || !was)) { was = text; saidAt = sec(); times = 1; if (next && !RANK[next.kind]) next = null; if (!playing) $('#words').className = ''; if (kind && !(gives && driving)) say(kind); else if (!text) hush() }
+  else if (AGAIN[kind] && times < 3 && sec() - saidAt > AGAIN[kind] && !(gives && driving)) { saidAt = sec(); times++; say(kind) }
+}
+let ok = 0, has = false
+async function robot() {
+  for (;;) {
+    try {
+      const r = await fetch('/now', {headers: {'X-Key': key}, signal: AbortSignal.timeout(2000)})
+      if (r.status == 403) { key = localStorage.key_ = prompt('Enter the six-digit code from the Pi terminal') || ''; continue }
+      const now = await r.json(), c = now.card, old = now.test && now.live && now.time - now.live_at > 2; ok = old ? ok : sec(); has = c?.keys?.some(k => k[0] == 'b')
+      if (!old) hear(now.test ? c?.kind == 'step' ? c.text : '' : now.phase?.[1] == 'Stopped' && now.problem ? 'Stopped' : now.problem && now.phase ? 'Fault' : was.startsWith('Delivered') || was.startsWith('Not delivered') ? sec() - saidAt < 8 ? was : '' : '', now.live?.says?.replace('Person comes: ', '') || '', has)
+      if (now.live?.hold != null && !/stopped|help/.test(mood)) mood = 'ready'
+    } catch (e) { }
+    if (sec() - ok > 2.5) { mood = 'sleep'; was = way = ''; next = null; hush(); $('#words').textContent = 'No connection'; $('#words').className = 'on' } else if ($('#words').textContent == 'No connection') $('#words').className = $('#words').textContent = ''
+    await new Promise(r => setTimeout(r, 200))
+  }
+}
+
+// ---------- drawing. Alive but calm: it breathes, blinks unevenly, glances away now and then, nods a little while it speaks. Eyes lead, the head follows. Stopped = nothing moves. The expression changes only while the eyes are shut. Sizes: in parts of u, nearly the height ----------
+const cv = $('canvas'), g = cv.getContext('2d'), face = {x: 0, y: 0, ex: 0, ey: 0, loud: 0, up: .5, tilt: 0, nod: 0}
+let blinkAt = 2, twice = false, glance = [0, 0], glanceAt = 4, changedAt = -9, before = sec(), moved = 0, now_ = MOODS.sleep
+const BLINK = .26, CALM = ['ready', 'load', 'drive', 'collect', 'person'], to = (k, v, dt, t = .18) => { face[k] += (v - face[k]) * (1 - Math.exp(-dt / t)) }
+function frame() {
+  const t = sec(), dt = Math.min(.1, t - before), want = MOODS[mood]; before = t
+  const W = Math.floor(innerWidth * devicePixelRatio), H = Math.floor(innerHeight * devicePixelRatio), u = Math.min(H, W * .6); if (cv.width != W || cv.height != H) { cv.width = W; cv.height = H }
+  const same = now_.eyes == want.eyes && now_.mouth == want.mouth && now_.sign == want.sign && now_.colour == want.colour
+  if (!same && t < blinkAt) blinkAt = t
+  if (same || t > blinkAt + BLINK * .4) { if (!same) changedAt = t; now_ = want }
+  if (t > blinkAt + BLINK) { twice = !twice && Math.random() < .15; blinkAt = t + (twice ? .12 : 2.5 + Math.random() * 4.5) }        // now and then twice
+  if (t > glanceAt) { const away = !glance[0] && CALM.includes(mood) && !playing; glance = away ? [(Math.random() < .5 ? -1 : 1) * (.03 + .03 * Math.random()), (Math.random() - .6) * .03] : [0, 0]; glanceAt = t + (away ? .7 + Math.random() : 5 + Math.random() * 6) }
+  if (playing || !CALM.includes(mood)) glance = [0, 0]        // it looks at the person it talks to
+  const q_ = (t - blinkAt) / BLINK, open = q_ < 0 ? 1 : q_ < .4 ? 1 - Math.sin(q_ / .4 * Math.PI / 2) : 1 - Math.cos(Math.min(1, (q_ - .4) / .6) * Math.PI / 2), {eyes = 'on', mouth = 'smile', sign, colour = LIGHT, look = [0, 0], tilt = 0} = now_
+  speak(); const talk = playing ? +(playing.q.mouth[Math.max(0, (audio.currentTime - playing.t - (audio.outputLatency || 0)) / step | 0)] || 0) / 9 : .5
+  const lx = look[0] * (BACK ? -1 : 1), still = sign ? 0 : 1, glad = eyes == 'arc' && t - changedAt < 1.4 ? Math.sin((t - changedAt) * 9) * Math.exp(-(t - changedAt) * 2) * .03 : 0        // glad: one small bounce
+  to('ex', lx + glance[0], dt, .06); to('ey', look[1] + glance[1], dt, .06); to('x', lx + glance[0] * .4, dt, .22); to('y', look[1] + glance[1] * .4, dt, .22)
+  to('tilt', (tilt + lx * 18 + Math.sin(t * .5) * .8) * still, dt, .35); to('nod', playing ? (face.loud - .4) * .02 : 0, dt, .15); to('loud', talk, dt, .08); to('up', $('#words').className ? .41 : .5, dt, .3)        // the face makes room for the words
+  const breath = Math.sin(t * 1.5) * still, cx = W / 2 + face.x * u, cy = H * face.up + (face.y + face.nod + breath * .006 - glad) * u, ey = cy - .12 * u + (face.ey - face.y) * u, my = cy + .2 * u, line = .056 * u
+  g.fillStyle = DARK; g.fillRect(0, 0, W, H); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = colour[1]; g.lineWidth = line
+  const dot = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }
+  g.save(); g.translate(W / 2, cy); g.rotate(face.tilt * Math.PI / 180); g.scale(1 + breath * .008, 1 + breath * .012); g.translate(-W / 2, -cy)
+  if (sign == '...') for (const i of [-1, 0, 1]) { g.globalAlpha = .55 + .35 * Math.sin(t * 2 - i * .9); dot(W / 2 + i * .2 * u, cy, .04 * u) }
+  else if (sign) { g.lineWidth = .09 * u; g.beginPath(); g.moveTo(cx, cy - .24 * u); g.lineTo(cx, cy + .06 * u); g.stroke(); dot(cx, cy + .22 * u, .055 * u) }
+  else {
+    for (const s of [-1, 1]) {
+      const x = cx + s * .36 * u + (face.ex - face.x) * u, r = .15 * u
+      if (eyes == 'arc') { g.beginPath(); g.ellipse(x, ey + .05 * u, .115 * u, .11 * u * Math.max(.15, open), 0, Math.PI, 0); g.stroke(); continue }
+      const soft = g.createRadialGradient(x, ey, r * .2, x, ey, r); soft.addColorStop(0, colour[0]); soft.addColorStop(1, colour[1]); g.fillStyle = soft
+      g.beginPath(); g.ellipse(x, ey, r, Math.max(.022 * u, r * open), 0, 0, 7); g.fill()
+      g.fillStyle = colour[1]
+    }
+    const w = .13 * u, big = playing ? .7 + .5 * face.loud : 1; g.beginPath()
+    if (mouth == 'smile' || mouth == 'line' && playing) { const h = .125 * u * big, q = .03 * u; g.lineWidth = q; g.moveTo(cx - w + q / 2, my - .03 * u); g.quadraticCurveTo(cx, my - .012 * u, cx + w - q / 2, my - .03 * u); g.bezierCurveTo(cx + w - q / 2, my + h * .95, cx - w + q / 2, my + h * .95, cx - w + q / 2, my - .03 * u); g.closePath(); g.fill(); g.stroke() }
+    else if (mouth == 'line') { g.ellipse(cx, my - .02 * u, .12 * u, .085 * u, 0, .12, Math.PI - .12); g.stroke() }
+    else if (mouth == 'o') { g.ellipse(cx, my + .02 * u, .06 * u, .062 * u * big, 0, 0, 7); g.fill() }
+    else { g.lineWidth = line * (playing ? .8 + .4 * face.loud : 1); g.moveTo(cx - .085 * u, my + .02 * u); g.lineTo(cx + .085 * u, my + .02 * u); g.stroke() }
+  }
+  g.restore()
+  requestAnimationFrame(frame)
+}
+
+// ---------- start. A browser plays sound only after one tap, except with the switch for a kiosk ----------
+function start() { audio.resume(); document.documentElement.requestFullscreen?.().catch(() => 0); $('#tap').hidden = true }
+audio = new AudioContext(); load().catch(() => { $('#words').textContent = 'No voice files found'; $('#words').className = 'on' })
+setTimeout(() => { $('#tap').hidden = audio.state == 'running' }, 400); $('#tap').onclick = start
+onpointermove = () => { document.body.className = ''; clearTimeout(moved); moved = setTimeout(() => { document.body.className = 'idle' }, 3000) }; onpointermove()
+if (TRY) {
+  $('#try').hidden = false; let now = ['', '']; ok = Infinity
+  const all = [['Ready', ''], ['Load', 'Load'], ['Tray', 'Lower tray'], ['Drive', 'Drive to ward'], ['Wait', 'Drive to ward', 'wait'], ['Aside', 'Drive to ward', 'move left'], ['Keep right', 'Drive to ward', 'move right, facing'], ['Keep left', 'Drive to ward', 'move left, facing'], ['Reverse', 'Drive to ward', 'make way'],
+    ['Blocked', 'Way blocked'], ['Card', 'Badge'], ['Collect', 'Pick up'], ['Return', 'Return'], ['Delivered', 'Delivered'], ['Not collected', 'Not delivered'], ['Help', 'Fault'], ['Stopped', 'Stopped'], ['No connection', null]]
+  $('#try').append(...all.map(q => { const b = document.createElement('button'); b.textContent = q[0]; b.onclick = () => { audio.resume(); $('#tap').hidden = true; for (const o of $('#try').children) o.className = o == b ? 'on' : ''; hush(); said = {}; was = q[2] ? q[1] : '-'; way = waySaid = ''; waited = 0; now = [q[1], q[2] || '']; next = null }; return b }))
+  setInterval(() => now[0] === null ? (mood = 'sleep', hush()) : hear(...now, true), 200)
+} else robot()
+frame()
+</script></body></html>

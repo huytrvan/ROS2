@@ -1,0 +1,412 @@
+{
+"voice": "af_heart 0.95",
+"step": 0.05,
+"lines": {
+"load": [
+{
+"file": "load_1.mp3",
+"text": "Hello! I am ready. Please load the item.",
+"seconds": 2.71,
+"mouth": "0028999999478777565333200000108885069982646764332200000"
+},
+{
+"file": "load_2.mp3",
+"text": "Hi! Please place the item in my tray.",
+"seconds": 2.54,
+"mouth": "002799985100017997115971084888689876643275321100000"
+},
+{
+"file": "load_3.mp3",
+"text": "Ready for the next delivery. Please load the item.",
+"seconds": 3.08,
+"mouth": "00599897229898622066871433330000001299996058883757775432200000"
+},
+{
+"file": "load_4.mp3",
+"text": "I am ready. Please load the item, thank you.",
+"seconds": 2.88,
+"mouth": "0009998898898532200000119993399938588755553078941232200000"
+}
+],
+"tray": [
+{
+"file": "tray_1.mp3",
+"text": "My tray is moving. Please keep your hands away.",
+"seconds": 2.91,
+"mouth": "00999236986751997243330000001199961176374688747797432000000"
+},
+{
+"file": "tray_2.mp3",
+"text": "Please keep your hands away. My tray is moving.",
+"seconds": 2.95,
+"mouth": "01199991127617647775657643420000008992379977529993532100000"
+},
+{
+"file": "tray_3.mp3",
+"text": "Careful, my tray is moving. Please keep your hands away.",
+"seconds": 3.42,
+"mouth": "023995189889872368787279853423200000011999711282575688827488532100000"
+}
+],
+"go": [
+{
+"file": "go_1.mp3",
+"text": "Thank you. I am on my way.",
+"seconds": 1.86,
+"mouth": "00059991198510098999998898653222000000"
+},
+{
+"file": "go_2.mp3",
+"text": "All set. I am starting now.",
+"seconds": 2.1,
+"mouth": "000999910887300007999612997887754333100000"
+},
+{
+"file": "go_3.mp3",
+"text": "Thank you. I am starting the delivery.",
+"seconds": 2.37,
+"mouth": "000499911986300059999910899788826695353321000000"
+},
+{
+"file": "go_4.mp3",
+"text": "The delivery is starting. Thank you.",
+"seconds": 2.35,
+"mouth": "019397894588756100776534343000000899614422100000"
+}
+],
+"collect": [
+{
+"file": "collect_1.mp3",
+"text": "Hello! Your delivery is here. Please take it.",
+"seconds": 2.84,
+"mouth": "002999999865837696575551134333000001198820167425420000000"
+},
+{
+"file": "collect_2.mp3",
+"text": "Hi! I have a delivery for you. Please take it.",
+"seconds": 2.93,
+"mouth": "00279998634999595889386414444352000001899701288145301000000"
+},
+{
+"file": "collect_3.mp3",
+"text": "Your item has arrived. Please take it.",
+"seconds": 2.65,
+"mouth": "00499899997996718577543331100000179970128813530100000"
+},
+{
+"file": "collect_4.mp3",
+"text": "Hello! Here is your item. Please take it.",
+"seconds": 2.67,
+"mouth": "002999999961188955767653434200001199820177134301000000"
+},
+{
+"file": "collect_5.mp3",
+"text": "A delivery for you! Please take the item.",
+"seconds": 2.65,
+"mouth": "00992989928951454543520000017998205820759985532200000"
+}
+],
+"card": [
+{
+"file": "card_1.mp3",
+"text": "Hello! Please hold your card to the reader.",
+"seconds": 2.5,
+"mouth": "002899999851000168851388556026863136456754311000000"
+},
+{
+"file": "card_2.mp3",
+"text": "Your delivery is here. Please hold your card to the reader.",
+"seconds": 3.55,
+"mouth": "01799489799558755264014432200000001199971279937523998731465578663210000"
+},
+{
+"file": "card_3.mp3",
+"text": "To open the lid, please hold your card to the reader.",
+"seconds": 3.14,
+"mouth": "017569932999668755320000001799931299657136987514374778542200000"
+}
+],
+"return": [
+{
+"file": "return_1.mp3",
+"text": "Thank you. I am going back now.",
+"seconds": 2.07,
+"mouth": "000499911875100799979999688612654333100000"
+},
+{
+"file": "return_2.mp3",
+"text": "I am going back now. Goodbye!",
+"seconds": 2.22,
+"mouth": "002899895989976641144333410003941965321100000"
+},
+{
+"file": "return_3.mp3",
+"text": "I am on my way back. Thank you!",
+"seconds": 2.27,
+"mouth": "0028998899998857774744201000001999115322000000"
+},
+{
+"file": "return_4.mp3",
+"text": "Goodbye! I am going back now.",
+"seconds": 2.05,
+"mouth": "019829889740005999979999286411643322000000"
+}
+],
+"done": [
+{
+"file": "done_1.mp3",
+"text": "I am back. Delivery complete!",
+"seconds": 2.18,
+"mouth": "00199998897965301000979949812751153300000000"
+},
+{
+"file": "done_2.mp3",
+"text": "Delivery complete. Thank you!",
+"seconds": 2.07,
+"mouth": "001989938852673165421100005999116432200000"
+},
+{
+"file": "done_3.mp3",
+"text": "I am back, and the delivery is done.",
+"seconds": 2.35,
+"mouth": "000799989698642010009982769547666201732221000000"
+},
+{
+"file": "done_4.mp3",
+"text": "The delivery is complete. I am back.",
+"seconds": 2.46,
+"mouth": "00979998599867112862066430100004999998985201000000"
+}
+],
+"notdone": [
+{
+"file": "notdone_1.mp3",
+"text": "I am back. The item was not collected.",
+"seconds": 2.65,
+"mouth": "00079998996854201000076889899972797411666400431100000"
+},
+{
+"file": "notdone_2.mp3",
+"text": "The item was not collected. Please take it back.",
+"seconds": 3.12,
+"mouth": "006957898999982898512667301432200000018999302782725964201100000"
+},
+{
+"file": "notdone_3.mp3",
+"text": "Nobody took the item. Please take it back.",
+"seconds": 2.84,
+"mouth": "007999949875162165665433340000001788820167162485420100000"
+}
+],
+"wait": [
+{
+"file": "wait_1.mp3",
+"text": "Please go first. I am waiting.",
+"seconds": 2.16,
+"mouth": "01199932995109754100100079999899944332000000"
+},
+{
+"file": "wait_2.mp3",
+"text": "Please walk past. I am waiting here.",
+"seconds": 2.46,
+"mouth": "01189933996113565430000000199998899696514332100000"
+},
+{
+"file": "wait_3.mp3",
+"text": "I am waiting for you. Please go first.",
+"seconds": 2.61,
+"mouth": "00699989998688514433342000001789612983119842100100000"
+},
+{
+"file": "wait_4.mp3",
+"text": "You can go first. I am waiting.",
+"seconds": 2.18,
+"mouth": "00693599998218864200100049999898876322000000"
+},
+{
+"file": "wait_5.mp3",
+"text": "Please go first. Take your time.",
+"seconds": 2.16,
+"mouth": "01199932996109754100000198176169864332000000"
+}
+],
+"aside": [
+{
+"file": "aside_1.mp3",
+"text": "Excuse me. I am moving aside for you.",
+"seconds": 2.56,
+"mouth": "0682111883166452000007999999598820988721443322100000"
+},
+{
+"file": "aside_2.mp3",
+"text": "I am making some space for you.",
+"seconds": 1.97,
+"mouth": "0039999998338724761118650135343222000000"
+},
+{
+"file": "aside_3.mp3",
+"text": "Hello! I am moving to the side.",
+"seconds": 2.12,
+"mouth": "0018989998410068878996774214027432221000000"
+},
+{
+"file": "aside_4.mp3",
+"text": "Excuse me. I am making some space.",
+"seconds": 2.44,
+"mouth": "0792111894165452000029999981994575115963210000000"
+}
+],
+"keepright": [
+{
+"file": "keepright_1.mp3",
+"text": "Keep walking on your right. I will go on your left. Thank you.",
+"seconds": 3.48,
+"mouth": "0119703996179876656665401000000057795899998668631100000089911432200000"
+},
+{
+"file": "keepright_2.mp3",
+"text": "Please keep to your right. I will pass on your left.",
+"seconds": 2.84,
+"mouth": "011999711495026764554400000007999135895088665874201100000"
+},
+{
+"file": "keepright_3.mp3",
+"text": "On your right, please. I will go on your left. Thank you.",
+"seconds": 3.16,
+"mouth": "0009999869873013644420000000068883999987588421010079921532200000"
+}
+],
+"keepleft": [
+{
+"file": "keepleft_1.mp3",
+"text": "Keep walking on your left. I will go on your right. Thank you.",
+"seconds": 3.44,
+"mouth": "011970399527987665576411000000000587968999985676520000079931532200000"
+},
+{
+"file": "keepleft_2.mp3",
+"text": "Please keep to your left. I will pass on your right.",
+"seconds": 2.88,
+"mouth": "0119997114950267646643011000003999235895087664764410000000"
+},
+{
+"file": "keepleft_3.mp3",
+"text": "On your left, please. I will go on your right. Thank you.",
+"seconds": 3.14,
+"mouth": "000999987982121364442000000004879489999857765200008961442200000"
+}
+],
+"back": [
+{
+"file": "back_1.mp3",
+"text": "I am moving backwards. Please keep your distance.",
+"seconds": 2.93,
+"mouth": "03999899995986897315442000000001698931284364661044310000000"
+},
+{
+"file": "back_2.mp3",
+"text": "Please keep your distance. I am moving backwards.",
+"seconds": 2.93,
+"mouth": "01199971238247465104442000000007999999969869992154320000000"
+},
+{
+"file": "back_3.mp3",
+"text": "Careful, I am moving backwards. Please keep your distance.",
+"seconds": 3.4,
+"mouth": "01289911998567899978977862144320000000001799931276166484015320000000"
+}
+],
+"thanks": [
+{
+"file": "thanks_1.mp3",
+"text": "Thank you!",
+"seconds": 1.03,
+"mouth": "000899914865440000000"
+},
+{
+"file": "thanks_2.mp3",
+"text": "Thank you very much!",
+"seconds": 1.46,
+"mouth": "000699717959987777630121000000"
+},
+{
+"file": "thanks_3.mp3",
+"text": "Thanks for your help!",
+"seconds": 1.37,
+"mouth": "0007999111999648964111000000"
+},
+{
+"file": "thanks_4.mp3",
+"text": "That was kind. Thank you!",
+"seconds": 1.88,
+"mouth": "00399576125876555100004999115432100000"
+}
+],
+"blocked": [
+{
+"file": "blocked_1.mp3",
+"text": "My path is blocked. Could you please make some space?",
+"seconds": 3.18,
+"mouth": "0089973699386317987530110000006989228998499721577214874310000000"
+},
+{
+"file": "blocked_2.mp3",
+"text": "Excuse me, I cannot pass. Please make some space.",
+"seconds": 3.25,
+"mouth": "05621119941985652577861366543000000001199959982157611775220000000"
+},
+{
+"file": "blocked_3.mp3",
+"text": "Something is in my way. Please move it aside. Thank you.",
+"seconds": 3.44,
+"mouth": "000198618977679887856444300000011999399968650686543100009982453210000"
+},
+{
+"file": "blocked_4.mp3",
+"text": "My path is blocked. Please make some space. Thank you.",
+"seconds": 3.46,
+"mouth": "0079962597184157887411110011999499721763136443000000000599815532100000"
+}
+],
+"fault": [
+{
+"file": "fault_1.mp3",
+"text": "I need help. Please call the staff.",
+"seconds": 2.2,
+"mouth": "002999994588601000018996128846119753211000000"
+},
+{
+"file": "fault_2.mp3",
+"text": "Something is wrong. Please call the staff.",
+"seconds": 2.59,
+"mouth": "0008994699783487654441000011999222994710985421100000"
+},
+{
+"file": "fault_3.mp3",
+"text": "I have a problem. Please call the staff.",
+"seconds": 2.56,
+"mouth": "0059995979317884454551000019997127967306964211000000"
+}
+],
+"stopped": [
+{
+"file": "stopped_1.mp3",
+"text": "I have stopped. Please keep your distance.",
+"seconds": 2.44,
+"mouth": "0008997107987511000001999711762665830354300000000"
+},
+{
+"file": "stopped_2.mp3",
+"text": "I have stopped. Please do not touch me.",
+"seconds": 2.35,
+"mouth": "002999200988640100001399951998721482225323100000"
+},
+{
+"file": "stopped_3.mp3",
+"text": "Please keep your distance. I have stopped.",
+"seconds": 2.48,
+"mouth": "01299981177177484035451000000079982109985301100000"
+}
+]
+}
+}

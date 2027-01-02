@@ -40,8 +40,8 @@ run = None                              # the test that is running
 
 # ---------- write everything down ----------
 def say(text='', end='\n'):
-    if 'PRESS THE RED BUTTON' in text:
-        tell(alarm=words.STOP['button' if has('button') else 'plug']['cut'])
+    if 'TURN THE SWITCH OFF' in text:
+        tell(alarm=words.STOP['cut'])
     sys.stdout.write(text + end)        # in one piece: several threads write here
     sys.stdout.flush()
     if run:
@@ -56,13 +56,13 @@ def tell(**what):
 
 
 def has(thing):
-    """Is it on the robot today: lift, mast, camera, button (the red one)? The page asks for it, without the page everything is there"""
-    return state().get('has', {}).get(thing, True)
+    """Is it on the robot today: lift, mast, camera? The page asks for it, without the page everything is there. No red button since 2 Jan 2027"""
+    return thing != 'button' and state().get('has', {}).get(thing, True)
 
 
 def card(name, **fill):
     """A card of words.py with its gaps filled in. A name that is not there is a plain sentence"""
-    fill = {**words.STOP['button' if has('button') else 'plug'], **fill}
+    fill = {**words.STOP, **fill}
     put = lambda v: v.format(**fill) if isinstance(v, str) else [put(q) for q in v] if isinstance(v, (list, tuple)) else v
     if name in words.CARDS:
         return {k: put(v) for k, v in words.CARDS[name].items()} | {'id': name}
@@ -750,7 +750,7 @@ class Robot:
                 self.send(0, 0, 0)
                 time.sleep(0.05)
         if fault:
-            say(f'!! PRESS THE RED BUTTON. {fault}: ' + ', '.join(f'{w} {q:.1f}' for w, q in zip(WHEELS, v)))
+            say(f'!! TURN THE SWITCH OFF. {fault}: ' + ', '.join(f'{w} {q:.1f}' for w, q in zip(WHEELS, v)))
             raise SystemExit(fault)
         wait(lambda: self.fresh('wheels') and max(map(abs, self.wheels())) < 0.1, 4)
 
@@ -912,7 +912,7 @@ def link():
             p = subprocess.Popen([sys.executable, '-u', f'{HERE}/link_lost.py', speed], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True, env={**os.environ, 'RESULTS': r.folder})
             words_ = []
             try:
-                for l in p.stdout:          # live: "PRESS THE RED BUTTON" must be seen at once
+                for l in p.stdout:          # live: "TURN THE SWITCH OFF" must be seen at once
                     if 'Type yes:' in l:    # the ESP32 answers and the wheels stand still
                         if not power:
                             hand_on_switch('air')
@@ -1371,18 +1371,18 @@ def keys():
                         tray = word.group(1).decode() if word else 'no switch after 10 s, stopped'
                         say(f'   lift: {tray}')
                         if tray != {'f': 'raised', 'r': 'lowered'}[moving]:
-                            raise SystemExit(f'PRESS THE RED BUTTON and look at the lift: {tray}')
+                            raise SystemExit(f'TURN THE SWITCH OFF and look at the lift: {tray}')
                         moving = ''
                 x, y, turn = (0.1 * way[0], 0.1 * way[1], 0.3 * way[2]) if now < until else (0, 0, 0)
                 b.send(x, y, turn)
                 if not b.fresh('wheels', 'sent', age=1):
-                    raise SystemExit('PRESS THE RED BUTTON: no wheel speeds any more')
+                    raise SystemExit('TURN THE SWITCH OFF: no wheel speeds any more')
                 q, v = b.last['sent'].twist, b.wheels()
                 want = targets(q.linear.x, q.linear.y, q.angular.z)
                 if all(abs(w) < 1 or m * w > 0.3 * w * w for m, w in zip(v, want)):
                     bad = now
                 if now - bad > 0.7 or max(map(abs, v)) > 8:     # a wheel without a sensor gets more and more power
-                    raise SystemExit('PRESS THE RED BUTTON. A wheel does not turn, turns the wrong way or races: ' + ', '.join(f'{w} {m:.1f}' for w, m in zip(WHEELS, v)) + f' rad/s, wanted {max(map(abs, want)):.1f}')
+                    raise SystemExit('TURN THE SWITCH OFF. A wheel does not turn, turns the wrong way or races: ' + ', '.join(f'{w} {m:.1f}' for w, m in zip(WHEELS, v)) + f' rad/s, wanted {max(map(abs, want)):.1f}')
         except KeyboardInterrupt:
             pass
         finally:
@@ -1748,7 +1748,7 @@ def delivery(name):
                             what.update(do=words.CARDS['nobadge_how']['do'], keys=[], note=None)       # nobody takes the item in this test
                         elif has('mast') and what.get('mast'):
                             what['do'] = what['mast'][1 if DEMO else 0:]
-                        what['do'] = [q.format(**words.STOP['button' if has('button') else 'plug']) for q in what['do']]
+                        what['do'] = [q.format(**words.STOP) for q in what['do']]
                         alone = has('mast')     # without the mast there is no tray and no lid: one tap plays all of it
                         keys = [k for k in what.get('keys', []) if not (port and k[0] in 'ud')]
                         tap = what.get('tap') if not alone and not (name == 'nobadge' and step[1] == 'Badge') else None
@@ -2032,7 +2032,7 @@ TESTS = {'start': start, 'order': order, 'directions': directions, 'power': powe
          'moves': moves, 'slow': lambda: one_metre('slow', 1), 'forward': lambda: one_metre('forward', 3), 'side': lambda: one_metre('side', 3), 'hand': hand, 'turn': turn, 'still': still, 'drive': drive, 'power_floor': lambda: power('floor'),
          'lidar': lidar, 'map': map_, 'load': load, 'lift': lift, 'empty': lambda: delivery('empty'), 'box': lambda: delivery('box'), 'people': lambda: delivery('people'), 'camera': camera,
          'blocked': lambda: delivery('blocked'), 'nobadge': lambda: delivery('nobadge'), 'square': square, 'estop': estop, 'tray': tray, 'more': more, 'early': early, 'demo': demo}
-GROUPS = {'air': ['start', 'order', 'directions', 'link', 'kill', 'lift', 'power'], 'floor': ['hand', 'moves', 'estop', 'forward', 'side', 'turn', 'power_floor', 'still', 'square'],
+GROUPS = {'air': ['start', 'order', 'directions', 'link', 'kill', 'lift', 'power'], 'floor': ['hand', 'moves', 'forward', 'side', 'turn', 'power_floor', 'still', 'square'],
           'room': ['lidar', 'map', 'empty', 'people', 'box', 'nobadge', 'blocked', 'more', 'tray', 'camera', 'early']}      # what matters most first. tray after the deliveries: the robot is moved by hand there
 GO_ON = ('power', 'forward', 'side', 'still', 'square', 'power_floor', 'lift', 'nobadge', 'blocked', 'camera')       # a FAIL here is no danger for the next test
 

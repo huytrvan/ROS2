@@ -9,9 +9,8 @@ A card:  title   what it is about, short
          pic     the picture, a name from pictures in screen.html
 {words in brackets} are filled in by day.py. {hand}, {off}, {safe}, {on} and {cut} come from STOP below."""
 
-STOP = {        # how the motors lose their power today
-    'plug': dict(hand='Keep one hand on the battery plug.', off='Keep hands clear of the wheels.', safe='Turn off the motor power.', on='Turn on the motor power BEFORE you continue.', cut='UNPLUG THE BATTERY'),
-    'button': dict(hand='Release the red button. Keep one hand on it.', off='Press the red button.', safe='Press the red button.', on='Release the red button BEFORE you continue.', cut='PRESS THE RED BUTTON')}
+# How the robot loses its power: one main switch (2 Jan 2027, no red button and no relay any more). The switch can turn the Pi off too, so no test may ask for it in the middle: `tray` and `estop` are off the page
+STOP = dict(hand='Keep one hand on the switch.', off='Keep hands clear of the wheels.', safe='Keep hands clear until the motors are off.', on='Turn on the motor power BEFORE you continue.', cut='TURN THE SWITCH OFF')
 
 PLAN = [        # the list on the left of the page, in this order. The first one that is not passed is next
     ('Safety', ['check', 'start', 'order', 'directions', 'link', 'kill', 'lift', 'tray', 'moves', 'estop']),
@@ -23,7 +22,7 @@ PLAN = [        # the list on the left of the page, in this order. The first one
 EXTRA = ('After wheel change', 'Optional')       # never suggested as the next test
 # Not on the page since 1 Jan (repeat what others show), still there in a terminal, for example ~/t square: hand, slow, square, still, power, early
 
-NEEDS = {'lift': 'lift', 'tray': 'lift', 'early': 'lift', 'estop': 'button', 'camera': 'camera', 'demo': 'camera'}       # left out when the robot does not have it today
+NEEDS = {'lift': 'lift', 'tray': 'button', 'early': 'lift', 'estop': 'button', 'camera': 'camera', 'demo': 'camera'}       # left out when the robot does not have it today
 
 RAISED, AT_START, TAPE = 'Raise the robot. All four wheels must be clear of the floor.', 'Place the robot at the start position.', 'Prepare tape and a tape measure.'
 TESTS = {       # name: title, purpose, picture, preparation
@@ -196,7 +195,7 @@ STEPS = {       # the phases of a delivery, the first that fits counts. 'keys' =
 
 MENU = dict(title='ExcelBot 2026C', about=['A student-built robot that brings medicine to hospital nurses.',        # the box under the title. Move a word out of the last line when the real robot has shown it
     ('Why', 'The tray rises to 1 m, so the nurse does not bend.'), ('Driving', 'By itself, with a laser scanner and a map it made.'), ('Wheels', 'Move it sideways without turning.'),
-    ('Safety', 'It goes around obstacles, and brakes if its computer fails.'), ('Still testing', 'Red button, tray lift, card lock, AprilTags, giving way to people.')], tests='Robot tests', map='Make map', stops='Locations', demo='Demo')       # the first page
+    ('Safety', 'It goes around obstacles, and brakes if its computer fails.'), ('Still testing', 'Tray lift, card lock, AprilTags, giving way to people.')], tests='Robot tests', map='Make map', stops='Locations', demo='Demo')       # the first page
 STAGES = ['Start', 'Goal', 'Back at start']       # the three stops of the line on the demo page
 DEMO = [        # the demo page: step of the robot, stage (None = stays), what the audience reads, at most four words. The first that fits counts
     ('Load', 0, 'Waiting for item'), ('Lower tray', None, 'Lowering tray'), ('Drive to ward', 1, 'Driving to {stop}'), ('Approach', None, 'Approaching'),
@@ -204,13 +203,34 @@ DEMO = [        # the demo page: step of the robot, stage (None = stays), what t
     ('Return', 3, 'Returning to start'), ('Fault: lift', None, 'Lift fault'), ('Fault', None, 'Needs help'), ('Stop: ', None, 'Waiting for sensor'), ('Way blocked', None, 'Path blocked, waiting'), ('Blocked', None, 'Path blocked'),
     ('Try again', None, 'Trying again'), ('Cannot reach', None, 'Return path blocked'), ('Delivered', 4, 'Delivery complete'), ('Not delivered', 4, 'Returned with item'), ('Stopped', None, 'Stopped')]
 SIGN = {0: 'Loading', 1: 'To goal', 2: 'At goal', 3: 'Returning', 4: 'Delivered', 'person': 'Giving way', 'wait': 'Waiting', 'home': 'Returned', 'bad': 'Stopped'}       # the phone on the robot, at most two words
-STOPPED = 'Motor power is still on. Press the red button before you touch the robot. Drive it back with "Manual driving" in "Robot tests".'
+STOPPED = 'Motor power is still on. Keep hands clear of the wheels and the tray. Drive it back with "Manual driving" in "Robot tests".'
 STATS = {       # the drop-down at the end of the demo
     'done': 'Delivered and returned', 'total': 'Total time', 'way': 'Time to the location', 'speed': 'Top speed', 'near': 'Closest obstacle to the robot centre',
     'goal': 'Distance from the exact location, by its own map', 'home': 'Distance from the exact start, by its own map', 'tag': 'AprilTag seen at the location', 'tag0': 'AprilTag used at the start position',
     'pauses': 'Pauses by the operator', 'gave': 'Times it gave way', 'load': 'Pi processor load', 'max': 'at most '}
 GIVES_WAY = {'wait': 'Waiting', 'slow': 'Slowing down', 'move left': 'Moving left', 'move right': 'Moving right', 'make way': 'Reversing'}       # what decide.py does, below PERSON
 PERSON = 'Giving way'       # instead, while decide.py makes way
+
+# What the robot says on the page /face. One is taken by chance, never the same twice in a row. After a change here: make_voice.py records it again.
+# Rules: short, no idioms, no promise that the robot could break. Safety lines keep the same key words, only the order changes. Sides are those of the person who walks towards the robot.
+VOICE = {
+    'load': ['Hello! I am ready. Please load the item.', 'Hi! Please place the item in my tray.', 'Ready for the next delivery. Please load the item.', 'I am ready. Please load the item, thank you.'],
+    'tray': ['My tray is moving. Please keep your hands away.', 'Please keep your hands away. My tray is moving.', 'Careful, my tray is moving. Please keep your hands away.'],
+    'go': ['Thank you. I am on my way.', 'All set. I am starting now.', 'Thank you. I am starting the delivery.', 'The delivery is starting. Thank you.'],
+    'collect': ['Hello! Your delivery is here. Please take it.', 'Hi! I have a delivery for you. Please take it.', 'Your item has arrived. Please take it.', 'Hello! Here is your item. Please take it.', 'A delivery for you! Please take the item.'],
+    'card': ['Hello! Please hold your card to the reader.', 'Your delivery is here. Please hold your card to the reader.', 'To open the lid, please hold your card to the reader.'],
+    'return': ['Thank you. I am going back now.', 'I am going back now. Goodbye!', 'I am on my way back. Thank you!', 'Goodbye! I am going back now.'],
+    'done': ['I am back. Delivery complete!', 'Delivery complete. Thank you!', 'I am back, and the delivery is done.', 'The delivery is complete. I am back.'],
+    'notdone': ['I am back. The item was not collected.', 'The item was not collected. Please take it back.', 'Nobody took the item. Please take it back.'],
+    'wait': ['Please go first. I am waiting.', 'Please walk past. I am waiting here.', 'I am waiting for you. Please go first.', 'You can go first. I am waiting.', 'Please go first. Take your time.'],
+    'aside': ['Excuse me. I am moving aside for you.', 'I am making some space for you.', 'Hello! I am moving to the side.', 'Excuse me. I am making some space.'],
+    'keepright': ['Keep walking on your right. I will go on your left. Thank you.', 'Please keep to your right. I will pass on your left.', 'On your right, please. I will go on your left. Thank you.'],
+    'keepleft': ['Keep walking on your left. I will go on your right. Thank you.', 'Please keep to your left. I will pass on your right.', 'On your left, please. I will go on your right. Thank you.'],
+    'back': ['I am moving backwards. Please keep your distance.', 'Please keep your distance. I am moving backwards.', 'Careful, I am moving backwards. Please keep your distance.'],
+    'thanks': ['Thank you!', 'Thank you very much!', 'Thanks for your help!', 'That was kind. Thank you!'],
+    'blocked': ['My path is blocked. Could you please make some space?', 'Excuse me, I cannot pass. Please make some space.', 'Something is in my way. Please move it aside. Thank you.', 'My path is blocked. Please make some space. Thank you.'],
+    'fault': ['I need help. Please call the staff.', 'Something is wrong. Please call the staff.', 'I have a problem. Please call the staff.'],
+    'stopped': ['I have stopped. Please keep your distance.', 'I have stopped. Please do not touch me.', 'Please keep your distance. I have stopped.']}
 
 HINTS = {       # shown for a few seconds
     'further': 'Turn the yellow wheel one full turn without a pause.',
@@ -237,8 +257,8 @@ FAILED = {      # after "Not passed": what to do, per test
 
 REPEAT = 'Repeat the test.'
 PROBLEMS = [    # a part of the message of the program: what it means, what to do. The first that fits counts
-    ('no wheel speeds any more', 'No wheel speed data', ['Press the red button.', 'Check the USB cable of the wheel ESP32.', REPEAT]),
-    ('look at the lift', 'Lift problem', ['Press the red button.', 'Check the tray and the lift cables.', REPEAT]),
+    ('no wheel speeds any more', 'No wheel speed data', ['Turn the switch off.', 'Check the USB cable of the wheel ESP32.', REPEAT]),
+    ('look at the lift', 'Lift problem', ['Turn the switch off.', 'Check the tray and the lift cables.', REPEAT]),
     ('map did not pass', 'Map not passed', ['Repeat "Make map".']),
     ('swapped', 'USB cables swapped', ['Swap the lidar cable and the lift cable at the Pi.', 'Do not move the cable of the wheel ESP32.']),
     ('Nothing arrives from:.*scan', 'No lidar data', ['Check that the lidar spins. If not, check its USB cable.', REPEAT]),

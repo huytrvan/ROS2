@@ -121,7 +121,7 @@ def tests():
     plan = [(part, [n for n in names if n != 'moves' or not driven] + (['moves'] if driven and part == 'After wheel change' else [])) for part, names in words.PLAN]
     for part, names in plan:
         for n in names:
-            if has.get(words.NEEDS.get(n), True):
+            if day.has(words.NEEDS.get(n)):
                 mine = [q for q in rows if q['test'] == n and q['time'] > day.today()]
                 done = s.get('checked') == BOOT if n == 'check' else bool(alive) if n == 'load' else day.passed(n) and (n != 'map' or bool(alive) or saved)      # the map is gone after a restart, the saved one is not
                 title, why, pic, need = words.TESTS[n]
@@ -197,9 +197,12 @@ class Page(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        page = {'/': 'menu.html', '/robot': 'screen.html', '/demo': 'demo.html'}.get(self.path.split('?')[0])
+        page = {'/': 'menu.html', '/robot': 'screen.html', '/demo': 'demo.html', '/face': 'face.html'}.get(self.path.split('?')[0])
         if page:
             return self.send(open(f'{day.HERE}/{page}', 'rb').read(), 'text/html; charset=utf-8')
+        if re.fullmatch(r'/voice/\w+\.(mp3|json)', self.path):         # the recorded sentences for /face: no secret, so no key
+            file = f'{day.HERE}{self.path}'
+            return self.send(open(file, 'rb').read(), 'audio/mpeg' if file.endswith('mp3') else 'application/json') if os.path.exists(file) else self.send({}, code=404)
         if self.headers.get('X-Key') != KEY:
             return self.send({}, code=403)
         what = {'/now': lambda: {**now, 'time': time.time()}, '/tests': tests, '/map': lambda: room, '/trip': lambda: trip, '/menu': menu, '/words': lambda: dict(stages=words.STAGES, person=words.PERSON, gives=words.GIVES_WAY, stats=words.STATS, **stops(), saved=len(day.glob.glob(f'{day.MAPS}/*/room.posegraph')), sign=words.SIGN, stopped=words.STOPPED, missing=[words.TESTS[n][0] for n in day.SAFE if not day.passed(n)] + ([] if tests()['goal'] else [words.TESTS['map'][0]])), '/log': lambda: log[-200:]}.get(self.path)
