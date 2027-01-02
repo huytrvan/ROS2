@@ -1,0 +1,23 @@
+# Our Rapoo webcam at 640 x 480, measured 2 Jan 2027 (claude_workspace/results/webcam_2027-01-02). Error 0.11 px, fx 464.0 +- 0.5
+# projection_matrix = camera_matrix on purpose: apriltag_ros reads only projection_matrix, and our robot gives it the raw picture (/image_raw).
+# If image_proc ever straightens the picture first, this must change.
+image_width: 640
+image_height: 480
+camera_name: webcam
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [463.976606, 0.000000, 302.999585, 0.000000, 463.914369, 235.353602, 0.000000, 0.000000, 1.000000]
+distortion_model: plumb_bob
+distortion_coefficients:
+  rows: 1
+  cols: 5
+  data: [0.172119, -0.175391, -0.000270, -0.002340, 0.000000]
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data: [1.000000, 0.000000, 0.000000, 0.000000, 1.000000, 0.000000, 0.000000, 0.000000, 1.000000]
+projection_matrix:
+  rows: 3
+  cols: 4
+  data: [463.976606, 0.000000, 302.999585, 0.000000, 0.000000, 463.914369, 235.353602, 0.000000, 0.000000, 0.000000, 1.000000, 0.000000]

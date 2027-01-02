@@ -6,10 +6,10 @@ No ROS needed, only OpenCV. Run the steps in this order (a normal terminal on th
   python3 webcam_check.py board                      makes chessboard_A4.pdf: print at 100% and tape it FLAT on something stiff
   python3 webcam_check.py calib --square 0.025       lens: show the board, pictures are taken by themselves (q = finish early)
   python3 webcam_check.py tag --size 0.130 --true 1.000    AprilTag 36h11 at a taped distance lens to tag: read rate and distance error
-Options: --dev 0 (= /dev/video0)  --res 640x480  --fps 30  --fmt MJPG|YUYV  --out DIR  --images DIR (calib: use saved pictures)  --cal FILE (tag)
+Options: --dev 0 (= /dev/video0), --dev ssh:pi (calib and tag: the webcam stays on the Pi, the window opens here)  --res 640x480  --fps 30  --fmt MJPG|YUYV  --out DIR  --images DIR (calib: use saved pictures)  --cal FILE (tag)
 Results: logs/webcam/<date>/: summary.txt, webcam_calibration.yaml (the file usb_cam reads), pictures. Same --res for calib, tag and the robot:
 a calibration only holds for its own picture size, and only while the focus does not move (switch autofocus off if the camera has it)."""
-import argparse, datetime, glob, math, os, re, subprocess, sys, time
+import argparse, datetime, glob, math, os, re, subprocess, sys, threading, time
 import cv2, numpy as np
 REPO = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../../..')
 P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A = P.add_argument
@@ -20,7 +20,31 @@ a = P.parse_args(); W, H = map(int, a.res.split('x')); CW, CH = map(int, a.corne
 OUT = a.out or f'{REPO}/logs/webcam/{datetime.date.today()}'; os.makedirs(OUT, exist_ok=True); DEV = '/dev/video' + a.dev if a.dev.isdigit() else a.dev
 def say(s):
     print(s, flush=True); open(OUT + '/summary.txt', 'a').write(s + '\n')
+class Far:
+    """A webcam on another computer, through ssh. Always the newest picture: old ones are thrown away, else the window lags behind the hand"""
+    def __init__(self, host):
+        self.new, self.end = threading.Condition(), False; self.jpg = None
+        self.p = subprocess.Popen(['ssh', '-o', 'BatchMode=yes', host, f'exec v4l2-ctl -d /dev/video0 --set-fmt-video=width={W},height={H},pixelformat=MJPG --set-parm=15 --stream-mmap=3 --stream-to=- 2>/dev/null'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        threading.Thread(target=self.listen, daemon=True).start()
+    def listen(self):
+        b = b''
+        while d := self.p.stdout.read1(65536):
+            b += d
+            while (i := b.find(b'\xff\xd8\xff')) >= 0 and (j := b.find(b'\xff\xd9', i)) >= 0:
+                with self.new: self.jpg = b[i:j + 2]; self.new.notify_all()
+                b = b[j + 2:]
+        with self.new: self.end = True; self.new.notify_all()
+    def read(self):
+        with self.new:
+            if not self.new.wait_for(lambda: self.jpg or self.end, 15) or not self.jpg: return False, None
+            d, self.jpg = self.jpg, None
+        f = cv2.imdecode(np.frombuffer(d, np.uint8), 1); return f is not None, f
+    def release(self): self.p.kill()
 def camera(w=W, h=H, fps=None, fmt=None):
+    if DEV.startswith('ssh:'):
+        c = Far(DEV[4:]); ok, f = c.read()
+        if not ok: sys.exit('No picture from there. Is the webcam plugged in, and does another program use it (live window, page)?')
+        return c
     if not DEV.startswith('/dev/'): return cv2.VideoCapture(DEV)                   # a video file, for testing this script
     if not os.path.exists(DEV): sys.exit(f'No {DEV}. Found: {sorted(glob.glob("/dev/video*")) or "no camera"}. In a VM: connect the webcam to the VM first (VM > Removable Devices).')
     c = cv2.VideoCapture(DEV, cv2.CAP_V4L2)
@@ -29,7 +53,7 @@ def camera(w=W, h=H, fps=None, fmt=None):
     return c
 def grab(c, seconds):
     """pictures (grey) and arrival times; the first second is thrown away while brightness settles"""
-    live = DEV.startswith('/dev/'); t0 = time.monotonic(); F, T = [], []
+    live = DEV.startswith(('/dev/', 'ssh:')); t0 = time.monotonic(); F, T = [], []
     while live and time.monotonic() - t0 < 1: c.read()
     t0 = time.monotonic()
     while time.monotonic() - t0 < seconds:

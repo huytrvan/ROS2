@@ -1,0 +1,6 @@
+== calib 35 pictures 640x480, board found in 34, square 25.0 mm
+used 34 pictures; error 0.11 px, on pictures it had not seen 0.12 px (good: below 0.5)
+focal length fx 464.0 +- 0.5, fy 463.9 +- 0.5 px; lens centre cx 303.0 +- 0.9, cy 235.4 +- 1.1 px (picture centre 320, 240)
+sees 69 deg wide, 55 deg high; distortion k1 0.172, k2 -0.175, p1 -0.0003, p2 -0.0023
+GOOD: all five checks passed.
+Farthest a 130 mm tag is read straight on, poor picture (28 px, methods/tag_limits.md): 2.2 m

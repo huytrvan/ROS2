@@ -438,7 +438,7 @@ The longest debug of the day. Steps, each with its script in `experiments/`:
 ## F53: a simulated person walked into the robot (23 Dec 2026), fault of the test, fixed
 People stopped when the robot was in the direction they wanted to go, but not while they went round somebody else. Now that direction is checked too, and the test prints who moved towards whom. Two people who meet where only one fits: one turns back.
 
-## F54: the past team's webcam calibration is wrong (24 Dec 2026), OPEN until ours is measured
+## F54: the past team's webcam calibration is wrong (24 Dec 2026), ours measured 2 Jan 2027 (`results/webcam_2027-01-02/`), file replaced in `rmit_ros2_ws` the same day, fixed. Open: proof with a tape measure
 - **Seen:** `rmit_ros2_ws` `ostwebcam.yaml` has the lens centre at cy = 32 of 480 (normal: near 240). Our script on their 46 photos: 189 px off centre, error 1.2 px, fx/fy 2.3% apart.
 - **Cause:** bent paper held by hand, some photos blurred. **Fix:** calibrate our webcam (`methods/webcam_check.md`), Huy replaces the file.
 - **Also:** `apriltag.launch.py` in `rmit_ros2_ws` gives the tag reader `/image_raw`; `rectify_node` is written but not started, so the distortion stays in. Check in the final step.
